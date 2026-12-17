@@ -166,3 +166,89 @@ main > .receipt {
 .checklist-items li {border-bottom:1px solid var(--line);padding:.7rem 0}
 .checklist-items li div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem 1rem}
 .checklist-items a {display:inline-flex;align-items:center;min-height:44px;font-weight:650}
+
+.community-activities h3 {font:500 clamp(1.35rem,2.3vw,2.4rem)/1.12 Georgia,serif;margin:0}
+.community-activities img {display:block;width:100%;height:auto;border-radius:.6rem}
+.visit-feature {display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:clamp(1rem,4vw,4rem)}
+.visit-feature div img {width:min(65%,15rem)}
+.meeting-flyers {display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:3rem;border-top:1px solid var(--line);padding-top:2rem}
+.meeting-flyers article {display:grid;grid-template-columns: minmax(6rem,35%) 1fr;align-items:start;gap:1rem}
+.meeting-flyers h3 {font-size:clamp(1.25rem,2vw,1.8rem)}
+@media(max-width:52rem){.meeting-flyers{grid-template-columns:1fr}.meeting-flyers article{grid-template-columns:minmax(6rem,25%) 1fr}}
+@media(max-width:38rem){.visit-feature{grid-template-columns:1fr}.visit-feature div img{width:min(75%,16rem)}.meeting-flyers article{grid-template-columns:minmax(5rem,32%) 1fr}}
+
+.visit-gallery-link {display:block;position:relative}
+.visit-gallery-link span {position:absolute;bottom:.8rem;right:.8rem;background:#102e48;color:white;padding:.6rem 1rem;border-radius:2rem;font-weight:650}
+main > .visit-gallery {max-width:54rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+.visit-gallery h1 {font:500 clamp(2.1rem,5vw,4rem)/1.07 Georgia,serif;margin:1.4rem 0 .7rem}
+.visit-gallery figure {margin:2rem 0}
+.visit-gallery figure img {display:block;width:100%;height:auto;max-height:82svh;object-fit:contain;background:#102e48;border-radius:.6rem}
+.visit-gallery figcaption {padding-block:.5rem;color:var(--ink)}
+
+/* Public landing page: every pathway visible at once, one heading style,
+   activity cards and a clear "how joining works" close. */
+.kicker {margin:0 0 .6rem;color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.lab .kicker {color:#d9f59a}
+.community-activities h2,.showcase h2 {font:2.9rem/1.08 Georgia,serif;color:inherit}
+.text-link {display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}
+.text-link:hover {text-decoration:underline}
+
+.cover-action .cover-next {display:grid;grid-template-columns:auto 1fr;column-gap:.85rem;align-items:center;max-width:27rem;margin-top:1.6rem;padding:.8rem 1rem;border:1px solid #ffffff38;border-radius:14px;background:#ffffff12;text-decoration:none}
+.cover-action .cover-next:hover {border-color:#ffffff70;background:#ffffff1f}
+.cover-next span {grid-row:span 2;padding:.35rem .65rem;border-radius:2rem;background:#d9f59a;color:#173122;font-size:.72rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.cover-next strong {font-size:1.02rem}
+.cover-next small {color:#cfe0ee;font-size:.82rem}
+
+.pathfinder {grid-template-columns:minmax(16rem,.75fr) minmax(0,2fr)}
+.pathfinder-intro {position:sticky;top:1.5rem}
+.pathfinder-intro .button {margin-top:1rem}
+.path-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:0;padding:0;list-style:none}
+.path-cards li {display:flex;flex-direction:column;padding:1.5rem;border:1px solid var(--line);border-radius:1rem;background:#fff;transition:border-color .18s,box-shadow .18s}
+.path-cards li:hover {border-color:#9db4c6;box-shadow:0 12px 30px #102e4814}
+.path-cards li:first-child {grid-column:1/-1;border-color:#102e48;background:#102e48;color:#fff}
+.path-number {margin-bottom:1.5rem;color:var(--accent);font-size:.8rem;font-weight:750;letter-spacing:.1em}
+.path-cards li:first-child .path-number {color:#d9f59a}
+.path-cards h3 {margin-bottom:.5rem;font:500 1.45rem/1.15 Georgia,serif}
+.path-cards p {max-width:60ch;margin:0;color:#4a5d6c;font-size:.97rem}
+.path-cards li:first-child p {color:#d6e4ef}
+
+.lab img {object-position:center 35%}
+.lab-stages {display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0 0;padding:0;list-style:none;counter-reset:stage}
+.lab-stages li {counter-increment:stage;padding:.45rem .95rem;border:1px solid #ffffff40;border-radius:2rem;font-size:.9rem;font-weight:650}
+.lab-stages li::before {content:counter(stage) " · ";color:#d9f59a}
+
+.activities-head {margin-bottom:2rem}
+.community-activities h3 {margin-bottom:.6rem}
+.visit-feature {grid-template-columns:1.5fr 1fr;padding:clamp(1rem,2vw,1.5rem);border:1px solid var(--line);border-radius:1.25rem;background:#fff}
+.visit-gallery-link img {aspect-ratio:4/3;object-fit:cover}
+.visit-thumbs {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1.25rem 0 .5rem}
+.visit-feature .visit-thumbs img {width:100%;aspect-ratio:1;object-fit:cover}
+.activity-tag {display:inline-block;margin-bottom:.75rem;padding:.25rem .7rem;border-radius:2rem;background:#e6eff5;color:var(--ink);font-size:.74rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.activity-tag.is-upcoming {background:#d9f59a;color:#173122}
+.activity-meta {color:var(--ink);font-weight:600}
+.meeting-flyers {gap:1.25rem;margin-top:1.25rem;padding-top:0;border-top:0}
+.meeting-flyers article {gap:1.25rem;padding:clamp(1rem,2vw,1.5rem);border:1px solid var(--line);border-radius:1.25rem;background:#fff}
+.meeting-flyers article img {aspect-ratio:3/4;object-fit:cover}
+
+.showcase-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));gap:1rem;margin-top:1.5rem}
+.showcase-grid article {padding:1.4rem;border-top:3px solid var(--accent);border-radius:.75rem;background:#fff}
+.showcase-grid h3 {font:500 1.3rem/1.2 Georgia,serif}
+
+.community-cover ~ .next {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(2rem,5vw,5rem);align-items:center}
+.join-steps {display:grid;gap:.75rem;margin:0;padding:0;list-style:none;counter-reset:join}
+.join-steps li {counter-increment:join;display:grid;grid-template-columns:2.5rem 1fr;column-gap:1rem;padding:1.1rem 1.2rem;border-radius:1rem;background:#fff}
+.join-steps li::before {content:counter(join);grid-row:span 2;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;background:#102e48;color:#d9f59a;font-weight:750}
+.join-steps strong {font-size:1.02rem}
+.join-steps span {color:#4a5d6c;font-size:.92rem}
+
+@media(max-width:60rem) {
+  .pathfinder,.community-cover ~ .next,.visit-feature {grid-template-columns:1fr}
+  .pathfinder-intro {position:static}
+}
+@media(max-width:38rem) {
+  .path-cards {grid-template-columns:1fr}
+  .path-number {margin-bottom:.75rem}
+  .visit-feature,.meeting-flyers article {padding:.9rem}
+  .community-activities h2,.showcase h2 {font-size:2.1rem}
+}
+@media(prefers-reduced-motion:reduce) {.path-cards li{transition:none}}

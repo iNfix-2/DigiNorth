@@ -8,6 +8,7 @@ from config.people import intake, portal
 from django.views.generic import TemplateView
 
 urlpatterns = [
+    path("community/nethawk-visit/", TemplateView.as_view(template_name="portal/nethawk_gallery.html"), name="nethawk-gallery"),
     path("join/", intake.start, name="portal-home"),
     path("join/apply/", intake.start, name="portal-start"),
     path("join/email/", TemplateView.as_view(template_name="portal/sent.html"), name="intake-sent"),
