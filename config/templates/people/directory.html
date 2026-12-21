@@ -1,42 +1,16 @@
-{% extends "people/base.html" %}
-{% block people_content %}
-<p><a class="people-action" href="{% url 'people:onboarding_monitor' %}">Member onboarding</a></p>
-<section class="people-metrics{% if management %} management-metrics{% endif %}" aria-label="People statistics">
-  {% for label, count, description, icon, tone, destination in metrics %}
-    {% if destination %}<a href="?tab={{ destination }}{% if label == 'Ambassadors' %}&amp;role=ambassador{% elif label == 'Management' %}&amp;role=management{% elif label == 'Academy students' %}&amp;group=academy{% elif label == 'Active support cases' %}&amp;group=active{% elif label == 'Resolved support' %}&amp;group=resolved{% elif label == 'Upcoming follow-ups' %}&amp;group=upcoming{% endif %}" class="panel people-metric">{% else %}<div class="panel people-metric">{% endif %}
-      <span class="tile tone-{{ tone }}"><i data-lucide="{{ icon }}" aria-hidden="true"></i></span>
-      <span><b>{{ label }}</b><strong>{{ count }}</strong><small>{{ description }}</small></span>
-    {% if destination %}</a>{% else %}</div>{% endif %}
-  {% endfor %}
-</section>
-<div class="directory-grid">
-  <section class="panel directory-panel" aria-label="People records">
-    {% include "people/directory_panel.html" %}
-  </section>
-  <aside class="directory-aside">
-    <section class="panel people-card">
-      <div class="people-card-heading"><h2>{{ side_title }}</h2><a class="people-action" href="?tab={{ side_tab }}">View all</a></div>
-      {% if recent %}<ul class="entries">
-        {% for name, detail, when, icon in recent %}<li>
-          <span class="tile tone-blue"><i data-lucide="{{ icon }}" aria-hidden="true"></i></span>
-          <div><strong>{{ name }}</strong><small>{{ detail }}</small></div>
-          <time datetime="{{ when|date:'c' }}">{{ when|date:"j M" }}{% if not management %} · {{ when|time:"H:i" }}{% endif %}</time>
-        </li>{% endfor %}
-      </ul>{% else %}<p class="empty-people">No {{ side_title|lower }} to display.</p>{% endif %}
-    </section>
-    <section class="panel people-card">
-      <h2>{{ chart_title }}</h2>
-      {% if chart_total %}
-        <div class="people-chart">
-          <div class="people-ring" hidden><canvas id="people-chart" aria-hidden="true"></canvas><strong>{{ chart_total }}</strong></div>
-          <ul class="people-legend" id="people-chart-data" aria-label="{{ chart_title }} breakdown">
-            {% for item in chart_items %}{% if item.count %}
-              <li data-count="{{ item.count }}" data-color="{{ item.color }}"><span class="chart-swatch" style="--swatch: {{ item.color }}"></span><span data-chart-label>{{ item.label }}</span><b>{{ item.count }} ({{ item.percent }}%)</b></li>
-            {% endif %}{% endfor %}
-          </ul>
-        </div>
-      {% else %}<p class="empty-people">{% if management %}No applications available in this workspace.{% else %}No assigned members to chart yet.{% endif %}</p>{% endif %}
-    </section>
-  </aside>
-</div>
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/people.js' %}"></script>{% endblock %}
+{% block photo %}{% include "components/head_photo.html" with name="people" %}{% endblock %}
+{% block header_action %}<div class="actions">{% for text, icon_name, url in links %}<a class="button{% if not forloop.first or links|length == 1 %} quiet{% endif %}" href="{{ url }}">{% icon icon_name %}{{ text }}</a>{% endfor %}</div>{% endblock %}
+{% block content %}
+{% include "components/stats.html" %}
+{% if management %}<section class="panel directory-panel" aria-label="People records">{% include "people/directory_panel.html" %}</section>
+{% if chart_total %}<section class="panel"><header class="panel-head"><h2>{{ chart_title }}</h2></header><div class="panel-body">{% include "components/bars.html" with heading=chart_title %}</div></section>{% endif %}
+{% else %}<div class="grid is-list">
+  <section class="panel directory-panel" aria-label="People records">{% include "people/directory_panel.html" %}</section>
+  <div class="stack">
+    <section class="panel"><header class="panel-head"><h2>Coming up</h2><a href="?tab=followups">All follow-ups</a></header>{% include "operations/rows.html" with rows=coming_up quiet=True none="No follow-ups planned." %}</section>
+    <section class="panel"><header class="panel-head"><h2>{{ chart_title }}</h2></header><div class="panel-body">{% if chart_total %}{% include "components/bars.html" with heading=chart_title %}{% else %}<p class="panel-note">Nobody is assigned to you yet.</p>{% endif %}</div></section>
+  </div>
+</div>{% endif %}
 {% endblock %}

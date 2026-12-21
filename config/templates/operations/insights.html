@@ -1,38 +1,36 @@
-{% extends "operations/base.html" %}
-{% block operation_content %}
-<form method="get" class="ops-report-filter people-filters">
-  <label for="report-period">Reporting period</label>
-  <select id="report-period" name="period">{% for option in period_options %}
-    <option value="{{ option }}"{% if period == option|stringformat:"s" %} selected{% endif %}>Last {{ option }} days</option>
-  {% endfor %}</select>
-  {% for field in report_filters %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
-  <button type="submit" class="people-action outlined">Apply</button>
-  {% if can_report %}<a class="people-action outlined" href="?{{ report_query }}&amp;export=csv">Export CSV</a>{% endif %}
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block photo %}{% include "components/head_photo.html" with name="insights" %}{% endblock %}
+{% block content %}
+<form method="get" class="panel filters">
+  <div class="filter-line">
+    <div class="field"><label for="report-period">Reporting period</label>
+    <select id="report-period" name="period">{% for option in period_options %}<option value="{{ option }}"{% if period == option|stringformat:"s" %} selected{% endif %}>Last {{ option }} days</option>{% endfor %}</select></div>
+    <div class="filter-buttons"><button type="submit" class="button">Show</button>
+    {% if can_report %}<a class="button quiet" href="?{{ report_query }}&amp;export=csv">{% icon "download" %}Export CSV</a>{% endif %}</div>
+  </div>
+  {% if report_filters.fields %}<details class="more-filters"{% if narrowed or report_filters.errors %} open{% endif %}><summary>{% icon "sliders-horizontal" %}More filters{% if narrowed %} ({{ narrowed }} on){% endif %}</summary>
+    <div class="filter-fields">{% for field in report_filters %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}</div></details>{% endif %}
+  {% if report_filters.errors %}<p class="errorlist" role="alert">Choose filters available in this workspace.</p>{% endif %}
 </form>
-<div class="ops-grid">
-  <section class="panel people-card"><h2>{{ chart_title }}</h2><p>{{ period_label }}</p>
-    {% if report_filters.errors %}<p role="alert">Choose filters available in this workspace.</p>{% endif %}
-    {% if trend_rows %}{% include "operations/chart.html" with chart=trend_rows style="line" heading=chart_title %}
-    {% else %}<p class="empty-people">No activity recorded for this period.</p>{% endif %}
+{% include "components/stats.html" %}
+<div class="grid">
+  <section class="panel"><header class="panel-head"><h2>{{ chart_title }}</h2><span class="panel-note">{{ period_label }}</span></header><div class="panel-body">
+    {% if trend_rows %}{% include "components/columns.html" with chart=trend_rows unit=trend_unit heading=chart_title %}
+    {% else %}<p class="empty">{% icon "chart-no-axes-column-increasing" %}<span>No activity recorded for this period.</span></p>{% endif %}</div>
   </section>
-  <aside class="panel people-card"><h2>Program completion</h2><strong>{{ program_completion }}</strong>
-    <p>Approved completions divided by scoped enrollments.</p>
-    {% if completion_rows %}<ul class="ops-chart-legend">{% for program, rate in completion_rows %}<li><span>{{ program }}</span><b>{{ rate }}</b></li>{% endfor %}</ul>{% endif %}<a class="people-action" href="{% url 'operations:index' 'programs' %}?tab=enrollment">View enrollments</a>
-  </aside>
+  <section class="panel"><header class="panel-head"><h2>Program completion</h2><a href="{% url 'operations:index' 'programs' %}?tab=enrollment">Enrollments</a></header><div class="panel-body">
+    {% if completion %}{% if completion_rows|length > 1 %}{% include "components/meter.html" with label="All programs" value=completion.1 note=completion.2 %}{% endif %}
+    {% for name, value, note in completion_rows %}{% include "components/meter.html" with label=name %}{% endfor %}
+    {% else %}<p class="panel-note">No one is enrolled yet, so there is nothing to measure.</p>{% endif %}</div>
+  </section>
 </div>
-{% if can_report %}<section class="panel people-card ops-audit">
-  <h2>Audit history</h2>
-  {% if audit.object_list %}<ul class="requirement-list">
-    {% for event in audit %}<li><div><strong>{{ event.action }} · Record {{ event.target }}</strong>
-      <p>{{ event.actor.identity.user.get_full_name|default:event.actor.identity.email }} · {{ event.created }}</p>
-      {% if event.previous %}<p>Before {{ event.previous }}</p>{% endif %}{% if event.current %}<p>After {{ event.current }}</p>{% endif %}
-      {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}
-    </div></li>{% endfor %}
-  </ul>
-  <nav class="people-pagination" aria-label="Audit pages">
-    {% if audit.has_previous %}<a href="?{{ report_query }}&amp;page={{ audit.previous_page_number }}">Previous</a>{% endif %}
-    <span>Page {{ audit.number }} of {{ audit.paginator.num_pages }}</span>
-    {% if audit.has_next %}<a href="?{{ report_query }}&amp;page={{ audit.next_page_number }}">Next</a>{% endif %}
-  </nav>{% else %}<p class="empty-people">No audit events recorded for this period.</p>{% endif %}
+{% if can_report %}<section class="panel">
+  <header class="panel-head"><h2>Audit history</h2><span class="panel-note">Who changed what, newest first</span></header>
+  {% if audit_rows %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">What changed</th><th scope="col">Who</th><th scope="col">When</th><th scope="col">Details</th></tr></thead>
+  <tbody>{% for event, title, before, after in audit_rows %}<tr><th scope="row" data-label="What changed">{{ title }}<small>Record {{ event.target }}</small></th>
+    <td data-label="Who">{{ event.actor.identity.user.get_full_name|default:event.actor.identity.email }}</td><td data-label="When">{{ event.created|when }}</td>
+    <td data-label="Details">{% if event.reason %}<span>{{ event.reason }}</span>{% endif %}{% if before or after %}<details class="plain-details"><summary>See the values</summary>{% if before %}<p><b>Before</b> {{ before }}</p>{% endif %}{% if after %}<p><b>After</b> {{ after }}</p>{% endif %}</details>{% elif not event.reason %}None{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% include "components/pager.html" with page=audit query=report_query pager_label="Audit pages" %}
+  {% else %}<p class="empty">{% icon "clipboard-list" %}<span>No audit events recorded for this period.</span></p>{% endif %}
 </section>{% endif %}
 {% endblock %}

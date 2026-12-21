@@ -1,19 +1,33 @@
-{% extends "operations/base.html" %}
-{% block operation_content %}
-<p><a class="people-action" href="{% url 'operations:index' module %}">Back to {{ active_nav }}</a></p>
-<div class="ops-grid">
-  <section class="panel people-card">
-    <h2>Details</h2>
-    <dl class="people-details">{% for label, value in fields %}<div><dt>{{ label }}</dt><dd>{{ value|default:"—"|linebreaksbr }}</dd></div>{% endfor %}</dl>
-  </section>
-  {% if history or links or files %}<aside class="ops-side">
-    {% if links or files %}<section class="panel people-card"><h2>Related records and evidence</h2><ul class="requirement-list">
-      {% for title, url in links %}<li><a href="{{ url }}">{{ title }}</a></li>{% endfor %}
-      {% for file in files %}<li><a href="{% url 'operations:evidence' file.pk %}">{{ file.filename }}</a></li>{% endfor %}
-    </ul></section>{% endif %}
-    {% if history %}<section class="panel people-card"><h2>History</h2><ul class="requirement-list">
-      {% for name, text, occurred in history %}<li><div><strong>{{ name }}</strong><p>{{ text|linebreaksbr }}</p><small>{{ occurred }}</small></div></li>{% endfor %}
-    </ul></section>{% endif %}
-  </aside>{% endif %}
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'operations:index' module %}">{% icon "arrow-left" %}Back to {{ active_nav }}</a>{% endblock %}
+{% block header_action %}
+<p class="head-meta">{{ kind_name }}{% if status %}<span class="tag {{ status|tone }}">{{ status }}</span>{% endif %}</p>
+{% include "components/actions.html" %}
+{% endblock %}
+{% block content %}
+<div class="record-page">
+  <aside class="panel facts-panel" aria-label="Key facts">
+    {% block person %}{% endblock %}
+    {% if progress %}<div class="panel-body">{% include "components/meter.html" with label="Progress" value=progress %}</div>{% endif %}
+    <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
+  </aside>
+  <div class="stack">
+    {% block first %}{% endblock %}
+    {% if texts %}<section class="panel prose">{% for label, value in texts %}<h2>{{ label }}</h2><p>{{ value|linebreaksbr }}</p>{% endfor %}</section>{% endif %}
+    {% for section in sections %}<section class="panel">
+      <header class="panel-head"><h2>{{ section.title }}</h2>{% if section.percent is not None %}<strong>{{ section.percent }}%</strong>{% elif section.note %}<span class="panel-note">{{ section.note }}</span>{% endif %}</header>
+      {% if section.rows %}<ul class="lines{% if section.compact %} is-compact{% endif %}">{% for name, detail, state in section.rows %}<li><span><strong>{{ name }}</strong>{% if detail %}<small>{{ detail }}</small>{% endif %}</span>{% if state %}<span class="tag {{ state|tone }}">{{ state }}</span>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "info" %}<span>{{ section.none }}</span></p>{% endif %}
+    </section>{% endfor %}
+    {% for title, rows in related %}<section class="panel"><header class="panel-head"><h2>{{ title }}</h2></header>{% include "operations/rows.html" %}</section>{% endfor %}
+    {% if history %}<section class="panel"><header class="panel-head"><h2>{{ history_title|default:"History" }}</h2></header><div class="panel-body">{% include "components/timeline.html" %}</div></section>{% endif %}
+    {% if not texts and not sections and not related and not history and not onboarding %}<p class="panel empty">{% icon "file-text" %}<span>No further details have been added yet.</span></p>{% endif %}
+  </div>
+  {% if links or files %}<aside class="panel" aria-label="Links and files">
+    <header class="panel-head"><h2>{% if links and files %}Links and files{% elif files %}Files{% else %}Links{% endif %}</h2></header>
+    <ul class="link-list">
+      {% for title, url in links %}<li><a href="{{ url }}"{% if url|slice:":4" == "http" %} target="_blank" rel="noopener"{% endif %}>{% if url|slice:":4" == "http" %}{% icon "external-link" %}{% else %}{% icon "link" %}{% endif %}<span>{{ title }}</span></a></li>{% endfor %}
+      {% for name, url in files %}<li><a href="{{ url }}">{% icon "download" %}<span>{{ name }}</span></a></li>{% endfor %}
+    </ul></aside>{% endif %}
 </div>
 {% endblock %}

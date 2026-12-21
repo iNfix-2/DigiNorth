@@ -42,6 +42,17 @@ class InvitationFlowTests(TestCase):
         self.assertEqual(invitation.email_status, m.Invitation.EmailStatus.NOT_SENT)
         send.assert_not_called()
 
+    def test_preview_can_go_back_without_losing_anything(self):
+        data = self.draft_data(message="We loved your robot arm.\nCome and build with us.")
+        preview = self.client.post(reverse("invitations:new"), {**data, "submit_action": "preview"})
+        self.assertTemplateUsed(preview, "people/invitation_preview.html")
+        self.assertContains(preview, "Come and build with us.")
+        again = self.client.post(reverse("invitations:new"), {**data, "submit_action": "edit"})
+        self.assertTemplateUsed(again, "people/invitation_form.html")
+        self.assertContains(again, "We loved your robot arm.")
+        self.assertContains(again, 'value="Lovelace"')
+        self.assertFalse(m.Invitation.objects.exists())
+
     @override_settings(RESEND_API_KEY="re_test", RESEND_DOMAIN="example.test",
                        RESEND_FROM_EMAIL="invites@example.test", RESEND_REPLY_TO="reply@example.test")
     def test_send_uses_resend_sdk_and_persists_provider_reference(self):

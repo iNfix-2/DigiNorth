@@ -11,12 +11,39 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from config.accounts.models import EmailIdentity, Role
+from config.operations.wording import plain_form
 
 from . import forms as f, models as m, selectors as s, services as service
 from .access import assignments, memberships, require
 from .invitations import (prepare_appointment_send, provider_message_id, sanitise_mail_error,
                           send_appointment_email, transmission_is_uncertain)
 from .views import people_view, profile_for, tab_url
+
+
+# The button on each form and the message after saving.
+WORDS = {
+    "profile": ("Save my details", "Your details are saved."), "photo": ("Save photo", "Your photo is updated."),
+    "case-new": ("Create case", "Support case created."), "case-update": ("Save update", "Support case updated."),
+    "follow-new": ("Schedule follow-up", "Follow-up scheduled."), "follow-edit": ("Save new time", "Follow-up updated."),
+    "follow-outcome": ("Save outcome", "Outcome saved."), "support-status": ("Save status", "Support status updated."),
+    "member-edit": ("Save changes", "Membership updated."), "assign": ("Save ambassador", "Ambassador updated."),
+    "assignment-end": ("End support", "Ambassador support ended."), "invite": ("Save invitation", "Invitation saved as a draft."),
+    "appoint": ("Create appointment", "Appointment saved."), "appointment-update": ("Save change", "Appointment updated."),
+    "decision": ("Save decision", "Decision saved."), "requirement-review": ("Save review", "Onboarding review saved."),
+}
+PROFILE_PARTS = {"location": "Add your name and location", "education": "Add your education", "interests": "Tell us your interests"}
+LOCAL_TIME = "Times are Nigerian time."
+APPOINTMENT_UNSENT = "The appointment is saved, but the email could not be sent. To send a new one, revoke it and appoint them again."
+# Where the link at the top of a form leads, by the address it goes back to.
+BACK = (("/member/", "Back to this member"), ("/record/case/", "Back to this case"), ("/record/followup/", "Back to this follow-up"),
+        ("/record/application/", "Back to this application"), ("/record/appointment/", "Back to this appointment"), ("tab=appointments", "Back to appointments"))
+INTROS = {
+    "profile": "Only your name is required. Adding your location completes your profile.",
+    "follow-new": LOCAL_TIME, "follow-edit": LOCAL_TIME,
+    "appoint": "They will get an email to accept the role. Nothing changes until they do.",
+    "invite": "This saves a draft only. Nothing is sent yet.",
+    "assignment-end": "The member and the ambassador will both be told.",
+}
 
 
 @people_view
@@ -84,7 +111,7 @@ def action(request, context, kind, pk):
                     service.record(actor, "onboarding_progress", member.pk,
                                    previous={"percent": before["percent"]}, current={"percent": after["percent"]})
 
-        title = "Edit profile" if kind == "profile" else "Update profile photograph"
+        title = PROFILE_PARTS.get(request.GET.get("field"), "Edit my details") if kind == "profile" else "Change my photo"
         target = reverse("people:index")
     elif kind in ("case-new", "case-update", "follow-new", "follow-edit", "follow-outcome", "support-status"):
         require(workspace, Role.AMBASSADOR)
@@ -116,7 +143,7 @@ def action(request, context, kind, pk):
                                                 else m.Invitation.EmailStatus.FAILED)
                     appointment.delivery_error = sanitise_mail_error(error)
                     appointment.save(update_fields=["email_status", "delivery_error"])
-                    messages.error(request, "Appointment saved, but appointment email transmission failed.")
+                    messages.error(request, APPOINTMENT_UNSENT)
                 else:
                     message_id = provider_message_id(response)
                     if message_id:
@@ -129,19 +156,28 @@ def action(request, context, kind, pk):
                             "module": "people", "kind": "appointment", "target": appointment.pk,
                             "title": "You have a pending DigiNorth appointment",
                         })
-                        messages.success(request, "Appointment saved and accepted by Resend.")
+                        messages.success(request, "Appointment saved. They will get an email to accept it.")
                     else:
                         appointment.email_status = m.Invitation.EmailStatus.UNCERTAIN
                         appointment.delivery_error = "Resend returned no provider message ID. Delivery is uncertain."
                         appointment.save(update_fields=["email_status", "delivery_error"])
-                        messages.error(request, "Appointment saved, but Resend did not confirm delivery acceptance.")
+                        messages.error(request, "The appointment is saved, but we could not confirm that the email was sent.")
             else:
-                messages.success(request, "Changes saved.")
+                messages.success(request, WORDS[kind][1])
             return redirect(target)
     return render(request, "people/form.html", {
-        **context, "heading": title, "form": form, "back": target, "photo_form": kind == "photo",
-        "intro": "Times are shown in Africa/Lagos." if kind.startswith("follow-") else "",
+        **context, "heading": title, "form": plain_form(form), "fields": form.visible_fields(), "back": target, "button": WORDS[kind][0],
+        "back_label": "Back to my profile" if workspace.role == Role.MEMBER else next((text for part, text in BACK if part in target), "Back to People"),
+        "photo_form": kind == "photo",
+        "danger": kind == "assignment-end", "intro": "" if request.GET.get("field") in ("education", "interests") else INTROS.get(kind, ""), "hide_optional": kind in ("profile", "photo"),
     })
+
+
+def offer(form, choices):
+    """Show only the decisions that are possible now. A single one is already chosen."""
+    form.fields["status"].choices = choices
+    if len(choices) == 1:
+        form.fields["status"].initial = choices[0][0]
 
 
 def support_action(workspace, kind, pk, binding, args):
@@ -153,13 +189,12 @@ def support_action(workspace, kind, pk, binding, args):
         if kind == "support-status":
             args["initial"]["status"] = assignment.status
         options = {
-            "case-new": ("Create support case", f.CaseForm, "cases"),
-            "follow-new": ("Schedule follow-up", f.FollowForm, "followups"),
-            "support-status": ("Update support status", f.SupportStatusForm, "assigned"),
+            "case-new": ("Create support case", f.CaseForm), "follow-new": ("Schedule follow-up", f.FollowForm),
+            "support-status": ("Update support status", f.SupportStatusForm),
         }
-        title, form_class, tab = options[kind]
+        title, form_class = options[kind]
         form = form_class(*binding, **args)
-        back = tab_url(tab)
+        back = reverse("people:member", args=[assignment.member_id])
     elif kind == "case-update":
         case = get_object_or_404(cases, pk=pk)
         args["initial"].update(status=case.status, next_action=case.next_action)
@@ -243,7 +278,7 @@ def management_action(workspace, kind, pk, binding, args):
             form = f.MembershipForm(*binding, instance=member, **args)
             form.fields["program"].queryset = m.ProgramReference.objects.filter(scope=workspace.scope)
         elif kind == "assign":
-            title, form = "Assign member support", f.AssignForm(*binding, workspace=workspace, **args)
+            title, form = f"Choose an ambassador for {member.name}", f.AssignForm(*binding, workspace=workspace, **args)
             form.fields["ambassador"].queryset = form.fields["ambassador"].queryset.exclude(identity=member.identity)
         elif kind == "requirement-review":
             if not m.Requirement.objects.filter(scope=workspace.scope, source=m.Requirement.Source.REVIEW).exists():
@@ -252,11 +287,12 @@ def management_action(workspace, kind, pk, binding, args):
         else:
             if not service.appointment_roles(workspace) or (member and member.identity_id == workspace.identity_id):
                 raise PermissionDenied
-            title, form = "New appointment", f.AppointmentForm(*binding, **args)
+            title, form = f"Appoint {member.name}" if member else "New appointment", f.AppointmentForm(*binding, **args)
             form.fields["role"].choices = [(value, Role(value).label) for value in service.appointment_roles(workspace)]
             if member is None:
-                form.fields["member"] = forms.ModelChoiceField(queryset=memberships(workspace).exclude(identity=workspace.identity))
-                form.order_fields(["member", "role", "responsibility", "effective", "reason", "token"])
+                form.fields["member"] = forms.ModelChoiceField(label="Who are you appointing?", queryset=memberships(workspace)
+                                                               .exclude(identity=workspace.identity).order_by("identity__user__first_name", "pk"))
+                form.order_fields(["member", "role", "responsibility", "effective", "expires_on", "reason", "token"])
     elif kind == "assignment-end":
         assignment = get_object_or_404(m.SupportAssignment, pk=pk, active=True, member__in=memberships(workspace),
                                        ambassador__scope=workspace.scope)
@@ -267,15 +303,13 @@ def management_action(workspace, kind, pk, binding, args):
     elif kind == "decision":
         item = get_object_or_404(applications, pk=pk)
         title, form, back = "Review application", f.DecisionForm(*binding, **args), reverse("people:record", args=["application", pk])
-        form.fields["status"].choices = [(value, m.ApplicationStatus(value).label)
-                                         for value in service.APPLICATION_TRANSITIONS.get(item.status, ())]
+        offer(form, [(value, m.ApplicationStatus(value).label) for value in service.APPLICATION_TRANSITIONS.get(item.status, ())])
     else:
         item = get_object_or_404(appointments, pk=pk)
         if item.assignment.role not in service.appointment_roles(workspace) or item.assignment.identity_id == workspace.identity_id:
             raise PermissionDenied
         title, form, back = "Update appointment", f.AppointmentUpdateForm(*binding, **args), reverse("people:record", args=["appointment", pk])
-        form.fields["status"].choices = [(value, m.AppointmentStatus(value).label)
-                                         for value in service.APPOINTMENT_TRANSITIONS.get(item.status, ())]
+        offer(form, [(value, m.AppointmentStatus(value).label) for value in service.APPOINTMENT_TRANSITIONS.get(item.status, ())])
 
     def save(actor, token):
         require(actor, Role.MANAGEMENT, capability)

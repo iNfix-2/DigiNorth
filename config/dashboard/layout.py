@@ -15,11 +15,13 @@ def workspace_context(request):
     if selected != workspace.pk:
         request.session[WORKSPACE_SESSION_KEY] = workspace.pk
     user = request.user
-    name = user.get_full_name() or user.get_username()
+    profile_name = user.get_full_name()
+    name = profile_name or workspace.get_role_display()
     return {
         "workspace": workspace, "workspaces": workspaces, "role_label": workspace.get_role_display(),
         "name": name, "initials": "".join(part[0].upper() for part in name.split()[:2]),
+        "has_profile_name": bool(profile_name),
         "has_photo": Profile.objects.filter(identity=workspace.identity, photo__isnull=False).exists(),
-        "navigation": NAVIGATION, "notifications": visible_notices(workspace),
+        "navigation": [item for item in NAVIGATION if item[0] != "Mail" or (workspace.role == "management" and workspace.scope == "ecosystem" and not workspace.identity.development_only)], "notifications": visible_notices(workspace),
     }
 

@@ -16,11 +16,14 @@ from config.accounts.access import WORKSPACE_TIME_ZONE, available_roles
 from config.accounts.models import Role
 from config.dashboard.layout import workspace_context
 from config.operations import models as operations
-from config.operations.policies import records as operational_records
+from config.operations.policies import records as operational_records, reviews_applications
+from config.operations.templatetags.ui import said, when
+from config.operations.wording import change_name
 
 from . import models as m, selectors as s, services as service
 from .access import active_support, assignments, eligible_ambassadors, memberships, require, visible_members
-from .onboarding import STATUSES, filter_status
+from .onboarding import STATUSES, filter_status, next_for_member
+from .rows import directory_row, person_name as label
 
 
 def people_view(view):
@@ -38,16 +41,21 @@ def people_view(view):
     return wrapped
 
 
-def tab_url(tab):
-    return reverse("people:index", query={"tab": tab})
+def tab_url(tab, **query):
+    return reverse("people:index", query={"tab": tab, **query})
+
+
+TABS = {"members": "Members", "assigned": "My members", "appointments": "Appointments",
+        "applications": "Applications", "cases": "Support cases", "followups": "Follow-ups"}
+# What an empty list says, so nobody wonders whether something is broken.
+NOTHING = {"members": "No members yet. Invite someone to begin.", "assigned": "Nobody is assigned to you yet.",
+           "appointments": "No role appointments yet.", "applications": "No program applications yet.",
+           "cases": "No support cases. Open a member to create one.", "followups": "No follow-ups. Open a member to plan one."}
+MORE_FILTERS = ("role", "program", "ambassador", "onboarding", "joined_from", "joined_to")
 
 
 def link(label, action, pk=None):
     return (label, reverse("people:action", args=[action, pk or 0]))
-
-
-def label(record):
-    return record.user.get_full_name() or record.email
 
 
 def profile_for(workspace):
@@ -69,26 +77,22 @@ def index(request, context):
     if workspace.role == Role.MEMBER:
         profile = profile_for(workspace)
         member = memberships(workspace).filter(identity=workspace.identity).first()
-        personal = [
-            ("Full name", context["name"], True), ("Email address", workspace.identity.email, True),
-            ("Phone number", profile.phone, True), ("Location", profile.location, True),
-            ("Institution", profile.institution, False), ("Department", profile.department, False),
-            ("Academic level", profile.academic_level, False), ("Education", profile.education, True),
-            ("Occupation", profile.occupation, True), ("Biography", profile.biography, True),
-            ("Skills", profile.skills, True), ("Interests", profile.interests, True),
-            ("Operational area", workspace.get_scope_display(), True),
-            ("Registered", member.joined if member else None, True),
-            ("Activated", member.activated_at if member else None, True),
-            ("Profile updated", profile.updated, True),
-            ("Account status", "Active" if request.user.is_active else "Inactive", True),
-            ("Membership status", member.get_status_display() if member else None, True),
-        ]
+        progress = service.onboarding(member, profile, workspace.scope, actor=workspace)
+        facts = [("Member ID", member.reference if member else ""), ("Email", workspace.identity.email), ("Phone", profile.phone),
+                 ("Area", workspace.get_scope_display()), ("Joined", member.joined if member else None)]
+        # The last three suit students only, so they appear once filled in.
+        about = [("Location", profile.location, True), ("Education", profile.education, True),
+                 ("Occupation", profile.occupation, True), ("Skills", profile.skills, True),
+                 ("Interests", profile.interests, True), ("About me", profile.biography, True),
+                 ("Institution", profile.institution, False), ("Department", profile.department, False),
+                 ("Academic level", profile.academic_level, False)]
         return render(request, "people/member.html", {
-            **context, "heading": "People",
-            "intro": "View and manage your personal information, profile and onboarding progress.",
-            "profile": profile, "member": member,
-            "onboarding": service.onboarding(member, profile, workspace.scope, actor=workspace),
-            "personal": [(key, value) for key, value, always in personal if value or always],
+            **context, "heading": "My profile and onboarding",
+            "intro": "Keep your details up to date and finish the steps to get started.",
+            "profile": profile, "member": member, "onboarding": progress, "mine": next_for_member(progress),
+            "missing": ", ".join(name.lower() for name, done in progress["profile"]["checks"] if not done),
+            "facts": [(name, value) for name, value in facts if value],
+            "about": [(name, value) for name, value, always in about if value or always],
             "member_support": active_support().filter(member=member, ambassador__scope=workspace.scope) if member else (),
             "member_applications": m.Application.objects.filter(applicant=workspace.identity, program__scope=workspace.scope)
             .exclude(status=m.ApplicationStatus.DRAFT).select_related("program").order_by("-submitted", "-pk"),
@@ -113,47 +117,43 @@ def directory(request, context):
         if workspace.identity.development_only:
             roles = roles.filter(identity__in=members.values("identity_id"))
         metrics = [
-            ("Total members", members.count(), "Unique within scope", "users", "blue", "members"),
+            ("Members", members.count(), "users", tab_url("members")),
             ("Academy students", members.filter(enrolled=True, program__academy=True, program__scope=workspace.scope).count(),
-             "Recorded enrollments", "graduation-cap", "blue", "members"),
-            ("Ambassadors", roles.filter(role=Role.AMBASSADOR).count(),
-             "Active scoped roles", "users-round", "blue", None),
-            ("Management", roles.filter(role=Role.MANAGEMENT).count(),
-             "Active scoped roles", "shield-check", "blue", None),
-            ("Applications", apps.count() if m.Capability.REVIEW in grants else "—",
-             f"{pending} pending or under review" if m.Capability.REVIEW in grants else "Review access required",
-             "clipboard-list", "blue", "applications" if m.Capability.REVIEW in grants else None),
-            ("Appointments", appointments.count(), f"{appointments.filter(assignment__in=roles).count()} active",
-             "calendar-days", "blue", "appointments"),
+             "graduation-cap", tab_url("members", group="academy")),
+            ("Ambassadors", roles.filter(role=Role.AMBASSADOR).count(), "users-round", ""),
+            ("Management", roles.filter(role=Role.MANAGEMENT).count(), "shield-check", ""),
+            ("Role appointments", appointments.count(), "calendar-days", tab_url("appointments")),
         ]
-        recent = [(label(item.assignment.identity), item.responsibility, item.appointed, "user-round")
-                  for item in appointments.order_by("-appointed")[:3]]
-        chart = s.distribution(apps, ((value, title) for value, title in m.ApplicationStatus.choices
-                                     if value != m.ApplicationStatus.DRAFT), s.APPLICATION_COLORS)
-        side_title, side_tab, chart_title = "Recent appointments", "appointments", "Application status"
-        heading = "People — Members, Appointments, Applications"
-        intro = "Oversee member records, role appointments and program applications across the DigiNorth ecosystem."
+        if m.Capability.REVIEW in grants:
+            metrics.append(("Applications to review", pending, "clipboard-list", tab_url("applications")))
+        coming_up = []
+        chart_total, chart = s.distribution(apps, [choice for choice in m.ApplicationStatus.choices
+                                                   if choice[0] != m.ApplicationStatus.DRAFT])
+        chart_title = "Applications by status"
+        intro = "Find a member, give them support and see who needs attention."
+        links = [("Invite member", "user-round-plus", reverse("invitations:new")),
+                 ("Invitations", "mail", reverse("invitations:history"))] if m.Capability.INVITE in grants else []
+        links.append(("Onboarding", "list-todo", reverse("people:onboarding_monitor")))
+        if reviews_applications(workspace):
+            links.append(("Registrations", "clipboard-list", reverse("portal-queue")))
     else:
         assigned, cases, followups = s.ambassador_records(workspace)
         records = {"assigned": assigned, "cases": cases, "followups": followups}
         grants = set(workspace.people_grants.values_list("capability", flat=True))
         upcoming = s.upcoming(followups)
-        resolved = cases.filter(status__in=[m.CaseStatus.RESOLVED, m.CaseStatus.CLOSED])
+        closed = [m.CaseStatus.RESOLVED, m.CaseStatus.CLOSED]
         metrics = [
-            ("Assigned members", assigned.count(), "Members under your support", "users", "blue", "assigned"),
-            ("Active support cases", cases.exclude(status__in=[m.CaseStatus.RESOLVED, m.CaseStatus.CLOSED]).count(),
-             "Open support requests", "headset", "blue", "cases"),
-            ("Upcoming follow-ups", upcoming.count(), "Scheduled activities", "calendar-days", "blue", "followups"),
-            ("Resolved support", resolved.count(), "Resolved or closed cases", "circle-check", "blue", "cases"),
+            ("Members you support", assigned.count(), "users", tab_url("assigned")),
+            ("Open support cases", cases.exclude(status__in=closed).count(), "life-buoy", tab_url("cases", group="active")),
+            ("Upcoming follow-ups", upcoming.count(), "calendar-days", tab_url("followups", group="upcoming")),
+            ("Resolved cases", cases.filter(status__in=closed).count(), "circle-check", tab_url("cases", group="resolved")),
         ]
-        recent = [(item.assignment.member.name, item.subject, item.scheduled, "calendar-days") for item in upcoming[:3]]
-        chart = s.distribution(assigned, m.SupportStatus.choices)
-        side_title, side_tab, chart_title = "Upcoming follow-ups", "followups", "Member support overview"
-        heading = "People — Assigned Member Support"
-        intro = "Support your assigned members, track their progress and follow up on their needs."
+        coming_up = [directory_row("followups", row) for row in upcoming[:4]]
+        chart_total, chart = s.distribution(assigned, m.SupportStatus.choices)
+        chart_title = "How your members are doing"
+        intro = "See how your members are doing, record support and plan follow-ups."
+        links = [("Onboarding", "list-todo", reverse("people:onboarding_monitor"))]
 
-    headings = {"members": "Members", "assigned": "My Assigned Members", "appointments": "Appointments",
-                "applications": "Applications", "cases": "Support Cases", "followups": "Follow-ups"}
     tab = request.GET.get("tab", next(iter(records)))
     if tab not in records:
         raise Http404
@@ -186,21 +186,22 @@ def directory(request, context):
     query["tab"] = tab
     export_query = query.copy()
     export_query["export"] = "csv"
+    more = sum(bool(request.GET.get(name)) for name in MORE_FILTERS)
     template = "people/directory_panel.html" if request.headers.get("X-People-Fragment") == "records" else "people/directory.html"
     response = render(request, template, {
-        **context, "heading": heading, "intro": intro, "metrics": metrics, "management": management,
-        "tabs": [(key, headings[key], queryset.count()) for key, queryset in records.items()],
-        "tab": tab, "page": page, "statuses": statuses, "role_choices": Role.choices,
+        **context, "heading": "People", "intro": intro, "metrics": metrics, "links": links,
+        "tabs": [(key, TABS[key], queryset.count()) for key, queryset in records.items()], "tab": tab, "tab_name": TABS[tab],
+        "page": page, "rows": [directory_row(tab, row) for row in page], "none": NOTHING[tab],
+        "statuses": statuses, "more_filters": more,
+        "filtering": bool(more or any(request.GET.get(name) for name in ("q", "status", "group", "scope"))),
+        "role_choices": Role.choices[1:], "onboarding_statuses": STATUSES,
         "ambassadors": eligible_ambassadors(workspace) if tab == "members" else (),
-        "onboarding_statuses": STATUSES,
         "programs": m.ProgramReference.objects.filter(scope=workspace.scope).order_by("name"),
-        "scope_label": workspace.get_scope_display(),
         "query": query.urlencode(), "export_query": export_query.urlencode(),
         "can_export": m.Capability.EXPORT in grants and tab in ("members", "assigned", "appointments", "applications"),
-        "can_edit": m.Capability.MEMBERS in grants, "can_invite": m.Capability.INVITE in grants,
-        "can_appoint": bool(service.appointment_roles(workspace)),
-        "recent": recent, "side_title": side_title, "side_tab": side_tab, "chart_title": chart_title,
-        "chart_total": chart[0], "chart_items": chart[1],
+        "can_appoint": tab == "appointments" and bool(service.appointment_roles(workspace)),
+        "management": management, "coming_up": coming_up, "chart_title": chart_title, "chart_total": chart_total,
+        "chart": [(name, count) for name, count in chart if count],
     })
     response["Vary"] = "X-People-Fragment"
     return response
@@ -248,99 +249,141 @@ def photo(request, context, pk=None):
 @require_safe
 def member_detail(request, context, pk):
     workspace = context["workspace"]
+    management = workspace.role == Role.MANAGEMENT
     member = get_object_or_404(annotated_members(visible_members(workspace), workspace.scope), pk=pk)
+    if workspace.role == Role.MEMBER:
+        return redirect("people:index")
     profile = m.Profile.objects.filter(identity=member.identity).defer("photo").first() or m.Profile(identity=member.identity)
-    actions = []
-    history, support, applications, participation, invitations = (), (), (), (), ()
-    verifier = None
-    if workspace.role == Role.AMBASSADOR:
+    grants = set(workspace.people_grants.values_list("capability", flat=True)) if management else set()
+    facts = [("Program", str(member.program or "Not in a program")), ("Track", member.track),
+             ("Area", member.get_scope_display()), ("Joined", member.joined), ("Activated", member.activated_at)]
+    actions, texts, sections, related, links, history, verifier = [], [], [], [], [], [], None
+    if not management:
         verifier = workspace
         assignment = get_object_or_404(assignments(workspace), member=member)
-        support = (assignment,)
-        actions = [link("Create support case", "case-new", assignment.pk),
-                   link("Schedule follow-up", "follow-new", assignment.pk),
+        actions = [link("Schedule follow-up", "follow-new", assignment.pk), link("Create support case", "case-new", assignment.pk),
                    link("Update support status", "support-status", assignment.pk)]
-    elif workspace.role == Role.MANAGEMENT:
-        grants = set(workspace.people_grants.values_list("capability", flat=True))
+        facts.insert(0, ("Support", assignment.get_status_display()))
+        _, cases, followups = s.ambassador_records(workspace)
+        related = [
+            ("Coming up", [directory_row("followups", row, named=False) for row in s.upcoming(followups).filter(assignment=assignment)[:5]]),
+            ("Support cases", [directory_row("cases", row, named=False) for row in cases.filter(assignment=assignment).order_by("-updated")[:10]]),
+        ]
+    else:
+        _, appointments, applications, _ = s.management_records(workspace)
+        support = member.support_assignments.filter(ambassador__scope=workspace.scope, ambassador__role=Role.AMBASSADOR)
+        support = list(support.select_related("ambassador__identity__user").order_by("-active", "-started_at", "-pk"))
         if m.Capability.MEMBERS in grants:
             verifier = workspace
             actions.append(link("Edit membership", "member-edit", pk))
-            if m.Requirement.objects.filter(scope=workspace.scope, source=m.Requirement.Source.REVIEW).exists():
-                actions.append(link("Record onboarding review", "requirement-review", pk))
+            facts += [("Email", member.identity.email), ("Phone", profile.phone), ("Location", profile.location),
+                      ("Occupation", profile.occupation), ("Institution", profile.institution),
+                      ("Roles", ", ".join(role.get_role_display() for role in member.identity.scoped_roles))]
+            texts = [("About", profile.biography), ("Education", profile.education), ("Skills", profile.skills), ("Interests", profile.interests)]
         if m.Capability.SUPPORT in grants:
-            actions.append(link("Assign member support", "assign", pk))
+            current = next((item for item in support if item.active), None)
+            actions.append(link("Change ambassador" if current else "Assign an ambassador", "assign", pk))
+            escalated = m.SupportCase.objects.filter(
+                assignment__member=member, assignment__ambassador__scope=workspace.scope, status=m.CaseStatus.ESCALATED,
+            ).select_related("assignment__member__identity__user")
+            related.append(("Needs your help", [directory_row("cases", row, named=False) for row in escalated]))
         if service.appointment_roles(workspace) and member.identity_id != workspace.identity_id:
-            actions.append(link("New appointment", "appoint", pk))
-    details = [("Membership", member.get_status_display()), ("Operational area", member.get_scope_display()),
-               ("Program", member.program or "Unassigned"),
-               ("Track", member.track or "Unassigned"), ("Joined", member.joined),
-               ("Account activated", member.activated_at)]
-    escalations, member_appointments = (), ()
-    if workspace.role == Role.MANAGEMENT:
-        _, appointments, scoped_apps, _ = s.management_records(workspace)
-        member_appointments = appointments.filter(assignment__identity=member.identity)
-        applications = scoped_apps.filter(applicant=member.identity).order_by("-submitted", "-pk")
-        support = member.support_assignments.filter(ambassador__scope=workspace.scope, ambassador__role=Role.AMBASSADOR)
-        support = support.select_related("ambassador__identity__user").order_by("-active", "-started_at", "-pk")
+            actions.append(link("Appoint to a role", "appoint", pk))
+        if m.Capability.MEMBERS in grants and m.Requirement.objects.filter(scope=workspace.scope, source=m.Requirement.Source.REVIEW).exists():
+            actions.append(link("Record onboarding review", "requirement-review", pk))
+        if m.Capability.SUPPORT in grants and current:
+            actions.append(link("End ambassador support", "assignment-end", current.pk))
+        sections.append({"title": "Ambassador", "none": "No ambassador has been assigned yet.", "rows": [
+            (label(item.ambassador.identity), term(item.started_at, item.ended_at), item.get_status_display() if item.active else "Ended")
+            for item in support]})
+        if m.Capability.REVIEW in grants:
+            related.append(("Program applications", [directory_row("applications", row) for row in
+                            applications.filter(applicant=member.identity).order_by("-submitted", "-pk")]))
+            if reviews_applications(workspace):
+                links = [(f"Registration {item.reference}", reverse("portal-detail", args=[item.pk]))
+                         for item in member.portalapplication_set.all()]
+        related.append(("Role appointments", [directory_row("appointments", row) for row in
+                        appointments.filter(assignment__identity=member.identity)]))
+        sections += [{"title": title, "rows": rows} for title, rows in (
+            ("Programs and meetings", participation(workspace, member)),
+            ("Invitations", invitations(workspace, member) if m.Capability.INVITE in grants else []),
+        ) if rows]
         events = m.AuditEvent.objects.filter(actor__scope=workspace.scope, target=member.pk,
             action__in=("member-edit", "assign", "requirement-review", "onboarding_completed", "onboarding_progress"),
         ).select_related("actor__identity__user").order_by("-created", "-pk")
-        history = [(event.created, label(event.actor.identity), member_activity(event)) for event in events]
-        if m.Capability.INVITE in grants:
-            invitations = m.Invitation.objects.filter(
-                person=member, scope=workspace.scope, account=member.identity,
-            ).defer("token_hash", "idempotency_key").order_by("-created")
-        enrollments = operational_records(workspace, "enrollment").filter(member=member).order_by("-created")
-        registrations = operations.Registration.objects.filter(
-            meeting__in=operational_records(workspace, "meeting"), participant__identity=member.identity,
-            participant__scope=workspace.scope,
-        ).select_related("meeting", "attendance").order_by("-meeting__starts", "-pk")
-        participation = [(row.cohort.title, "Completed" if row.completed else "Enrolled", row.created)
-                         for row in enrollments]
-        participation += [(row.meeting.title, "Attended" if getattr(row, "attendance", None) and row.attendance.present
-                           else "Registered", row.meeting.starts) for row in registrations]
-        if m.Capability.MEMBERS in grants:
-            details += [("Email", member.identity.email), ("Phone", profile.phone), ("Location", profile.location),
-                        ("Occupation", profile.occupation), ("Biography", profile.biography),
-                        ("Skills", profile.skills), ("Interests", profile.interests),
-                        ("Institution", profile.institution), ("Education", profile.education),
-                        ("Current roles", ", ".join(role.get_role_display() for role in member.identity.scoped_roles))]
-        if m.Capability.SUPPORT in grants:
-            escalations = m.SupportCase.objects.filter(
-                assignment__member=member, assignment__ambassador__scope=workspace.scope,
-                status=m.CaseStatus.ESCALATED,
-            )
+        history = [(member_activity(event), signed(event, event.reason), event.created) for event in events]
     return render(request, "people/detail.html", {
-        **context, "heading": member.name, "intro": member.reference, "member": member,
+        **context, "heading": member.name, "kind_name": "Member", "status": member.get_status_display(), "member": member,
+        "back": reverse("people:index"), "back_label": "Back to People",
         "onboarding": service.onboarding(member, profile, workspace.scope, actor=verifier), "actions": actions,
-        "details": details, "escalations": escalations, "member_appointments": member_appointments,
-        "support": support, "history": history, "applications": applications, "participation": participation,
-        "invitations": invitations, "management_member": workspace.role == Role.MANAGEMENT,
-        "can_end_assignment": workspace.role == Role.MANAGEMENT and m.Capability.SUPPORT in grants,
-        "can_view_applications": workspace.role == Role.MANAGEMENT and m.Capability.REVIEW in grants,
-        "can_view_invitations": workspace.role == Role.MANAGEMENT and m.Capability.INVITE in grants,
+        **filled(facts, texts, related), "sections": sections, "links": links, "history": history,
     })
+
+
+def filled(facts, texts=(), related=()):
+    """Leave out facts, texts and lists with nothing in them."""
+    return {"facts": [row for row in facts if row[1]], "texts": [row for row in texts if row[1]], "related": [row for row in related if row[1]]}
+
+
+def term(started, ended):
+    if not started:
+        return ""
+    return said(ended, f"{when(started)} to") if ended else said(started, "Since")
+
+
+def signed(event, reason):
+    """Who did something, followed by the reason they gave."""
+    who = label(event.actor.identity)
+    return f"{who}: {reason}" if reason else who
+
+
+def participation(workspace, member):
+    enrollments = operational_records(workspace, "enrollment").filter(member=member).order_by("-created")
+    registrations = operations.Registration.objects.filter(
+        meeting__in=operational_records(workspace, "meeting"), participant__identity=member.identity,
+        participant__scope=workspace.scope,
+    ).select_related("meeting", "attendance").order_by("-meeting__starts", "-pk")
+    rows = [(row.cohort.title, said(row.created, "Joined"), "Completed" if row.completed else "Enrolled") for row in enrollments]
+    return rows + [(row.meeting.title, when(row.meeting.starts), "Present" if getattr(row, "attendance", None) and row.attendance.present
+                    else "Registered") for row in registrations]
+
+
+def invitations(workspace, member):
+    sent = m.Invitation.objects.filter(
+        person=member, scope=workspace.scope, account=member.identity,
+    ).defer("token_hash", "idempotency_key").order_by("-created")
+    return [(said(item.created, "Invited"), said(item.accepted_at, "Accepted") if item.accepted_at else "", item.get_status_display())
+            for item in sent]
 
 
 def member_activity(event):
     if event.action == "member-edit":
         statuses = dict(m.MembershipStatus.choices)
-        previous = statuses.get(event.previous.get("status"), "Unknown")
-        current = statuses.get(event.current.get("status"), "Unknown")
-        change = f"Membership updated ({previous} → {current})"
-    elif event.action == "assign":
-        change = "Ambassador assigned" if event.current.get("active") else "Ambassador assignment ended"
-    else:
-        change = {"requirement-review": "Onboarding review updated", "onboarding_completed": "Onboarding activity verified",
-                  "onboarding_progress": "Onboarding progress updated"}[event.action]
-    return f"{change}. {event.reason}" if event.reason else change
+        previous, current = (statuses.get(values.get("status"), "Unknown") for values in (event.previous, event.current))
+        return f"Membership updated ({previous} → {current})" if previous != current else "Membership details updated"
+    if event.action == "assign":
+        return "Ambassador assigned" if event.current.get("active") else "Ambassador support ended"
+    return change_name(event.action)
+
+
+def decision_history(kind, pk, scope, statuses):
+    """Every recorded decision on an application or appointment, newest first."""
+    names = dict(statuses)
+    events = m.AuditEvent.objects.filter(action=kind, target=pk, actor__scope=scope)
+    rows = []
+    for event in events.select_related("actor__identity__user").order_by("-created", "-pk"):
+        before, after = (names.get(values.get("status"), "") for values in (event.previous, event.current))
+        evidence = event.current.get("evidence")
+        rows.append((" → ".join(dict.fromkeys(filter(None, (before, after)))) or "Updated",
+                     signed(event, event.reason) + (f"\nEvidence: {evidence}" if evidence else ""), event.created))
+    return rows
 
 
 @people_view
 @require_safe
 def record_detail(request, context, kind, pk):
     workspace = context["workspace"]
-    actions, history, documents = [], [], []
+    actions, texts, history, links, next_action = [], [], [], [], False
     if kind in ("case", "followup"):
         management_escalation = workspace.role == Role.MANAGEMENT and kind == "case"
         if management_escalation:
@@ -352,60 +395,61 @@ def record_detail(request, context, kind, pk):
         else:
             require(workspace, Role.AMBASSADOR)
             _, cases, followups = s.ambassador_records(workspace)
+        item = get_object_or_404(cases if kind == "case" else followups, pk=pk)
+        heading, member = item.subject, item.assignment.member
+        facts = [("Member", member.name), ("Ambassador", label(item.assignment.ambassador.identity))]
+        links = [(f"Open {member.name}", reverse("people:member", args=[member.pk]))]
         if kind == "case":
-            item = get_object_or_404(cases, pk=pk)
-            details = [("Description", item.description), ("Priority", item.get_priority_display()),
-                       ("Created", item.created), ("Last update", item.updated), ("Next action", item.next_action)]
+            kind_name, tab = "Support case", "cases"
+            facts += [("Reference", f"CASE-{item.pk}"), ("Priority", item.get_priority_display()),
+                      ("Opened", item.created), ("Last update", item.updated)]
+            texts = [("What is happening", item.description), ("Next action", item.next_action)]
             if not management_escalation:
-                history = [(note.created, label(note.author.identity), note.body)
+                history = [(label(note.author.identity), note.body, note.created)
                            for note in item.notes.select_related("author__identity__user").order_by("created")]
-                actions = [link("Add note or update status", "case-update", item.pk)]
+                actions, next_action = [link("Add a note or change status", "case-update", item.pk)], item.status != m.CaseStatus.CLOSED
         else:
-            item = get_object_or_404(followups, pk=pk)
-            details = [("Scheduled", item.scheduled), ("Outcome", item.outcome)]
+            kind_name, tab = "Follow-up", "followups"
+            facts.append(("Date and time", item.scheduled))
+            texts = [("Outcome", item.outcome)]
             if item.status == m.FollowStatus.SCHEDULED:
-                actions = [link("Reschedule", "follow-edit", pk), link("Record outcome", "follow-outcome", pk)]
-        details += [("Member", item.assignment.member.name), ("Ambassador", label(item.assignment.ambassador.identity))]
-        heading = item.subject
+                actions, next_action = [link("Record outcome", "follow-outcome", pk), link("Reschedule", "follow-edit", pk)], True
     elif kind in ("appointment", "application"):
         require(workspace, Role.MANAGEMENT)
         _, appointments, apps, grants = s.management_records(workspace)
         if kind == "application":
             require(workspace, Role.MANAGEMENT, m.Capability.REVIEW)
             item = get_object_or_404(apps, pk=pk)
-            heading = f"Application {item.pk}"
-            documents = item.documents.defer("data").order_by("pk")
-            details = [("Applicant", label(item.applicant)), ("Program", item.program), ("Submitted", item.submitted),
-                       ("Reviewer", label(item.reviewer.identity) if item.reviewer else "Unassigned"),
-                       ("Statement", item.statement), ("Last update", item.updated)]
-            if item.onboarding_requested:
-                details.append(("Program onboarding handoff", item.onboarding_requested))
+            heading, kind_name, tab = label(item.applicant), "Program application", "applications"
+            facts = [("Reference", f"APP-{item.pk}"), ("Program", str(item.program)), ("Sent", item.submitted),
+                     ("Reviewer", label(item.reviewer.identity) if item.reviewer else "Not assigned yet"),
+                     ("Last update", item.updated), ("Passed on", item.onboarding_requested)]
+            texts = [("Their statement", item.statement)]
+            links = [(f"{document.title} (PDF)", reverse("people:document", args=[document.pk]))
+                     for document in item.documents.defer("data").order_by("pk")]
             if service.APPLICATION_TRANSITIONS.get(item.status):
-                actions = [link("Review application", "decision", pk)]
+                actions, next_action = [link("Review application", "decision", pk)], True
+            history = decision_history(kind, pk, workspace.scope, m.ApplicationStatus.choices)
         else:
             item = get_object_or_404(appointments, pk=pk)
-            heading = label(item.assignment.identity)
-            details = [("Role", item.assignment.get_role_display()), ("Scope", item.assignment.get_scope_display()),
-                       ("Responsibility", item.responsibility), ("Reason", item.reason), ("Appointed", item.appointed),
-                       ("Effective", item.effective), ("Expires", item.expires_on),
-                       ("Appointed by", label(item.appointed_by.identity))]
+            heading, kind_name, tab = label(item.assignment.identity), "Role appointment", "appointments"
+            facts = [("Role", item.assignment.get_role_display()), ("Area", item.assignment.get_scope_display()),
+                     ("Starts", item.effective), ("Ends", item.expires_on), ("Appointed by", label(item.appointed_by.identity)),
+                     ("Appointed", item.appointed)]
+            texts = [("Responsibility", item.responsibility), ("Reason", item.reason)]
             if (item.assignment.role in service.appointment_roles(workspace)
                     and item.assignment.identity_id != workspace.identity_id
                     and service.APPOINTMENT_TRANSITIONS.get(item.status)):
                 actions = [link("Update appointment", "appointment-update", pk)]
-        history = [(event.created, label(event.actor.identity),
-                    " · ".join(str(value) for value in (event.previous.get("status"), event.current.get("status"),
-                                                        event.reason, event.current.get("evidence")) if value))
-                   for event in m.AuditEvent.objects.filter(action=kind, target=pk, actor__scope=workspace.scope)
-                   .select_related("actor__identity__user").order_by("-created", "-pk")]
+            history = decision_history(kind, pk, workspace.scope, m.AppointmentStatus.choices)
     else:
         raise Http404
     return render(request, "people/detail.html", {
-        **context, "heading": heading, "intro": item.display_status if kind == "appointment" else item.get_status_display(),
-        "details": details,
-        "actions": actions, "history": history, "documents": documents,
+        **context, "heading": heading, "kind_name": kind_name, "back": tab_url(tab), "back_label": f"Back to {TABS[tab].lower()}",
+        "status": item.display_status if kind == "appointment" else item.get_status_display(),
+        **filled(facts, texts), "actions": actions, "next_action": next_action, "history": history, "links": links,
+        "history_title": "Notes" if kind == "case" else "History",
     })
-
 
 
 @people_view

@@ -1,0 +1,16 @@
+{% load ui %}<h2>{{ compose_title }}</h2>
+{% if sealed %}<p class="message problem" role="alert">{% icon "circle-alert" %}<span>We could not confirm that this was sent. It is safe in your Outbox, but it can no longer be changed. Press Send to try again.</span></p>{% endif %}
+<form class="composer" id="composer" method="post" enctype="multipart/form-data"{% if sealed %} data-sealed{% endif %}>{% csrf_token %}{{ form.key }}
+  {% if form.non_field_errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}{{ form.non_field_errors }}</div>{% endif %}
+  {% include "components/field.html" with field=form.to hide_optional=True %}
+  {% if sealed %}{{ form.cc.as_hidden }}{{ form.bcc.as_hidden }}{{ form.scheduled.as_hidden }}{% else %}<details class="plain-details"{% if form.cc.value or form.bcc.value or form.cc.errors or form.bcc.errors %} open{% endif %}><summary>Add Cc or Bcc</summary>
+    {% include "components/field.html" with field=form.cc hide_optional=True %}{% include "components/field.html" with field=form.bcc hide_optional=True %}</details>{% endif %}
+  {% include "components/field.html" with field=form.subject hide_optional=True %}
+  {% include "components/field.html" with field=form.message hide_optional=True %}
+  {% if not sealed %}<details class="plain-details"{% if form.attachment.errors or form.scheduled.errors or form.scheduled.value %} open{% endif %}><summary>Attach a file or send later</summary>
+    {% include "components/field.html" with field=form.attachment hide_optional=True %}{% include "components/field.html" with field=form.scheduled hide_optional=True %}</details>{% endif %}
+  {% if attached %}<p class="panel-note">{% icon "paperclip" %} {{ attached }} is attached.</p>{% endif %}
+  <div class="form-actions"><button class="button" name="action" value="send">{% icon "send" %}Send</button>
+    {% if not sealed %}<button class="button quiet" name="action" value="draft">Save draft</button>{% endif %}<small id="save-status" role="status"></small></div>
+  <datalist id="mail-contacts">{% for contact in contacts %}<option value="{{ contact.email }}">{{ contact.name }}</option>{% endfor %}</datalist></form>
+{% if selected.folder == "drafts" and not sealed %}<form method="post" data-confirm="Move this draft to Trash?">{% csrf_token %}<input type="hidden" name="item" value="{{ selected.pk }}"><button class="button danger small" name="action" value="trash">{% icon "trash-2" %}Delete draft</button></form>{% endif %}

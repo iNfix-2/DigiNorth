@@ -1,9 +1,10 @@
-{% extends "operations/base.html" %}
-{% block operation_content %}
-<section class="panel people-card people-form"><form method="post">{% csrf_token %}
-  <p>Authentication, invitation and security messages are always delivered when required.</p>
-  <table class="people-table"><thead><tr><th>Category</th>{% for channel in channels %}<th>{{ channel|title }}</th>{% endfor %}</tr></thead>
-  <tbody>{% for row in rows %}<tr><th>{{ row.category|title }}</th>{% for channel in row.channels %}<td><input type="checkbox" name="{{ row.category }}:{{ channel.name }}"{% if channel.enabled %} checked{% endif %}></td>{% endfor %}</tr>{% endfor %}</tbody></table>
-  <button class="btn btn-primary" type="submit">Save preferences</button>
-</form></section>
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'operations:account' %}">{% icon "arrow-left" %}Account settings</a>{% endblock %}
+{% block content %}
+<div class="narrow"><form method="post" class="panel form">{% csrf_token %}
+  <p class="message note">{% icon "info" %}<span>Sign-in, invitation and security messages are always sent.</span></p>
+  <table class="switches"><thead><tr><th scope="col">Tell me about</th>{% for channel in channels %}<th scope="col">{{ channel }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr><th scope="row">{{ row.category|capfirst }}</th>{% for channel in row.channels %}<td><label><span class="visually-hidden">{{ row.category|capfirst }} by {{ channel.label|lower }}</span><input type="checkbox" name="{{ row.category }}:{{ channel.name }}"{% if channel.enabled %} checked{% endif %}></label></td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  <div class="form-actions"><button class="button" type="submit">Save preferences</button></div>
+</form></div>
 {% endblock %}

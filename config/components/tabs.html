@@ -1,0 +1,3 @@
+{% comment %}Takes tabs as (key, name, count) and the current tab.{% endcomment %}<nav class="tabs" aria-label="{% if tabs_label %}{{ tabs_label }}{% else %}{{ heading }} lists{% endif %}">
+  {% for key, name, count in tabs %}<a href="?tab={{ key }}"{% if people_page %} data-people-tab{% endif %}{% if key == tab %} aria-current="page"{% endif %}>{{ name }}<span class="tab-count">{{ count }}</span></a>{% endfor %}
+</nav>

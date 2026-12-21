@@ -447,3 +447,30 @@ class CommunityShowcase(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class RegistrationApproval(models.Model):
+    intake = models.OneToOneField(ApplicantIntake, related_name="approval", on_delete=models.PROTECT)
+    actor = models.ForeignKey(RoleAssignment, on_delete=models.PROTECT)
+    approved_at = models.DateTimeField(auto_now_add=True)
+    provider_id = models.CharField(max_length=160, blank=True, db_index=True)
+    delivery = models.CharField(max_length=40, default="queued")
+    issue = models.CharField(max_length=200, blank=True)
+    envelope = models.JSONField(default=dict)
+
+
+class RegistrationActivity(models.Model):
+    intake = models.OneToOneField(ApplicantIntake, related_name="activity", on_delete=models.CASCADE)
+    last_seen = models.DateTimeField()
+    action = models.CharField(max_length=100)
+
+
+class MemberActivityEvent(models.Model):
+    intake = models.ForeignKey(ApplicantIntake, on_delete=models.CASCADE, related_name="activity_events")
+    at = models.DateTimeField(default=timezone.now)
+    session_tag = models.CharField(max_length=64)
+    started = models.DateTimeField(null=True)
+    action = models.CharField(max_length=100)
+
+    class Meta:
+        indexes = [models.Index(fields=["intake", "-at"])]

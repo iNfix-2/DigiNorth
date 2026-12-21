@@ -2,3 +2,4 @@ Django==5.2.20
 PyMySQL==1.1.2
 Pillow>=12.2,<14
 resend>=2.56,<3
+Authlib==1.9.11

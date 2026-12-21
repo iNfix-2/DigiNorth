@@ -3,6 +3,27 @@ from django.db import models
 from django.db.models.functions import Lower
 
 
+class DigiMailIdentity(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    issuer = models.CharField(max_length=255)
+    subject = models.CharField(max_length=255)
+    last_logout_at = models.PositiveBigIntegerField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['issuer', 'subject'], name='unique_hub_digimail_identity')]
+
+
+class DigiMailSession(models.Model):
+    identity = models.ForeignKey(DigiMailIdentity, on_delete=models.CASCADE)
+    session = models.OneToOneField('sessions.Session', on_delete=models.CASCADE)
+    issued_at = models.PositiveBigIntegerField()
+
+
+class DigiMailLogoutReceipt(models.Model):
+    jwt_id = models.CharField(max_length=128, unique=True)
+    received_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
 class EmailIdentity(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_identity",

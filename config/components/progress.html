@@ -1,6 +1,0 @@
-{% for label, value, tone in metrics %}
-  <div class="progress-item">
-    <div><label for="{{ prefix }}-{{ forloop.counter }}">{{ label }}</label><strong>{{ value }}%</strong></div>
-    <progress id="{{ prefix }}-{{ forloop.counter }}" class="tone-{{ tone }}" value="{{ value }}" max="100">{{ value }}%</progress>
-  </div>
-{% endfor %}

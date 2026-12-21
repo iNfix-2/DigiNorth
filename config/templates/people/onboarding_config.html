@@ -1,17 +1,7 @@
-{% extends "people/base.html" %}
-{% block people_content %}
-<section class="panel people-card">
-  <div class="people-card-heading">
-    <a class="people-action" href="{% url 'people:onboarding_monitor' %}">Back to member onboarding</a>
-    <a class="btn btn-primary" href="{% url 'people:onboarding_new' %}">Add requirement</a>
-  </div>
-  <p>{{ workspace.get_scope_display }} · Member</p>
-  <ul class="requirement-list">
-    {% for item in requirements %}
-      <li><div><a href="{% url 'people:onboarding_edit' item.pk %}">{{ item.title }}</a>
-        <p>{% if item.required %}Required{% else %}Optional{% endif %}{% if item.method %} · {{ item.get_method_display }}{% endif %}</p>
-      </div></li>
-    {% empty %}<li>No onboarding requirements configured.</li>{% endfor %}
-  </ul>
-</section>
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'people:onboarding_monitor' %}">{% icon "arrow-left" %}Back to onboarding</a>{% endblock %}
+{% block header_action %}<div class="actions"><a class="button" href="{% url 'people:onboarding_new' %}">{% icon "plus" %}Add a step</a></div>{% endblock %}
+{% block content %}
+<section class="panel"><header class="panel-head"><h2>Steps for new members</h2><span class="panel-note">{{ workspace.get_scope_display }}</span></header>
+  {% include "operations/rows.html" with none="No steps yet. Add one so new members know what to do." %}</section>
 {% endblock %}

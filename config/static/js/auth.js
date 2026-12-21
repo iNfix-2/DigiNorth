@@ -1,5 +1,3 @@
-document.addEventListener("DOMContentLoaded", () => window.lucide?.createIcons(), { once: true });
-
 document.querySelectorAll("[data-show-password]").forEach((passwordToggle) => {
   const password = document.getElementById(passwordToggle.getAttribute("aria-controls"));
   if (!password) return;

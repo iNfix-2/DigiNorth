@@ -1,20 +1,3 @@
-{% extends "people/base.html" %}
-{% block people_content %}
-<section class="panel people-card people-form">
-  {% if heading == "Record member invitation" %}<p>This records an invitation. Delivery and account activation are pending.</p>{% endif %}
-  {% if photo_form and has_photo %}<img class="portrait" src="{% url 'people:own_photo' %}" alt="Current profile photograph">{% endif %}
-  <form method="post"{% if photo_form %} enctype="multipart/form-data"{% endif %}>
-    {% csrf_token %}
-    {% if form.errors %}<div class="people-errors" role="alert">Review the highlighted fields and try again.{{ form.non_field_errors }}</div>{% endif %}
-    {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
-    {% for field in form.visible_fields %}
-      <div class="people-field">{{ field.label_tag }}{{ field }}
-        {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
-        {{ field.errors }}
-      </div>
-    {% endfor %}
-    {% if photo_form %}<img class="portrait" hidden data-photo-preview alt="Selected profile photograph preview">{% endif %}
-    <div class="people-form-actions"><button class="btn btn-primary" type="submit">Save</button><a href="{{ back }}" class="people-action">Cancel</a></div>
-  </form>
-</section>
-{% endblock %}
+{% extends "operations/form.html" %}{% load static ui %}
+{% block extra_assets %}{% if photo_form %}<script defer src="{% static 'js/people.js' %}"></script>{% endif %}{% endblock %}
+{% block form_top %}{% if photo_form %}<div class="photo-preview" data-photo-preview>{% if has_photo %}<img class="portrait" src="{% url 'people:own_photo' %}" alt="Your photo" width="128" height="128">{% else %}<span class="portrait" aria-hidden="true">{{ initials }}</span>{% endif %}</div>{% endif %}{% endblock %}

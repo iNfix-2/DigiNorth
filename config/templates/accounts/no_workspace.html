@@ -1,4 +1,5 @@
 {% extends "layouts/base_auth.html" %}
+{% load ui %}
 {% block title %}Workspace access{% endblock %}
 {% block content %}
   <header class="auth-heading">
@@ -7,6 +8,6 @@
   </header>
   <form method="post" action="{% url 'logout' %}">
     {% csrf_token %}
-    <button type="submit" class="auth-submit">Sign out</button>
+    <button type="submit" class="button quiet">{% icon "log-out" %}Sign out</button>
   </form>
 {% endblock %}

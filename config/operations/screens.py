@@ -1,26 +1,27 @@
 from calendar import Calendar
 from datetime import date, timedelta
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Case, Count, Q, Sum, Value, When
 from django.urls import reverse
 from django.utils import timezone
 
 from config.accounts.models import Role
 from . import models as m, policies as p
+from .templatetags.ui import due, said, when
 
 DESCRIPTIONS = {
-    "work": ("Manage your tasks, assignments and submissions.", "Manage assigned tasks, reports and operational responsibilities.",
-             "Oversee assignments, submissions, reviews and blockers across your scope."),
-    "meetings": ("View upcoming meetings and published updates.", "Coordinate assigned events and record attendance.",
-                 "Plan meetings, track attendance and turn decisions into assigned work."),
-    "programs": ("Explore your programs, cohorts and learning progress.", "Coordinate assigned cohorts and monitor participant progress.",
-                 "Manage program versions, cohorts, enrollment and progression."),
-    "innovation": ("Submit ideas, collaborate on projects and track milestones.", "Support assigned projects and milestones.",
-                   "Review ideas, manage project teams and track the development pipeline."),
-    "community": ("Stay informed and discover opportunities.", "Manage assigned outreach and record engagement.",
-                  "Oversee campaigns, partnerships, announcements and opportunities."),
-    "insights": ("Track your learning, participation and approved work.", "Measure your assigned work, outreach and support activity.",
-                 "Review scoped operational performance, outcomes and audit history."),
+    "work": ("Your tasks, what is due and the work you have sent in.", "Your own tasks, the work you review and the tasks you manage.",
+             "Assign work, review what people send in and clear anything that is blocked."),
+    "meetings": ("See what is coming up and reply to invitations.", "See what is coming up, run your meetings and record who came.",
+                 "Plan meetings, record who came and turn decisions into tasks."),
+    "programs": ("Your programs, your cohort and how far you have come.", "Your cohorts and how each participant is doing.",
+                 "Set up programs and cohorts, enroll members and approve their progress."),
+    "innovation": ("Share ideas, work on projects and follow their milestones.", "The projects you support and their milestones.",
+                   "Review ideas, run project teams and see where each project stands."),
+    "community": ("News from DigiNorth and opportunities for you.", "Your campaigns and the people you reach.",
+                  "Run campaigns and partnerships, and post announcements and opportunities."),
+    "insights": ("Your learning, your meetings and your approved work.", "Your outreach, your members and your approved reports.",
+                 "How members, work and meetings are going, and who changed what."),
 }
 DESCRIPTIONS = {module: dict(zip(Role.values, descriptions)) for module, descriptions in DESCRIPTIONS.items()}
 
@@ -42,34 +43,78 @@ def metric_ratio(top, bottom):
     return f"{100 * top // bottom}%" if bottom else "Not measured"
 
 
-def record_row(kind, item):
-    description, status = "", ""
+# What each kind of record is called above its title.
+KIND_NAMES = {"version": "Program version", "catalog": "Program", "stage": "Project stage", "publication": "Community update"}
+
+
+def share(label, part, whole, noun):
+    """One part of a whole, for a progress line. None when there is nothing to measure yet."""
+    if not whole:
+        return None
+    return label, 100 * part // whole, f"{part} of {whole} {noun}{'' if whole == 1 else 's'}"
+
+
+ICONS = {"task": "clipboard-list", "meeting": "calendar-days", "cohort": "layers", "enrollment": "graduation-cap",
+         "version": "book-open", "catalog": "graduation-cap", "program": "graduation-cap", "stage": "flag", "idea": "lightbulb",
+         "project": "folder-kanban", "campaign": "megaphone", "partnership": "handshake", "publication": "megaphone", "resource": "file-text"}
+
+
+def meeting_state(item):
+    now = timezone.now()
+    if item.cancelled:
+        return "Cancelled"
+    if item.status == m.Meeting.Status.DRAFT:
+        return "Draft"
+    return "Upcoming" if item.starts > now else "Happening now" if item.ends > now else "Past"
+
+
+def record_title(kind, item, viewer=None):
+    """A member knows an enrollment by its program. Everyone else knows it by the person."""
+    if kind == "enrollment" and viewer:
+        return str(item.cohort.version.program if viewer.role == Role.MEMBER else item.member)
+    return str(item)
+
+
+def record_row(kind, item, viewer=None, brief=False):
+    """One line in a list: an icon or date, a title, a few facts, and a status. Brief rows leave out what the page already says."""
+    description, status, facts, progress, day = "", "", [], None, None
     if kind == "task":
-        due = f"Due {timezone.localtime(item.due):%d %b %Y}" if item.due else "No deadline"
-        description = f"{item.reference} · {item.progress}% · {p.actor_name(item.assignee)} · {due}"
-        status = item.get_status_display() + (" · Overdue" if item.overdue else "")
+        facts = [("", "" if brief else item.reference), ("circle-check" if item.completed else "circle-alert" if item.overdue else "calendar-days", due(item))]
+        if not viewer or item.assignee_id != viewer.pk:
+            facts.append(("user-round", p.actor_name(item.assignee)))
+        if item.priority != "normal":
+            facts.append(("flag", f"{item.get_priority_display()} priority"))
+        progress = item.progress if 0 < item.progress < 100 else None
+        status = item.get_status_display()
     elif kind == "meeting":
-        description = f"{timezone.localtime(item.starts):%a, %d %b · %H:%M} · {p.actor_name(item.created_by)}"
-        status = "Cancelled" if item.cancelled else "Upcoming" if item.starts > timezone.now() else "Past"
+        day = timezone.localtime(item.starts)
+        facts = [("clock", when(item.starts)), ("map-pin" if item.location else "video", item.location or item.get_format_display()),
+                 ("user-round", "" if brief else p.actor_name(item.created_by))]
+        status = meeting_state(item)
     elif kind == "enrollment":
-        description = item.track.name if item.track else item.cohort.version.program.name
+        facts = [("layers", "" if brief else item.cohort.title), ("compass", item.track.name if item.track else "")]
         status = "Complete" if item.completed else "Enrolled"
     elif kind == "cohort":
-        description = f"{item.version} · {item.starts:%d %b %Y}"
+        facts = [("graduation-cap", str(item.version)), ("calendar-days", f"Starts {item.starts:%d %b %Y}")]
         status = item.get_status_display()
     elif kind == "idea":
         description, status = item.problem[:130], item.get_status_display()
     elif kind == "project":
-        description, status = p.actor_name(item.lead), item.stage.name
+        facts, status = [("user-round", f"Led by {p.actor_name(item.lead)}")], item.stage.name
     elif kind == "campaign":
-        description = f"{item.starts:%d %b} to {item.ends:%d %b} · {item.location or item.audience}"
+        facts = [("calendar-days", f"{item.starts:%d %b} to {item.ends:%d %b}"), ("map-pin", item.location or item.audience)]
         status = item.get_status_display()
     elif kind == "publication":
         description = item.organisation or item.body[:120]
+        if item.deadline:
+            facts = [("calendar-days", said(item.deadline, "Closes"))]
         status = "Archived" if item.archived else "Published" if item.published and item.published <= timezone.now() else "Scheduled" if item.published else "Draft"
     else:
         description = getattr(item, "purpose", "") or getattr(item, "objectives", "")
-    return {"title": str(item), "description": description[:160], "status": status, "url": row_link(kind, item)}
+    icon = "compass" if kind == "publication" and item.kind == m.Publication.Kind.OPPORTUNITY else ICONS.get(kind, "file-text")
+    return {"title": record_title(kind, item, viewer), "description": description[:160], "status": status, "url": row_link(kind, item),
+            "icon": icon, "person": kind == "enrollment" and viewer and viewer.role != Role.MEMBER,
+            "facts": [(name, text) for name, text in facts if text], "progress": progress, "day": day}
 
 
 def work(workspace):
@@ -108,9 +153,9 @@ def work(workspace):
             tabs["reports"] = ("Reports", "task", tasks.filter(report=True))
             if p.can_manage(workspace, "work"):
                 tabs["created"] = ("Tasks I manage", "task", visible_tasks.filter(created_by=workspace))
-    side = {"title": "Task progress", "chart": [("Approved", approved), ("Outstanding", eligible.count() - approved)],
-            "links": [record_row("task", item) for item in open_tasks.order_by("due")[:5]],
-            "link_title": "Open deadlines", "center": metric_ratio(approved, eligible.count()) if eligible.exists() else ""}
+    side = {"title": "Task progress", "meter": share("Approved", approved, eligible.count(), "task"),
+            "links": [record_row("task", item, workspace, brief=True) for item in open_tasks.order_by("due")[:5]],
+            "link_title": "Open deadlines"}
     if management:
         today = timezone.localdate()
         first = today - timedelta(days=27)
@@ -166,7 +211,15 @@ def programs(workspace):
     actions = [action_link("New program", "program", "create"), action_link("New version", "version", "create"), action_link("New cohort", "cohort", "create")]
     if manager:
         actions.append(action_link("New resource", "resource", "create"))
-    return tabs, metrics, {"title": "Cohort progress", "chart": [("Complete", complete), ("Still enrolled", total - complete)], "center": metric_ratio(complete, total) if total else ""}, actions if p.can_manage(workspace, "programs") else []
+    side = {"title": "Program progress" if workspace.role == Role.MEMBER else "Cohort progress",
+            "meter": share("Completed", complete, total, "enrollment")}
+    return tabs, metrics, side, actions if p.can_manage(workspace, "programs") else []
+
+
+def milestone_row(item):
+    late = [("circle-alert", said(item.due, "Was due"))] if item.due < timezone.now() else []
+    return {"title": item.title, "url": row_link("project", item.project), "day": timezone.localtime(item.due),
+            "facts": [("folder-kanban", str(item.project)), *late]}
 
 
 def innovation(workspace):
@@ -183,9 +236,14 @@ def innovation(workspace):
                summary("Completed projects", projects.filter(stage__completed=True).count(), "flag", "innovation", tab="projects")]
     if manager:
         tabs["stages"] = ("Project stages", "stage", p.records(workspace, "stage"))
-    side = {"title": "Project pipeline", "chart": list(projects.order_by().values("stage__name").annotate(total=Count("pk")).values_list("stage__name", "total"))}
-    actions = [action_link("New project", "project", "create"), action_link("Configure stage", "stage", "create")] if p.can_manage(workspace, "innovation") else (
-        [action_link("Submit idea", "idea", "create")] if not manager else [])
+    # A project can match once per person in its team, so each one is counted once.
+    pipeline = list(projects.order_by("stage__position").values("stage__position", "stage__name")
+                    .annotate(total=Count("pk", distinct=True)).values_list("stage__name", "total"))
+    milestones = m.Milestone.objects.filter(project__in=projects.filter(stage__completed=False), approved=False)
+    side = {"title": "Project pipeline", "bars": pipeline if len(pipeline) > 1 else None, "link_title": "Next milestones",
+            "links": [milestone_row(item) for item in milestones.select_related("project").order_by("due", "pk")[:5]]}
+    actions = [action_link("New project", "project", "create"), action_link("New project stage", "stage", "create")] if p.can_manage(workspace, "innovation") else (
+        [action_link("Share an idea", "idea", "create")] if not manager else [])
     return tabs, metrics, side, actions
 
 
@@ -212,7 +270,36 @@ def community(workspace):
             metrics.append(summary("Active partnerships", partners.filter(active=True).count(), "handshake", "community", tab="partnerships"))
     actions = [action_link("New campaign", "campaign", "create"), action_link("New publication", "publication", "create"),
                action_link("New partnership", "partnership", "create")]
-    return tabs, metrics, {"title": "Community engagement", "description": "Explore opportunities and follow updates from your workspace."}, actions if p.can_manage(workspace, "community") else []
+    return tabs, metrics, {"title": "From our visits", "photo": True}, actions if p.can_manage(workspace, "community") else []
+
+
+def in_order(kind, tab, rows):
+    """Most useful first: open work by deadline, meetings by date, everything else newest first."""
+    if kind == "task":
+        still_open = ~Q(status__in=m.Task.INACTIVE)
+        return rows.annotate(
+            closed=Case(When(still_open, then=Value(0)), When(status=m.Task.Status.DRAFT, then=Value(1)), default=Value(2)),
+            undated=Case(When(still_open & Q(due__isnull=True), then=Value(1)), default=Value(0)),
+            open_due=Case(When(still_open, then="due")),
+        ).order_by("closed", "undated", "open_due", "-pk")
+    if kind == "meeting":
+        return rows.order_by("starts" if tab == "upcoming" else "-starts", "pk")
+    return rows.order_by("-pk")
+
+
+# Shown when a list is empty, so people know what will appear there. Takes the role's own words where they differ.
+NOTHING_YET = {"task": "No tasks here yet.", "meeting": "No meetings here yet.", "enrollment": "No one is enrolled yet.",
+               "catalog": "No programs are open for applications right now.", "idea": "No ideas here yet.",
+               "project": "No projects here yet.", "publication": "Nothing published here yet.", "campaign": "No campaigns here yet."}
+
+
+def nothing_yet(workspace, kind):
+    """The message for an empty list, and a useful place to go next when there is one."""
+    if workspace.role == Role.MEMBER and kind == "enrollment":
+        return "You have not joined a program yet.", ("See available programs", "?tab=catalog")
+    if workspace.role != Role.MANAGEMENT and kind == "idea":
+        return "You have not shared an idea yet.", action_link("Share an idea", "idea", "create")
+    return NOTHING_YET.get(kind, "Nothing here yet."), None
 
 
 LISTS = {"work": work, "meetings": meetings, "programs": programs, "innovation": innovation, "community": community}
@@ -232,10 +319,11 @@ def calendar_grid(request, query):
         selected = today.replace(day=1)
     prev = (selected - timedelta(days=1)).replace(day=1)
     following = (selected + timedelta(days=32)).replace(day=1)
-    days = set(timezone.localtime(row.starts).day for row in query.filter(
-        starts__date__gte=selected, starts__date__lt=following, cancelled=False,
-    ))
-    return {"title": selected.strftime("%B %Y"), "previous": prev.strftime("%Y-%m"),
-            "next": following.strftime("%Y-%m"), "weeks": [[(day, day in days) for day in week]
-                for week in Calendar().monthdayscalendar(selected.year, selected.month)]}
+    meetings = {}
+    for row in query.filter(starts__date__gte=selected, starts__date__lt=following, cancelled=False):
+        meetings.setdefault(timezone.localtime(row.starts).date(), []).append(row.title)
+    return {"title": selected.strftime("%B %Y"), "month": selected.strftime("%Y-%m"), "previous": prev.strftime("%Y-%m"),
+            "next": following.strftime("%Y-%m"), "today": today, "weeks": [
+                [(day if day.month == selected.month else None, meetings.get(day, ())) for day in week]
+                for week in Calendar().monthdatescalendar(selected.year, selected.month)]}
 

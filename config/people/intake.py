@@ -3,12 +3,12 @@ from uuid import uuid4
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.db import IntegrityError, transaction
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.template.loader import render_to_string
@@ -17,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from config.accounts.models import EmailIdentity
-from config.accounts.throttle import _take_attempt
+from config.accounts.throttle import APPLY_LIMIT, BUSY, LINKS_PER_EMAIL, _take_attempt, visitor
 from .forms import ActivationForm
 from .invitations import deliver_email, provider_message_id
 from .models import ApplicantIntake, PortalApplication
@@ -100,8 +100,13 @@ def start(request):
     form = StartForm(request.POST if request.method=="POST" else None)
     if request.method=="POST" and form.is_valid():
         email = form.cleaned_data["email"].lower()
-        if not _take_attempt("intake:"+request.META.get("REMOTE_ADDR",""),10,timezone.now()):
-            return HttpResponse("Please try again later.",status=429)
+        now = timezone.now()
+        busy = "" if _take_attempt("intake:"+visitor(request),APPLY_LIMIT,now) else BUSY
+        if not busy and not _take_attempt("intake-email:"+email,LINKS_PER_EMAIL,now):
+            busy = "We have already sent several links to this email address. Check your inbox and spam folder, or try again in 15 minutes."
+        if busy:
+            form.add_error(None,busy)
+            return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True},status=429)
         app = PortalApplication.objects.filter(email__iexact=email).first()
         personal = {key:form.cleaned_data[key] for key in PersonalForm.base_fields}
         personal["email"] = email
@@ -110,19 +115,31 @@ def start(request):
     return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True})
 
 
+def stale_link(request, message, status):
+    """An account link that no longer works, with the way to a new one."""
+    return render(request,"accounts/invitation_state.html",{"state":"This link has stopped working","message":message,
+        "link":("Get a new link",reverse("portal-home"))},status=status)
+
+
 @never_cache
 @require_http_methods(["GET","POST"])
 def activate(request, token):
     try:
         ref, version = signing.Signer(salt="applicant-activation").unsign_object(token)
     except (signing.BadSignature, ValueError, TypeError):
-        return HttpResponse("Invalid account link.",status=400)
+        return stale_link(request,"Part of it may be missing. Open it from your email again, or get a new one.",400)
     with transaction.atomic():
-        row = get_object_or_404(ApplicantIntake.objects.select_for_update(),reference=ref,invite_version=version)
+        row = ApplicantIntake.objects.select_for_update().filter(reference=ref,invite_version=version).first()
+        if not row:
+            return stale_link(request,"A newer link was sent to your email after this one. Use the newest email, or get another link.",404)
+        approved = hasattr(row,"approval")
+        if approved:
+            request.session["approval_registration"]=str(row.reference)
         if row.identity_id or EmailIdentity.objects.filter(email__iexact=row.email).exists():
+            messages.info(request,"You already have an account. Sign in to continue.")
             return redirect("login")
         if row.requested < timezone.now()-timedelta(days=7):
-            return redirect("portal-home")
+            return stale_link(request,"Account links work for seven days. Get a new one to continue.",400)
         first, _, last = row.name.partition(" ")
         user = get_user_model()(username=uuid4().hex,email=row.email,first_name=first,last_name=last)
         form = ActivationForm(request.POST if request.method=="POST" else None,user=user)
@@ -136,6 +153,10 @@ def activate(request, token):
             except IntegrityError:
                 return redirect("login")
             login(request,user,backend="config.accounts.backends.EmailBackend")
+            if approved:
+                from .approvals import grant
+                grant(row)
+                return redirect("approval-resume")
             return redirect("dashboard")
     response = render(request,"portal/account.html",{"heading":"Create your DigiNorth account",
         "form":form,"intro":"Choose a password to access your onboarding checklist.","button":"Create account"})
@@ -151,13 +172,10 @@ def checklist(request):
     if not row:
         return redirect("dashboard")
     app = row.application
-    draft = {"interests":{"interests":app.interests}} if app else row.draft
-    names = {"personal":"Contact and background","interests":"Interests and pathways","skills":"Skills and learning goals",
-             "idea":"Your project idea","commitment":"Availability and participation","review":"Review and submit"}
-    sequence = steps(draft)
-    available = next((s for s in sequence if s not in row.confirmed),"review")
+    from .approvals import LABELS as names, progress
+    sequence, completed, available = progress(row)
     items = [(names[s], bool(app or s in row.confirmed), reverse("portal-step",args=[s])
               if not app and sequence.index(s)<=sequence.index(available) else "") for s in sequence]
     return render(request,"portal/checklist.html",{"items":items,"app":app,"name":row.name,
         "continue_url": reverse("portal-step", args=[available]) if not app else "",
-        "continue_label": names[available], "completed":sum(done for _,done,_ in items),"total":len(items)})
+        "continue_label": names[available], "completed":completed,"total":len(items)})

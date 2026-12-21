@@ -1,45 +1,24 @@
-<nav class="people-tabs" aria-label="People records">
-  {% for key, name, count in tabs %}<a data-people-tab href="?tab={{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ name }} ({{ count }})</a>{% endfor %}
-</nav>
-<div class="directory-toolbar">
-  <form method="get" class="people-filters">
-    <input type="hidden" name="tab" value="{{ tab }}">
-    {% if request.GET.group %}<input type="hidden" name="group" value="{{ request.GET.group }}">{% endif %}
-    <label class="filter-search"><i data-lucide="search" aria-hidden="true"></i><span class="visually-hidden">Search {{ tab }}</span><input name="q" type="search" maxlength="160" placeholder="Search {{ tab }}..." value="{{ request.GET.q }}"></label>
-    {% if tab == "members" %}
-      <label><span class="visually-hidden">Role</span><select name="role"><option value="">Role: All</option>{% for value, label in role_choices %}<option value="{{ value }}"{% if request.GET.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    {% endif %}
-    {% if tab == "members" or tab == "assigned" or tab == "applications" %}
-      <label><span class="visually-hidden">Program</span><select name="program"><option value="">Program: All</option>{% for program in programs %}<option value="{{ program.pk }}"{% if request.GET.program == program.pk|stringformat:"s" %} selected{% endif %}>{{ program }}</option>{% endfor %}</select></label>
-    {% endif %}
-    <label><span class="visually-hidden">Status</span><select name="status"><option value="">Status: All</option>{% for value, label in statuses %}<option value="{{ value }}"{% if request.GET.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    {% if tab == "members" %}
-      <label><span class="visually-hidden">Operational area</span><select name="scope"><option value="{{ workspace.scope }}">{{ scope_label }}</option></select></label>
-      <label><span class="visually-hidden">Ambassador</span><select name="ambassador">
-        <option value="">Ambassador: All</option><option value="unassigned"{% if request.GET.ambassador == "unassigned" %} selected{% endif %}>Unassigned</option>
-        {% for ambassador in ambassadors %}<option value="{{ ambassador.pk }}"{% if request.GET.ambassador == ambassador.pk|stringformat:"s" %} selected{% endif %}>{{ ambassador.identity.user.get_full_name|default:ambassador.identity.email }}</option>{% endfor %}
-      </select></label>
-      <label><span class="visually-hidden">Onboarding status</span><select name="onboarding"><option value="">Onboarding: All</option>{% for state in onboarding_statuses %}<option{% if request.GET.onboarding == state %} selected{% endif %}>{{ state }}</option>{% endfor %}</select></label>
-      <label>Joined from <input type="date" name="joined_from" value="{{ request.GET.joined_from }}"></label>
-      <label>Joined through <input type="date" name="joined_to" value="{{ request.GET.joined_to }}"></label>
-      <label><span class="visually-hidden">Sort members</span><select name="sort"><option value="">Newest first</option><option value="name"{% if request.GET.sort == "name" %} selected{% endif %}>Name</option></select></label>
-    {% endif %}
-    <button type="submit" class="people-action">Filter</button>
-    {% if request.GET.group %}<a href="?tab={{ tab }}" class="people-action">Clear group filter</a>{% endif %}
-  </form>
-  {% if can_export %}<a class="people-action outlined" href="?{{ export_query }}"><i data-lucide="download" aria-hidden="true"></i> Export</a>{% endif %}
-  {% if tab == "appointments" and can_appoint %}<a class="people-action outlined" href="{% url 'people:action' 'appoint' 0 %}">New appointment</a>{% endif %}
-  {% if tab == "members" and can_invite %}<a class="people-action outlined" href="{% url 'invitations:new' %}">Invite member</a><a class="people-action outlined" href="{% url 'invitations:history' %}">Invitation history</a>{% endif %}
-</div>
-{% if page.object_list %}
-<div class="people-table-scroll" tabindex="0" role="region" aria-label="Scrollable {{ tab }} table">
-  {% include "people/table.html" %}
-</div>
-{% else %}<p class="empty-people">No matching records in this workspace.</p>{% endif %}
-{% if page.has_other_pages %}
-  <nav class="people-pagination" aria-label="Record pages">
-    {% if page.has_previous %}<a href="?{{ query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
-    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?{{ query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
-  </nav>
-{% endif %}
+{% load ui %}{% include "components/tabs.html" with tabs_label="People records" %}
+<form class="filters" method="get" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">{% if request.GET.group %}<input type="hidden" name="group" value="{{ request.GET.group }}">{% endif %}
+  <div class="filter-line">
+    <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="160" value="{{ request.GET.q }}" aria-label="Search {{ tab_name|lower }}" placeholder="{% if tab == 'members' %}Name, email or member ID{% elif tab == 'cases' or tab == 'followups' %}Subject or member{% else %}Name{% endif %}"></div>
+    <select name="status" aria-label="Status"><option value="">All statuses</option>{% for value, name in statuses %}<option value="{{ value }}"{% if request.GET.status == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    <button class="button quiet" type="submit">Search</button>
+  </div>
+  {% if tab == "members" or programs and tab == "assigned" or programs and tab == "applications" %}<details class="more-filters"{% if more_filters %} open{% endif %}><summary>{% icon "sliders-horizontal" %}More filters{% if more_filters %} ({{ more_filters }} on){% endif %}</summary>
+    <div class="filter-fields">
+      <div class="field"><label for="f-program">Program</label><select id="f-program" name="program"><option value="">Any program</option>{% for program in programs %}<option value="{{ program.pk }}"{% if request.GET.program == program.pk|stringformat:"s" %} selected{% endif %}>{{ program }}</option>{% endfor %}</select></div>
+      {% if tab == "members" %}<div class="field"><label for="f-ambassador">Ambassador</label><select id="f-ambassador" name="ambassador"><option value="">Anyone</option><option value="unassigned"{% if request.GET.ambassador == "unassigned" %} selected{% endif %}>No ambassador yet</option>
+        {% for person in ambassadors %}<option value="{{ person.pk }}"{% if request.GET.ambassador == person.pk|stringformat:"s" %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-onboarding">Onboarding</label><select id="f-onboarding" name="onboarding"><option value="">Any stage</option>{% for state in onboarding_statuses %}<option{% if request.GET.onboarding == state %} selected{% endif %}>{{ state }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-role">Also has the role</label><select id="f-role" name="role"><option value="">Any role</option>{% for value, name in role_choices %}<option value="{{ value }}"{% if request.GET.role == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-from">Joined from</label><input id="f-from" type="date" name="joined_from" value="{{ request.GET.joined_from }}"></div>
+      <div class="field"><label for="f-to">Joined up to</label><input id="f-to" type="date" name="joined_to" value="{{ request.GET.joined_to }}"></div>
+      <div class="field"><label for="f-sort">Order</label><select id="f-sort" name="sort"><option value="">Newest first</option><option value="name"{% if request.GET.sort == "name" %} selected{% endif %}>By name</option></select></div>{% endif %}
+    </div></details>{% endif %}
+</form>
+{% if filtering or can_export or can_appoint %}<p class="filter-note">{{ page.paginator.count }} {% if filtering %}result{{ page.paginator.count|pluralize }}<a href="?tab={{ tab }}">Clear filters</a>{% else %}in this list{% endif %}
+  <span class="note-links">{% if can_appoint %}<a href="{% url 'people:action' 'appoint' 0 %}">{% icon "plus" %}New appointment</a>{% endif %}{% if can_export and page.paginator.count %}<a href="?{{ export_query }}">{% icon "download" %}Download as CSV</a>{% endif %}</span></p>{% endif %}
+{% if filtering %}{% include "operations/rows.html" with none="Nobody and nothing matches. Try fewer filters or a different word." link=None %}{% else %}{% include "operations/rows.html" with link=None %}{% endif %}
+{% include "components/pager.html" with pager_label="Record pages" %}

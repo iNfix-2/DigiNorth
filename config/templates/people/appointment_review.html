@@ -1,1 +1,19 @@
-{% extends "layouts/base_auth.html" %}{% block title %}Review appointment{% endblock %}{% block content %}<header class="auth-heading"><h1>Congratulations, {{ request.user.first_name|default:request.user.email }}</h1><p>You have been appointed as a DigiNorth {{ appointment.assignment.get_role_display }}.</p></header>{% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}<div class="auth-field"><label>Operational area</label><input value="{{ appointment.assignment.get_scope_display }}" readonly></div><div class="auth-field"><label>Responsibilities</label><textarea readonly>{{ appointment.responsibility }}</textarea></div><p>Accepting continues to a secure password confirmation. Your new role remains inactive until that step is completed.</p><form method="post">{% csrf_token %}<button class="auth-submit" type="submit" name="decision" value="accept">Accept appointment</button><button class="auth-submit" type="submit" name="decision" value="decline">Decline appointment</button></form>{% endblock %}
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}Review appointment{% endblock %}
+{% block content %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Congratulations, {{ request.user.first_name|default:request.user.email }}</h1>
+    <p>You have been appointed as a DigiNorth {{ appointment.assignment.get_role_display }}.</p>
+  </header>
+  {% if error %}<div class="message problem" role="alert">{% icon "circle-alert" %}<span>{{ error }}</span></div>{% endif %}
+  <dl class="auth-facts">
+    <dt>Operational area</dt><dd>{{ appointment.assignment.get_scope_display }}</dd>
+    <dt>Responsibilities</dt><dd>{{ appointment.responsibility|linebreaksbr }}</dd>
+  </dl>
+  <p class="message note">{% icon "lock" %}<span>Accepting continues to a secure password confirmation. Your new role remains inactive until that step is completed.</span></p>
+  <form class="auth-stack" method="post">{% csrf_token %}
+    <button class="button next wide" type="submit" name="decision" value="accept">Accept appointment</button>
+    <button class="button quiet wide" type="submit" name="decision" value="decline">Decline appointment</button>
+  </form>
+{% endblock %}

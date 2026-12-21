@@ -1,34 +1,32 @@
-{% extends "operations/base.html" %}
-{% block operation_content %}
-<section class="panel people-card people-form{% if task_assignment_form %} work-assignment-form{% endif %}">
-  {% if password_change_url %}<p class="people-action"><a href="{{ password_change_url }}">Change password</a></p>{% endif %}
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {% if subject_url %}<p><a href="{{ subject_url }}">{{ subject }}</a></p>{% endif %}
-    {% if confirmation %}<p role="note">{{ confirmation }}</p>{% endif %}
-    {% if form.errors %}<div class="people-errors" role="alert">Review the fields and try again.{{ form.non_field_errors }}</div>{% endif %}
-    {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
-    {% if task_assignment_form %}
-      <div class="work-assignment-primary-grid">
-        <div>{% for field in form.visible_fields %}{% if field.name == "title" or field.name == "description" or field.name == "assignee" or field.name == "due" %}
-          <div class="people-field{% if field.name == 'description' %} work-assignment-text{% endif %}">{{ field.label_tag }}{% if field.name == "due" %}<span class="field-optional">(optional)</span>{% endif %}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
-        {% endif %}{% endfor %}</div>
-        <div>{% for field in form.visible_fields %}{% if field.name == "instructions" or field.name == "deliverable" or field.name == "reviewer" %}
-          <div class="people-field{% if field.name == 'instructions' or field.name == 'deliverable' %} work-assignment-text{% endif %}">{{ field.label_tag }} <span class="field-optional">(optional)</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
-        {% endif %}{% endfor %}</div>
-      </div>
-      <div class="work-assignment-secondary-grid">{% for field in form.visible_fields %}{% if field.name != "title" and field.name != "description" and field.name != "assignee" and field.name != "due" and field.name != "instructions" and field.name != "deliverable" and field.name != "reviewer" %}
-        <div class="people-field">{{ field.label_tag }} <span class="field-optional">(optional)</span>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
-      {% endif %}{% endfor %}</div>
-    {% else %}
-      {% for field in form.visible_fields %}
-        <div class="people-field">{{ field.label_tag }}{{ field }}
-          {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
-          {{ field.errors }}
-        </div>
-      {% empty %}<p>Confirm this action to continue.</p>{% endfor %}
-    {% endif %}
-    <div class="people-form-actions"><button type="submit" class="btn btn-primary">Save</button><a class="people-action" href="{{ back }}">Cancel</a></div>
-  </form>
-</section>
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}{% if task_assignment_form %}<script defer src="{% static 'js/operations.js' %}"></script>{% endif %}{% endblock %}
+{% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}{{ back_label }}</a>{% endblock %}
+{% block content %}
+<div class="narrow">
+{% if submission %}<section class="panel prose"><h2>What was submitted{% if submission.row.title %}: {{ submission.row.title }}{% endif %}</h2>
+  <p class="panel-note">Version {{ submission.row.version }}, {{ submission.row.created|when }}</p><p>{{ submission.row.notes|linebreaksbr }}</p>
+  {% for label, value in submission.parts %}<h3>{{ label }}</h3><p>{{ value|linebreaksbr }}</p>{% endfor %}
+  {% if submission.row.link or submission.files %}<ul class="link-list">{% if submission.row.link %}<li><a href="{{ submission.row.link }}" target="_blank" rel="noopener">{% icon "external-link" %}<span>{{ submission.row.link }}</span></a></li>{% endif %}
+  {% for file in submission.files %}<li><a href="{% url 'operations:evidence' file.pk %}">{% icon "download" %}<span>{{ file.filename }}</span></a></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
+{% if idea %}<section class="panel prose"><h2>Problem</h2><p>{{ idea.problem|linebreaksbr }}</p><h2>Solution</h2><p>{{ idea.solution|linebreaksbr }}</p></section>{% endif %}
+<form class="panel form" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if confirmation %}<p class="message note">{% icon "info" %}<span>{{ confirmation }}</span></p>{% endif %}
+  {% if form.errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}Check the fields marked below, then try again.{% endif %}</div></div>{% endif %}
+  {% block form_top %}{% endblock %}
+  {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+  {% if attendance %}<div class="marks" data-marks>{% for field in fields %}<fieldset><legend class="visually-hidden">{{ field.label }}</legend><div class="mark"><strong aria-hidden="true">{{ field.label }}</strong>{{ field }}{{ field.errors }}</div></fieldset>{% endfor %}</div>
+  {% else %}<div class="fields">{% for field in fields %}{% include "components/field.html" %}{% empty %}<p>Press the button to confirm.</p>{% endfor %}</div>{% endif %}
+  {% if extra_fields %}<details class="more-fields"{% if more_open %} open{% endif %}><summary>{% icon "sliders-horizontal" %}<span><strong>More options</strong>{% if more_hint %}<small>{{ more_hint }}</small>{% endif %}</span>{% icon "chevron-down" %}</summary>
+    <div class="fields">{% for field in extra_fields %}{% include "components/field.html" %}{% endfor %}</div></details>{% endif %}
+  <div class="form-actions">
+    {% if can_draft %}<button type="submit" class="button" name="submit" value="on">{{ button }}</button><button type="submit" class="button quiet">Save as draft</button>
+    {% else %}<button type="submit" class="button{% if danger %} danger{% endif %}">{{ button }}</button>{% endif %}
+    <a class="text-link" href="{{ back }}">{% if danger %}Keep it as it is{% else %}Cancel{% endif %}</a></div>
+</form>
+{% if password_change_url %}<section class="panel"><header class="panel-head"><h2>Sign-in and messages</h2></header><ul class="link-list">
+  <li><a href="{{ password_change_url }}">{% icon "lock" %}<span>Change password</span></a></li>
+  {% if digimail_enabled %}<li><a href="{% url 'hub:digimail-settings' %}">{% icon "mail" %}<span>Manage DigiMail sign-in</span></a></li>{% endif %}
+  <li><a href="{% url 'operations:notification-preferences' %}">{% icon "bell" %}<span>Notification preferences</span></a></li></ul></section>{% endif %}
+</div>
 {% endblock %}

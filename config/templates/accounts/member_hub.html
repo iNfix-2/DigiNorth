@@ -1,0 +1,18 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}Member Hub{% endblock %}
+{% block content %}
+  <header class="auth-heading">
+    <h1 id="auth-title">DigiNorth Member Hub</h1>
+    {% if request.user.get_full_name %}<p>Signed in as {{ request.user.get_full_name }}.</p>{% endif %}
+  </header>
+  <div class="auth-stack">
+  {% if has_workspace %}<a class="button next wide" href="{% url 'dashboard' %}">Open my workspace</a>{% endif %}
+  {% if has_application %}<a class="button {% if has_workspace %}quiet{% else %}next{% endif %} wide" href="{% url 'intake-checklist' %}">View my application</a>{% endif %}
+  <a class="button quiet wide" href="{% url 'hub:digimail-settings' %}">Manage DigiMail sign-in</a>
+  </div>
+  <form class="auth-footer" method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button class="button quiet" type="submit">{% icon "log-out" %}Sign out</button>
+  </form>
+{% endblock %}

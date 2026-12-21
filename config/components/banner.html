@@ -1,0 +1,13 @@
+{% load static ui %}
+<section class="banner on-field">
+  <div class="banner-copy">
+    <p class="banner-date"><time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"l j F Y" }}</time>{% if workspace.identity.development_only %}<span class="tag info">Demo data</span>{% endif %}</p>
+    <h1>{{ heading }}</h1>
+    <div class="next-step">
+      {% icon "north" %}
+      <div><small>Your next step</small><strong>{{ next_step.title }}</strong><p>{{ next_step.detail|truncatechars:130 }}</p></div>
+      <a class="button next" href="{{ next_step.url }}">{{ next_step.label }}{% icon "arrow-right" %}</a>
+    </div>
+  </div>
+  <div class="trace-photo banner-photo"><img src="{% static photo %}" width="810" height="450" alt="{{ alt }}" fetchpriority="high"></div>
+</section>

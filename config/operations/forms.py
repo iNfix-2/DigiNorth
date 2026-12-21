@@ -21,6 +21,8 @@ def model_form(model, fields, *, workspace, data=None, files=None, instance=None
     form = model_class(data, files, instance=instance, initial=initial)
     form.fields["token"] = forms.UUIDField(widget=forms.HiddenInput, initial=(initial or {}).get("token"))
     for name, query in (choices or {}).items():
+        if name not in form.fields:  # An edit form leaves out what cannot change, such as a project's stage.
+            continue
         form.fields[name].queryset = query
         if query.model.__name__ == "RoleAssignment":
             form.fields[name].label_from_instance = p.actor_name
@@ -31,6 +33,9 @@ def model_form(model, fields, *, workspace, data=None, files=None, instance=None
             field.widget = forms.DateInput(attrs={"type": "date"})
         elif isinstance(field, forms.URLField):
             field.validators.append(URLValidator(schemes=["http", "https"]))
+        elif isinstance(field, forms.ModelMultipleChoiceField):
+            field.widget = forms.CheckboxSelectMultiple()
+            field.widget.choices = field.choices
     return form
 
 
@@ -94,7 +99,7 @@ def task_form(workspace, *, data=None, files=None, initial=None, instance=None):
 
 
 def evidence_field():
-    return forms.FileField(required=False, help_text="Optional PDF or plain text file, up to 5 MB.")
+    return forms.FileField(required=False, help_text="PDF or plain text file, up to 5 MB.")
 
 
 def validate_evidence(upload):
@@ -142,7 +147,7 @@ class SubmissionForm(TokenForm):
 
 class ReviewForm(TokenForm):
     version = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
-    status = forms.ChoiceField(choices=[])
+    status = forms.ChoiceField(label="Your decision", choices=[], widget=forms.RadioSelect)
     feedback = forms.CharField(max_length=5000, widget=forms.Textarea)
 
 
@@ -151,11 +156,13 @@ class ReasonForm(TokenForm):
 
 
 class ProgressionForm(ReasonForm):
-    approved = forms.ChoiceField(choices=[("yes", "Approve progression"), ("no", "Return with feedback")])
+    approved = forms.ChoiceField(label="Your decision", widget=forms.RadioSelect,
+                                 choices=[("yes", "Approve progression"), ("no", "Return with feedback")])
+    field_order = ["approved", "reason"]
 
 
 class IdeaReviewForm(TokenForm):
-    decision = forms.ChoiceField(choices=[])
+    decision = forms.ChoiceField(label="Your decision", choices=[], widget=forms.RadioSelect)
     criteria = forms.CharField(max_length=3000, widget=forms.Textarea)
     notes = forms.CharField(max_length=4000, widget=forms.Textarea)
 
@@ -166,15 +173,30 @@ class DecisionForm(TokenForm):
 
 
 class MeetingAttendanceForm(TokenForm):
-    registration = forms.ModelChoiceField(queryset=m.Registration.objects.none())
-    present = forms.ChoiceField(choices=[("yes", "Present"), ("no", "Absent")])
+    """Present or absent for everyone on the list, saved together."""
+
+    def __init__(self, *args, registrations, **kwargs):
+        super().__init__(*args, **kwargs)
+        for row in registrations:
+            attendance = getattr(row, "attendance", None)
+            self.fields[f"present_{row.pk}"] = forms.ChoiceField(
+                label=p.actor_name(row.participant), choices=[("yes", "Present"), ("no", "Absent")], required=False,
+                widget=forms.RadioSelect, initial=None if attendance is None else "yes" if attendance.present else "no",
+            )
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not any(value for key, value in data.items() if key.startswith("present_")):
+            raise ValidationError("Mark at least one person as present or absent.")
+        return data
 
 
 class RegistrationForm(TokenForm):
-    participant = forms.ModelChoiceField(queryset=RoleAssignment.objects.none())
+    participant = forms.ModelMultipleChoiceField(label="Who to invite", queryset=RoleAssignment.objects.none(),
+                                                 widget=forms.CheckboxSelectMultiple)
     expected = forms.BooleanField(required=False, initial=True, label="Count towards expected attendance")
 
 
 class MeetingResponseForm(TokenForm):
-    response = forms.ChoiceField(choices=m.Registration.Response.choices)
+    response = forms.ChoiceField(label="Will you attend?", choices=m.Registration.Response.choices, widget=forms.RadioSelect)
 

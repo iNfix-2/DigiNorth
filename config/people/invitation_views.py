@@ -6,12 +6,13 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError, transaction
+from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_POST
@@ -21,12 +22,19 @@ from config.accounts.models import EmailIdentity, Role, RoleAssignment
 from config.accounts.access import WORKSPACE_SESSION_KEY
 from config.dashboard.layout import workspace_context
 from config.invitation_url import is_loopback
+from config.operations.wording import plain_form
 
 from . import models as m
 from .forms import ActivationForm, InvitationForm
 from .invitations import (SUBJECT, prepare_send, provider_message_id, sanitise_mail_error, send_invitation,
                           token_matches, transmission_is_uncertain)
 from .services import record
+
+
+# The invitation lists, most useful first.
+INCOMPLETE_LINK = ("This invitation link is invalid. Part of it may be missing, so open it from your email again. "
+                   "If it still does not work, ask DigiNorth Management for a new invitation.")
+STAGES = {"outstanding": "Waiting for a reply", "draft": "Drafts", "accepted": "Accepted", "expired": "Expired", "revoked": "Cancelled"}
 
 
 def notify_invitation_managers(invitation, event, title):
@@ -47,7 +55,9 @@ def management_context(request):
     workspace = context["workspace"]
     if not workspace.people_grants.filter(capability=m.Capability.INVITE).exists():
         raise PermissionDenied
-    context["local_invitation_links"] = is_loopback(urlsplit(settings.PUBLIC_BASE_URL).hostname)
+    context.update(local_invitation_links=is_loopback(urlsplit(settings.PUBLIC_BASE_URL).hostname), active_nav="People",
+                   people_page=True, people_demo=workspace.identity.development_only,
+                   back=reverse("invitations:history"), back_label="Back to invitations")
     return context
 
 
@@ -69,11 +79,11 @@ def compose(request, pk=None):
     if item and item.status != m.Invitation.Status.DRAFT:
         raise Http404
     initial = {"token": uuid4()}
-    fallback_url = f"{reverse('people:index')}?tab=members"
-    referer = request.META.get("HTTP_REFERER", "")
-    back_url = referer if url_has_allowed_host_and_scheme(
-        referer, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
-    ) else fallback_url
+    context.update(
+        heading="Finish this invitation" if item else "Invite a member",
+        intro=f"They will get an email with a private link to join {workspace.get_scope_display()}.",
+        expiry_hours=settings.INVITATION_EXPIRY_HOURS,
+    )
     if item:
         initial.update(first_name=item.first_name, last_name=item.last_name, email=item.email, phone=item.phone,
                        message=item.message, role=item.role, responsibility=item.responsibility)
@@ -85,8 +95,10 @@ def compose(request, pk=None):
         if data["role"] not in permitted_invitation_roles(workspace):
             raise PermissionDenied
         if action == "preview":
-            return render(request, "people/invitation_preview.html", {**context, "form": form, "data": data,
-                           "subject": SUBJECT, "expiry_hours": settings.INVITATION_EXPIRY_HOURS})
+            return render(request, "people/invitation_preview.html", {
+                **context, "heading": "Check the email before you send it", "form": form, "data": data, "subject": SUBJECT,
+                "intro": f"This is what {data['first_name']} will receive at {data['email']}.",
+            })
         try:
             with transaction.atomic():
                 if EmailIdentity.objects.filter(email__iexact=data["email"]).exists():
@@ -128,7 +140,7 @@ def compose(request, pk=None):
                     item.save(update_fields=("email_status", "delivery_error"))
                     record(workspace, "invitation_transmission_failed", item.pk, current={"email_status": item.email_status})
                     notify_invitation_managers(item, "failed", "Member invitation email transmission failed")
-                    messages.error(request, "Invitation saved, but email transmission failed. Review the invitation and retry.")
+                    messages.error(request, "The invitation is saved, but the email could not be sent. Choose Try again to resend it.")
                 else:
                     provider_id = provider_message_id(result)
                     if not provider_id:
@@ -136,7 +148,7 @@ def compose(request, pk=None):
                         item.delivery_error = "Resend returned no provider message ID. Delivery is uncertain; retry only after checking Resend."
                         item.save(update_fields=("email_status", "delivery_error"))
                         record(workspace, "invitation_transmission_uncertain", item.pk, current={"email_status": item.email_status})
-                        messages.error(request, "Resend did not confirm a message ID. Delivery is uncertain; do not assume the email was sent.")
+                        messages.error(request, "We could not confirm that the email was sent. Ask them to check their inbox before you send it again.")
                     else:
                         item.email_status = m.Invitation.EmailStatus.SENT
                         item.sent_at = timezone.now()
@@ -144,14 +156,14 @@ def compose(request, pk=None):
                         item.delivery_error = ""
                         item.save(update_fields=("email_status", "sent_at", "delivery_error", "provider_email_id"))
                         record(workspace, "invitation_sent", item.pk, current={"email_status": item.email_status})
-                        messages.success(request, "Resend accepted the invitation email request.")
+                        messages.success(request, "Invitation sent.")
             else:
                 messages.success(request, "Invitation draft saved.")
             return redirect("invitations:history")
-    if request.method == "POST" and form.is_valid() and action not in ("draft", "preview", "send"):
-        form.add_error(None, "Choose Save as Draft, Preview Invitation, or Send Invitation.")
-    return render(request, "people/invitation_form.html", {**context, "form": form, "editing": bool(item),
-                   "back_url": back_url, "expiry_hours": settings.INVITATION_EXPIRY_HOURS})
+    # "edit" comes from the preview page and simply opens the form again with everything still filled in.
+    if request.method == "POST" and form.is_valid() and action not in ("draft", "preview", "send", "edit"):
+        form.add_error(None, "Choose Send invitation, See the email first, or Save as draft.")
+    return render(request, "people/invitation_form.html", {**context, "form": plain_form(form), "editing": bool(item)})
 
 
 @never_cache
@@ -166,8 +178,17 @@ def history(request):
         qs = qs.filter(email__icontains=query) | qs.filter(first_name__icontains=query) | qs.filter(last_name__icontains=query)
     if status in m.Invitation.Status.values:
         qs = qs.filter(status=status)
-    counts = {key: m.Invitation.objects.filter(scope=workspace.scope, status=key, invited_by__identity__development_only=workspace.identity.development_only).count() for key in m.Invitation.Status.values}
-    return render(request, "people/invitation_history.html", {**context, "invitations": qs.order_by("-created"), "counts": counts, "query": query, "status": status, "invitation_status_choices": m.Invitation.Status.choices})
+    counts = dict(m.Invitation.objects.filter(scope=workspace.scope, invited_by__identity__development_only=workspace.identity.development_only)
+                  .order_by().values_list("status").annotate(total=Count("pk")))
+    keep = request.GET.copy()
+    keep.pop("page", None)
+    page = Paginator(qs.order_by("-created", "-pk"), 20).get_page(request.GET.get("page"))
+    return render(request, "people/invitation_history.html", {
+        **context, "heading": "Invitations", "intro": "See who has joined, resend a link or cancel an invitation.",
+        "back": reverse("people:index"), "back_label": "Back to People", "invitations": page, "page": page,
+        "stages": [("", "Everyone", sum(counts.values()))] + [(key, STAGES[key], counts.get(key, 0)) for key in STAGES],
+        "filter": query, "status": status, "query": keep.urlencode(),
+    })
 
 
 @never_cache
@@ -183,12 +204,12 @@ def lifecycle_action(request, pk, action):
             item = m.Invitation.objects.select_for_update().get(pk=item.pk)
             if action == "revoke":
                 if item.status != m.Invitation.Status.OUTSTANDING:
-                    raise ValidationError("Only outstanding invitations can be revoked.")
+                    raise ValidationError("Only invitations that are waiting for a reply can be cancelled.")
                 old = item.status
                 item.status = m.Invitation.Status.REVOKED
                 item.save(update_fields=("status",))
                 record(actor, "invitation_revoked", item.pk, previous={"status": old}, current={"status": item.status})
-                messages.success(request, "Invitation revoked.")
+                messages.success(request, "Invitation cancelled. Their link no longer works.")
                 return redirect("invitations:history")
             allowed = {
                 "send": item.status == m.Invitation.Status.DRAFT,
@@ -197,7 +218,7 @@ def lifecycle_action(request, pk, action):
                 "renew": item.status == m.Invitation.Status.EXPIRED,
             }
             if not allowed.get(action):
-                raise ValidationError("That invitation action is unavailable in its current state.")
+                raise ValidationError("This invitation has changed. Check its status and try again.")
             raw = prepare_send(item)  # A new explicit operation gets a fresh token and idempotency key.
             item.delivery_attempts += 1
             item.last_attempt_at = timezone.now()
@@ -215,7 +236,7 @@ def lifecycle_action(request, pk, action):
         item.save(update_fields=("email_status", "delivery_error"))
         record(actor, "invitation_transmission_failed", item.pk, current={"email_status": item.email_status})
         notify_invitation_managers(item, f"failed:{item.delivery_attempts}", "Member invitation email transmission failed")
-        messages.error(request, "Email transmission did not complete. Check the invitation status before retrying.")
+        messages.error(request, "The email could not be sent. Choose Try again to resend it.")
     else:
         provider_id = provider_message_id(result)
         if not provider_id:
@@ -223,7 +244,7 @@ def lifecycle_action(request, pk, action):
             item.delivery_error = "Resend returned no provider message ID. Delivery is uncertain; retry only after checking Resend."
             item.save(update_fields=("email_status", "delivery_error"))
             record(actor, "invitation_transmission_uncertain", item.pk, current={"email_status": item.email_status})
-            messages.error(request, "Resend did not confirm a message ID. Delivery is uncertain; do not assume the email was sent.")
+            messages.error(request, "We could not confirm that the email was sent. Ask them to check their inbox before you send it again.")
         else:
             item.email_status = m.Invitation.EmailStatus.SENT
             item.sent_at = timezone.now()
@@ -232,7 +253,7 @@ def lifecycle_action(request, pk, action):
             item.save(update_fields=("email_status", "sent_at", "provider_email_id", "delivery_error"))
             record(actor, "invitation_resent" if action in ("retry", "resend", "renew") else "invitation_sent",
                    item.pk, current={"email_status": item.email_status})
-            messages.success(request, "Resend accepted the invitation email request.")
+            messages.success(request, "Invitation sent.")
     return redirect("invitations:history")
 
 
@@ -241,8 +262,8 @@ def lifecycle_action(request, pk, action):
 @csrf_protect
 @require_http_methods(["GET", "POST"])
 def accept(request, token=""):
-    def unavailable(state, message, status=400):
-        response = render(request, "accounts/invitation_state.html", {"state": state, "message": message}, status=status)
+    def unavailable(state, message, status=400, link=None):
+        response = render(request, "accounts/invitation_state.html", {"state": state, "message": message, "link": link}, status=status)
         response["Referrer-Policy"] = "no-referrer"
         response["Content-Security-Policy"] = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'"
         return response
@@ -250,14 +271,15 @@ def accept(request, token=""):
     if not token:
         return unavailable("Missing invitation token", "Copy the full activation link from your invitation email and open it in your browser.")
     if len(token) > 100:
-        return unavailable("Invalid invitation", "This invitation link is invalid.")
+        return unavailable("Invalid invitation", INCOMPLETE_LINK)
     digest = hashlib.sha256(token.encode()).hexdigest()
     item = m.Invitation.objects.filter(token_hash=digest).first()
     if not item:
-        return unavailable("Invalid invitation", "This invitation link is invalid.")
+        return unavailable("Invalid invitation", INCOMPLETE_LINK)
     state = None
     if item.status == m.Invitation.Status.ACCEPTED:
-        state = "Invitation already accepted"
+        return unavailable("Invitation already accepted", "Your account is ready. Sign in with your invited email address and the password you chose.",
+                           link=("Go to sign in", reverse("login")))
     elif item.status == m.Invitation.Status.REVOKED:
         state = "Invitation revoked"
     elif item.status == m.Invitation.Status.EXPIRED or (item.expires_at and item.expires_at <= timezone.now()):

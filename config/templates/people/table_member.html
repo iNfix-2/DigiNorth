@@ -1,6 +1,0 @@
-<td><div class="table-person">
-  {% if photo %}<img class="avatar" src="{% url 'people:member_photo' person.pk %}" width="34" height="34" alt="">{% else %}
-    <span class="avatar" aria-hidden="true">{{ person.name|first|upper }}{{ person.identity.user.last_name|first|upper }}</span>
-  {% endif %}
-  <span><strong>{{ person.name }}</strong><small>{{ person.reference }}</small>{% if tab == "members" %}<small>{{ person.identity.email }}</small>{% endif %}</span>
-</div></td>

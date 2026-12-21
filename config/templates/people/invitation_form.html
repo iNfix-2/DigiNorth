@@ -1,93 +1,27 @@
-{% extends "people/base.html" %}
-{% load static %}
-{% block people_content %}
-<section class="invitation-card" aria-labelledby="invitation-heading">
-  <header class="invitation-header">
-    <span class="invitation-header-icon"><i data-lucide="mail-plus" aria-hidden="true"></i></span>
-    <div class="invitation-title">
-      <h2 id="invitation-heading">Invite a member</h2>
-      <p>Invite a new member to join the DigiNorth ecosystem.</p>
-    </div>
-    <a class="invitation-close" href="{{ back_url }}" aria-label="Close invitation form" title="Close">
-      <i data-lucide="x" aria-hidden="true"></i>
-    </a>
-  </header>
-  {% include "people/invitation_local_notice.html" %}
-
-  <form method="post" class="invitation-form" data-invitation-form>
-    {% csrf_token %}
-    {{ form.token }}
-    {% if form.non_field_errors %}<div class="invitation-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-
-    <section class="invitation-section" aria-labelledby="personal-heading">
-      <h3 id="personal-heading">Personal information</h3>
-      <div class="invitation-grid">
-        <div class="invitation-field">
-          <label for="{{ form.first_name.id_for_label }}">First name <span aria-hidden="true">*</span></label>
-          {{ form.first_name }}
-          {% for error in form.first_name.errors %}<small class="invitation-field-error" role="alert">{{ error }}</small>{% endfor %}
-        </div>
-        <div class="invitation-field">
-          <label for="{{ form.last_name.id_for_label }}">Last name <span aria-hidden="true">*</span></label>
-          {{ form.last_name }}
-          {% for error in form.last_name.errors %}<small class="invitation-field-error" role="alert">{{ error }}</small>{% endfor %}
-        </div>
-        <div class="invitation-field">
-          <label for="{{ form.email.id_for_label }}">Email address <span aria-hidden="true">*</span></label>
-          {{ form.email }}
-          {% for error in form.email.errors %}<small class="invitation-field-error" role="alert">{{ error }}</small>{% endfor %}
-        </div>
-        <div class="invitation-field">
-          <label for="{{ form.phone.id_for_label }}">Phone number <span class="invitation-optional">(optional)</span></label>
-          {{ form.phone }}
-          {% for error in form.phone.errors %}<small class="invitation-field-error" role="alert">{{ error }}</small>{% endfor %}
-        </div>
-      </div>
-    </section>
-
-    <section class="invitation-section" aria-labelledby="membership-heading">
-      <h3 id="membership-heading">Membership details</h3>
-      <div class="invitation-grid">
-        <div class="invitation-field">
-          <label>Operational area</label>
-          <div class="invitation-readonly" aria-readonly="true">{{ workspace.get_scope_display }}</div>
-        </div>
-        <div class="invitation-field">
-          <label for="{{ form.role.id_for_label }}">Assigned role</label>
-          {{ form.role }}
-          {% for error in form.role.errors %}<small class="invitation-field-error" role="alert">{{ error }}</small>{% endfor %}
-        </div>
-      </div>
-      <div class="invitation-field">
-        <label for="{{ form.responsibility.id_for_label }}">Responsibilities <span class="invitation-optional">(for appointments)</span></label>
-        {{ form.responsibility }}
-      </div>
-    </section>
-
-    <section class="invitation-section invitation-message-section">
-      <div class="invitation-field">
-        <label for="{{ form.message.id_for_label }}">Personal invitation message <span class="invitation-optional">(optional)</span></label>
-        {{ form.message }}
-        {% for error in form.message.errors %}<small class="invitation-field-error" role="alert">{{ error }}</small>{% endfor %}
-        <small class="invitation-help">This message will appear in the DigiNorth invitation email.</small>
-      </div>
-    </section>
-
-    <aside class="invitation-info" aria-labelledby="invitation-info-heading">
-      <i data-lucide="info" aria-hidden="true"></i>
-      <div>
-        <h3 id="invitation-info-heading">What happens next?</h3>
-        <p>The recipient will receive an email containing a secure invitation link to activate their account. The link expires after {{ expiry_hours }} hours.</p>
-      </div>
-    </aside>
-
-    <footer class="invitation-actions">
-      <a class="invitation-button invitation-cancel" href="{{ back_url }}">Cancel</a>
-      <button class="invitation-button invitation-draft" type="submit" name="submit_action" value="draft">Save as Draft</button>
-      <button class="invitation-button invitation-preview" type="submit" name="submit_action" value="preview" formnovalidate>Preview Invitation</button>
-      <button class="invitation-button invitation-send" type="submit" name="submit_action" value="send">Send Invitation</button>
-    </footer>
-    <p class="invitation-status" data-invitation-status role="status" aria-live="polite"></p>
-  </form>
-</section>
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/people.js' %}"></script>{% endblock %}
+{% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}{{ back_label }}</a>{% endblock %}
+{% block content %}
+<div class="narrow">
+{% include "people/invitation_local_notice.html" %}
+<form class="panel form" method="post" data-invitation-form>
+  {% csrf_token %}{{ form.token }}
+  {% if form.errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}Check the fields marked below, then try again.{% endif %}</div></div>{% endif %}
+  <div class="fields">
+    {% include "components/field.html" with field=form.first_name %}{% include "components/field.html" with field=form.last_name %}
+    {% include "components/field.html" with field=form.email %}{% include "components/field.html" with field=form.phone %}
+    {% include "components/field.html" with field=form.role %}
+    <div data-role-only>{% include "components/field.html" with field=form.responsibility %}</div>
+    {% include "components/field.html" with field=form.message %}
+  </div>
+  <p class="message note">{% icon "info" %}<span>The link in the email lets them choose a password. It works for {{ expiry_hours }} hours.</span></p>
+  <div class="form-actions">
+    <button class="button" type="submit" name="submit_action" value="send">{% icon "send" %}Send invitation</button>
+    <button class="button quiet" type="submit" name="submit_action" value="preview" formnovalidate>{% icon "eye" %}See the email first</button>
+    <button class="button quiet" type="submit" name="submit_action" value="draft">Save as draft</button>
+    <a class="text-link" href="{{ back }}">Cancel</a>
+  </div>
+  <p class="visually-hidden" data-invitation-status role="status" aria-live="polite"></p>
+</form>
+</div>
 {% endblock %}

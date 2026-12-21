@@ -1,6 +1,0 @@
-<div class="ops-chart" data-ops-chart="{{ style }}">
-  <div class="ops-canvas" hidden><canvas aria-hidden="true"></canvas>{% if center %}<strong class="ops-chart-center">{{ center }}</strong>{% endif %}</div>
-  <ul class="ops-chart-legend" aria-label="{{ heading }} values">
-    {% for label, count in chart %}<li data-value="{{ count }}"><span>{{ label }}</span><b>{{ count }}</b></li>{% endfor %}
-  </ul>
-</div>

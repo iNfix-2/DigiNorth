@@ -185,6 +185,21 @@ class PeopleTests(TestCase):
         self.assertContains(response, "People records")
         self.assertNotContains(response, "<!doctype html>")
 
+    def test_search_finds_people_only_where_they_are_visible(self):
+        found = lambda actor, words: (self.login(actor), [row["title"] for row in self.client.get("/search/", {"q": words}).context["rows"]])[1]
+        self.assertEqual(found(self.manager, "Other"), ["Other Fixture"])
+        self.assertEqual(found(self.manager, "other@example.test"), ["Other Fixture"])
+        self.assertEqual(found(self.manager, "Outside"), [])
+        self.assertEqual(found(self.ambassador, "Member"), ["Member Fixture"])
+        self.assertEqual(found(self.ambassador, "member@example.test"), [])
+        self.assertEqual(found(self.ambassador, "Other"), [])
+        self.assertEqual(found(self.member, "Fixture"), [])
+
+    def test_member_opening_their_own_record_sees_their_own_page(self):
+        self.login(self.member)
+        self.assertRedirects(self.client.get(reverse("people:member", args=[self.member_record.pk])), "/people/")
+        self.assertEqual(self.client.get(reverse("people:member", args=[self.other_record.pk])).status_code, 404)
+
     def test_support_case_note_follow_up_and_replay(self):
         self.login(self.ambassador)
         kwargs = {"token": str(uuid4()), "subject": "Help", "description": "Example", "priority": "normal"}

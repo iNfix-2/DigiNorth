@@ -1,0 +1,27 @@
+{% extends "operations/mail_workspace.html" %}{% load ui %}
+{% block mail_content %}
+<div class="panel">
+{% include "operations/mail_tabs.html" %}
+<div class="mail{% if composing or selected %} is-open{% endif %}">
+  <nav class="mail-folders" aria-label="Mail folders">{% include "operations/mail_folders.html" %}</nav>
+  <section class="mail-list" aria-label="{{ folder_label }}">
+    <header class="mail-list-head"><h2>{{ folder_label }}</h2>
+      <details class="disclosure"><summary class="button quiet small">Folders{% icon "chevron-down" %}</summary><nav class="dropdown" aria-label="Mail folders">{% include "operations/mail_folders.html" %}</nav></details></header>
+    <form class="mail-search" role="search"><input type="hidden" name="folder" value="{{ folder }}">
+      <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="200" value="{{ q }}" placeholder="Search {{ folder_label }}" aria-label="Search {{ folder_label }}"></div></form>
+    {% if q %}<p class="filter-note">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}<a href="?folder={{ folder }}">Clear search</a></p>{% elif note and page.paginator.count %}<p class="filter-note">{{ note }}</p>{% endif %}
+    {% if page.paginator.count %}<ul class="mail-rows">{% for mail in page %}<li{% if mail.unread %} class="is-unread"{% endif %}><a href="{% querystring item=mail.pk compose=mail.mode to=None %}"{% if mail.pk == selected.pk %} aria-current="true"{% endif %}>
+      <span class="mail-line"><strong>{% if mail.unread %}<span class="visually-hidden">Unread: </span>{% endif %}{{ mail.who }}</strong><time datetime="{{ mail.when|date:'c' }}">{{ mail.when|day_label }}</time></span>
+      <span class="mail-subject">{{ mail.subject|default:"No subject" }}{% if mail.flagged %}{% icon "flag" "Flagged" %}{% endif %}{% if mail.filename or mail.incoming_files %}{% icon "paperclip" "Has a file" %}{% endif %}</span>
+      {% if mail.snippet %}<small>{{ mail.snippet }}</small>{% endif %}</a></li>{% endfor %}</ul>
+    {% else %}<p class="empty">{% icon "inbox" %}<span>{% if q %}Nothing matches. Try a different word.{% else %}No messages here.{% endif %}</span></p>{% endif %}
+    {% include "components/pager.html" with pager_label="Message pages" %}
+  </section>
+  <section class="mail-reader" aria-label="{% if composing %}{{ compose_title }}{% else %}Message{% endif %}">
+    {% if composing or selected %}<a class="back-link" href="{% querystring item=None compose=None to=None %}">{% icon "arrow-left" %}{{ folder_label }}</a>{% endif %}
+    {% if composing %}{% include "operations/mail_compose.html" %}
+    {% elif selected %}{% include "operations/mail_message.html" with mail=selected %}
+    {% else %}<p class="mail-nothing">{% icon "mail-open" %}<span>Choose a message to read it.</span></p>{% endif %}
+  </section>
+</div></div>
+{% endblock %}

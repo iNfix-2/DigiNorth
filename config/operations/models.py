@@ -616,3 +616,50 @@ class Referral(models.Model):
     actor = models.ForeignKey(RoleAssignment, on_delete=models.PROTECT)
     outcome = models.CharField(max_length=300)
     created = models.DateTimeField(auto_now_add=True)
+
+
+class SharedMail(models.Model):
+    key = models.UUIDField(unique=True)
+    folder = models.CharField(max_length=12, db_index=True)
+    address = models.EmailField(max_length=320)
+    subject = models.CharField(max_length=255)
+    body = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+    provider_id = models.CharField(max_length=100, blank=True)
+    author = models.ForeignKey("accounts.EmailIdentity", null=True, on_delete=models.PROTECT)
+    recipients = models.JSONField(default=list)
+    cc = models.JSONField(default=list)
+    bcc = models.JSONField(default=list)
+    flagged = models.BooleanField(default=False)
+    unread = models.BooleanField(default=True)
+    original_folder = models.CharField(max_length=12, blank=True)
+    attachment = models.BinaryField(null=True)
+    filename = models.CharField(max_length=200, blank=True)
+    thread = models.UUIDField(null=True, db_index=True)
+    internet_id = models.CharField(max_length=512, blank=True, db_index=True)
+    incoming_files = models.JSONField(default=list)
+    scheduled = models.DateTimeField(null=True)
+
+
+class MailFolder(models.Model):
+    def __str__(self):
+        return self.name
+
+    name = models.CharField(max_length=70, unique=True)
+
+
+class MailRule(models.Model):
+    sender = models.EmailField()
+    target = models.ForeignKey(MailFolder, on_delete=models.CASCADE)
+
+
+class MailContact(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.EmailField(unique=True)
+
+
+class MailAppointment(models.Model):
+    title = models.CharField(max_length=160)
+    starts = models.DateTimeField()
+    ends = models.DateTimeField()
+    location = models.CharField(max_length=200, blank=True)

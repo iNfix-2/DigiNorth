@@ -1,11 +1,12 @@
+from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import BACKEND_SESSION_KEY, authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import PasswordChangeView
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_POST
@@ -30,8 +31,11 @@ class DigiNorthPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 @csrf_protect
 @require_http_methods(["GET", "POST"])
 def sign_in(request):
+    next_url = request.POST.get("next") or request.GET.get("next")
+    hub_destinations = (reverse("hub:home"), reverse("hub:digimail-settings"))
+    hub_next = next_url if settings.DIGIMAIL_LOGIN_ENABLED and next_url in hub_destinations else ""
     if request.user.is_authenticated:
-        return redirect("dashboard")
+        return redirect("approval-resume" if request.session.get("approval_registration") else hub_next or "dashboard")
 
     form = SignInForm(request.POST if request.method == "POST" else None, label_suffix="")
     status = 200
@@ -46,10 +50,22 @@ def sign_in(request):
             if user is not None:
                 login(request, user)
                 request.session.set_expiry(14 * 24 * 60 * 60 if form.cleaned_data["remember"] else 0)
-                return redirect("dashboard")
+                return redirect("approval-resume" if request.session.get("approval_registration") else hub_next or "dashboard")
             form.add_error(None, INVALID_CREDENTIALS)
 
-    response = render(request, "accounts/login.html", {"form": form}, status=status)
+    offer_digimail = settings.DIGIMAIL_LOGIN_ENABLED
+    if offer_digimail and request.session.get("approval_registration"):
+        from .models import DigiMailIdentity
+        from config.people.models import ApplicantIntake
+
+        owner = ApplicantIntake.objects.filter(
+            reference=request.session["approval_registration"], approval__isnull=False,
+        ).values_list("identity__user_id", flat=True).first()
+        offer_digimail = bool(owner and DigiMailIdentity.objects.filter(user_id=owner).exists())
+
+    response = render(request, "accounts/login.html", {
+        "form": form, "hub_next": hub_next, "digimail_enabled": offer_digimail,
+    }, status=status)
     if status == 429:
         response.headers["Retry-After"] = str(int(WINDOW.total_seconds()))
     return response
@@ -59,7 +75,14 @@ def sign_in(request):
 @require_POST
 @csrf_protect
 def sign_out(request):
+    through_digimail = request.session.get(BACKEND_SESSION_KEY) == 'config.accounts.digimail.DigiMailBackend'
     logout(request)
+    if through_digimail and settings.DIGIMAIL_POST_LOGOUT_CALLBACK:
+        from .digimail_logout import coordinated_logout_url
+
+        target = coordinated_logout_url()
+        if target:
+            return redirect(target)
     return redirect("login")
 
 

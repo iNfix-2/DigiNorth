@@ -237,11 +237,16 @@ def can_view_work(workspace, task):
 
 
 
+def reviews_applications(workspace):
+    return (workspace.role == Role.MANAGEMENT and workspace.scope == "ecosystem" and not workspace.identity.development_only
+            and workspace.people_grants.filter(capability=Capability.REVIEW).exists())
+
+
 def visible_notices(workspace):
     candidates = list(workspace.operations_notices.filter(read__isnull=True).order_by("-created")[:40])
     allowed = {}
     for kind in {item.kind for item in candidates}:
-        if kind == "application" and workspace.role == Role.MANAGEMENT and workspace.scope == "ecosystem" and not workspace.identity.development_only and workspace.people_grants.filter(capability=Capability.REVIEW).exists():
+        if kind == "application" and reviews_applications(workspace):
             allowed[kind] = {item.target for item in candidates if item.kind == kind}
         if kind in KINDS:
             ids = [item.target for item in candidates if item.kind == kind]

@@ -1,36 +1,37 @@
-{% extends "layouts/base_dashboard.html" %}
-{% block header_action %}<time class="date-chip" datetime="{{ today|date:'Y-m-d' }}"><i data-lucide="calendar-days" aria-hidden="true"></i>{{ today|date:"l, F j, Y" }}</time>{% endblock %}
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block head %}{% include "components/banner.html" with photo="images/site/banner-member.webp" alt="DigiNorth members smiling for a group photograph" %}{% endblock %}
 {% block content %}
-<div class="content-grid">
-  <section class="panel feature next-action">
-    <span class="tile tone-blue"><i data-lucide="list-todo" aria-hidden="true"></i></span>
-    <h2>Next action</h2><h3>{{ next_title }}</h3><a class="btn btn-primary" href="{{ next_url }}">Continue</a>
-  </section>
-  <section class="panel list-panel">
-    <h2>Profile and onboarding</h2>
-    <ul class="entries">
-      <li><div><a href="{% url 'people:index' %}">Profile completion</a><small>{{ onboarding.profile.percent }}%</small></div></li>
-      <li><div><a href="{% url 'people:index' %}#onboarding">Onboarding progress</a><small>{{ onboarding.percent }}% · {{ onboarding.state }}</small></div></li>
-      {% for step in onboarding.steps %}<li><div><strong>{{ step.title }}</strong><small>{{ step.label }}{% if not step.required %} · Optional{% endif %}</small></div></li>{% endfor %}
-    </ul>
-  </section>
-  <section class="panel feature">
-    <span class="tile tone-violet"><i data-lucide="layers" aria-hidden="true"></i></span>
-    <h2>Program progress</h2><h3>{{ program }}</h3>
-    {% include "components/progress.html" with metrics=program_progress prefix="program" only %}
-    <a href="{% url 'operations:index' 'programs' %}">Open programs</a>
-  </section>
-  <section class="panel list-panel">
-    <h2>Upcoming activities</h2><ul class="entries">
-      {% for title, when, url in activities %}<li><div><a href="{{ url }}"><strong>{{ title }}</strong><small>{{ when }}</small></a></div></li>
-      {% empty %}<li>No meetings scheduled.</li>{% endfor %}
-    </ul>
-  </section>
-  <section class="panel list-panel">
-    <h2>Recent updates</h2><ul class="entries">
-      {% for notice in notifications %}<li><form method="post" action="{% url 'operations:notice' notice.pk %}">{% csrf_token %}<button type="submit" class="btn btn-link">{{ notice.title }}</button></form></li>
-      {% empty %}<li>No unread updates.</li>{% endfor %}
-    </ul>
-  </section>
+{% include "components/home_stats.html" %}
+{% include "components/quick.html" %}
+<div class="grid">
+  <div class="stack">
+    <section class="panel">
+      <header class="panel-head"><h2>My tasks</h2><a href="{% url 'operations:index' 'work' %}">All my work</a></header>
+      {% include "operations/rows.html" with rows=tasks none="No open tasks. New work will appear here." %}
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>Getting set up</h2><a href="{% url 'people:index' %}">My profile</a></header>
+      <div class="panel-body">
+        {% if not has_profile_name %}<p class="message note">{% icon "info" %}<span><a href="{% url 'people:action' 'profile' 0 %}">Add your name</a> so people know who you are.</span></p>{% endif %}
+        {% include "components/meter.html" with label="Profile completion" value=onboarding.profile.percent %}
+        {% include "components/meter.html" with label="Onboarding progress" value=onboarding.percent note=onboarding.state %}
+        {% if onboarding.steps %}<ul class="checks">
+          {% for item in onboarding.steps %}<li{% if item.done %} class="is-done"{% elif item == onboarding.upcoming %} class="is-next"{% endif %}>{% if item.done %}{% icon "circle-check" %}{% else %}{% icon "circle" %}{% endif %}<span>{{ item.title }}{% if not item.required %} <small class="optional">(optional)</small>{% endif %}</span><small>{{ item.label|plain }}</small></li>{% endfor %}
+        </ul>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel">
+      <header class="panel-head"><h2>Coming up</h2><a href="{% url 'operations:index' 'meetings' %}">All meetings</a></header>
+      {% include "operations/rows.html" with rows=coming_up none="No meetings scheduled." quiet=True %}
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>My program</h2><a href="{{ program_url }}">{% if enrolled %}Open{% else %}Find a program{% endif %}</a></header>
+      <div class="panel-body"><p class="panel-lead">{{ program }}</p>
+        {% for label, value, tone in program_progress %}{% include "components/meter.html" %}{% endfor %}</div>
+    </section>
+    {% include "components/updates.html" %}
+  </div>
 </div>
 {% endblock %}

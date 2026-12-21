@@ -1,18 +1,18 @@
-{% extends "portal/base.html" %}
+{% extends "portal/base.html" %}{% load ui %}
 {% block title %}My onboarding checklist | DigiNorth{% endblock %}
 {% block content %}
 <section class="receipt checklist">
   <h1>Your onboarding checklist</h1>
-  <p>{{ name }} · {{ completed }} of {{ total }} sections complete</p>
-  <progress aria-label="Application completion" value="{{ completed }}" max="{{ total }}"></progress>
-  {% if continue_url %}<p><a class="button" href="{{ continue_url }}">Continue to {{ continue_label|lower }} →</a></p>{% endif %}
+  <p>{% if app %}Thank you, {{ name }}. Your application is with the review team.{% else %}{{ name }}, your answers are saved after each section. Sign in again to pick up where you left off.{% endif %}</p>
+  <div class="checklist-progress"><span>{{ completed }} of {{ total }} sections complete</span><progress aria-label="Application completion" value="{{ completed }}" max="{{ total }}"></progress></div>
+  {% if continue_url %}<a class="button next" href="{{ continue_url }}">Continue to {{ continue_label|lower }}{% icon "arrow-right" %}</a>{% endif %}
+  {% if app %}<p class="reference"><strong>Application reference</strong><br><code>{{ app.reference }}</code><br><span class="tag {{ app.status|tone }}">{{ app.status }}</span></p>{% endif %}
   <ol class="checklist-items">
     {% for label,done,url in items %}
-    <li><div>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}{{ label }}{% endif %}
-    <small>{% if done %}Complete{% elif url %}Ready to start{% else %}Upcoming{% endif %}</small></div></li>
+    <li{% if done %} class="is-done"{% elif url %} class="is-next"{% endif %}>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span{% if not done %} class="later"{% endif %}>{{ label }}</span>{% endif %}
+    {% if done %}<span class="tag good">Complete</span>{% elif url %}<span class="tag info">Ready to start</span>{% else %}<small class="later">Upcoming</small>{% endif %}</li>
     {% endfor %}
   </ol>
-  {% if app %}<p>Application reference <strong>{{ app.reference }}</strong><br>Status: {{ app.status }}</p>{% else %}<p>Your answers are saved after each section. Sign in again to pick up where you left off.</p>{% endif %}
-  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button quiet">{% icon "log-out" %}Sign out</button></form>
 </section>
 {% endblock %}

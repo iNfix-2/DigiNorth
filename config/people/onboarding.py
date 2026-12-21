@@ -106,7 +106,7 @@ def onboarding(member, profile, scope, *, requirements=None, actor=None):
         elif item.source == sources.REVIEW:
             label = review.get_state_display() if review else "Awaiting management"
         elif not available:
-            label = "Materials or completion method unavailable"
+            label = "Not open yet"
         else:
             label = {
                 Role.MANAGEMENT: "Awaiting management verification",
@@ -131,6 +131,12 @@ def onboarding(member, profile, scope, *, requirements=None, actor=None):
     return {"steps": steps, "percent": 100 * score // len(required) if required else (100 if steps else 0),
             "upcoming": upcoming, "state": state, "profile": progress,
             "updated": max(filter(None, updates), default=None)}
+
+
+def next_for_member(progress):
+    """The first required step the member can do themselves. Other steps wait for the team."""
+    return next((step for step in progress["steps"]
+                 if step["required"] and not step["done"] and (step["field"] or step["can_complete"])), None)
 
 
 def is_available(requirement):

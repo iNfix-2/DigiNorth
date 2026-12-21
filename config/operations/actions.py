@@ -17,6 +17,7 @@ from config.people.services import onboarding, record as record_people_action
 
 from . import forms as f, models as m, policies as p, services as s
 from .views import workspace_page
+from .wording import DANGER, ESSENTIAL, MORE, REPORT_ORDER, form_words, plain_form
 from .work_files import save_uploads
 
 TASK_FIELDS = ("title", "description", "starts", "instructions", "deliverable", "assignee", "reviewer", "due", "priority",
@@ -238,16 +239,19 @@ def configure(workspace, request, kind, op, item):
             if not meeting.registrations.filter(participant=workspace).exists():
                 raise PermissionDenied
             form = plain(f.MeetingResponseForm)
+            form.fields["response"].choices = [(value, label) for value, label in m.Registration.Response.choices
+                                               if value != m.Registration.Response.PENDING]
         elif op == "invite":
             p.require_manager(workspace, "meetings")
             form = plain(f.RegistrationForm)
+            invited = set(meeting.registrations.values_list("participant", flat=True))
             form.fields["participant"].queryset = p.actors(workspace)
-            form.fields["participant"].label_from_instance = p.actor_name
+            form.fields["participant"].label_from_instance = lambda actor: p.assignee_name(actor) + (" · already invited" if actor.pk in invited else "")
         elif op == "attendance":
             if not p.can_coordinate(workspace, meeting):
                 raise PermissionDenied
-            form = plain(f.MeetingAttendanceForm)
-            form.fields["registration"].queryset = meeting.registrations.select_related("participant__identity__user")
+            people = list(meeting.registrations.select_related("participant__identity__user", "attendance").order_by("pk"))
+            form = f.MeetingAttendanceForm(initial=initial, registrations=people, **binding)
         elif op == "decision":
             p.require_manager(workspace, "meetings")
             form = plain(f.DecisionForm)
@@ -267,6 +271,7 @@ def configure(workspace, request, kind, op, item):
             form.fields["description"].required = True
             form.fields["decision"] = forms.ModelChoiceField(queryset=meeting.decisions.filter(task__isnull=True))
             form.fields["decision"].label_from_instance = lambda decision: decision.text[:120]
+            form.order_fields(["decision"])
         def store(actor, data):
             row = locked(actor, "meeting", meeting.pk)
             if row.cancelled:
@@ -289,20 +294,23 @@ def configure(workspace, request, kind, op, item):
                 registration.responded = timezone.now()
                 registration.save(update_fields=["response", "confirmed", "responded"])
             elif op == "invite":
-                participant = data["participant"]
-                registration, _ = m.Registration.objects.get_or_create(meeting=row, participant=participant)
-                registration.expected = data["expected"]
-                registration.save(update_fields=["expected"])
-                s.inform(participant, "meeting", row.pk, f"meeting:{row.pk}:invited", "Meeting invitation")
+                for participant in data["participant"]:
+                    registration, _ = m.Registration.objects.get_or_create(meeting=row, participant=participant)
+                    registration.expected = data["expected"]
+                    registration.save(update_fields=["expected"])
+                    s.inform(participant, "meeting", row.pk, f"meeting:{row.pk}:invited", "Meeting invitation")
+                after = {"invited": [participant.pk for participant in data["participant"]]}
             elif op == "attendance":
                 if not p.can_coordinate(actor, row):
                     raise PermissionDenied
                 if row.starts > timezone.now():
                     raise ValidationError("Attendance can be recorded once the meeting starts.")
-                registration = get_object_or_404(row.registrations, pk=data["registration"].pk)
-                present = data["present"] == "yes"
-                m.Attendance.objects.update_or_create(registration=registration, defaults={"present": present, "actor": actor})
-                after = {"registration": registration.pk, "present": present}
+                marked = {registration: data.get(f"present_{registration.pk}") for registration in row.registrations.all()}
+                for registration, answer in marked.items():
+                    if answer:
+                        m.Attendance.objects.update_or_create(registration=registration,
+                                                              defaults={"present": answer == "yes", "actor": actor})
+                after = {"attendance": {str(registration.pk): answer for registration, answer in marked.items() if answer}}
             elif op == "decision":
                 decision = m.Decision.objects.create(meeting=row, actor=actor, text=data["text"], published=data["published"])
                 after = {"decision": decision.pk, "published": decision.published}
@@ -688,6 +696,11 @@ def action(request, context, kind, op, pk=0):
         raise Http404
     item = get_object_or_404(p.records(actor, kind), pk=pk) if pk else None
     form, callback = configure(actor, request, kind, op, item)
+    plain_form(form, kind)
+    heading, button, done = form_words(kind, op)
+    is_report = kind == "task" and item and item.report and op in ("submit", "review")
+    if is_report:
+        heading = f"{op.capitalize()} activity report"
     if request.method == "POST" and form.is_valid():
         try:
             result = s.transact(actor, form.cleaned_data["token"], f"{kind}_{op}", lambda actual: callback(actual, form.cleaned_data))
@@ -696,7 +709,9 @@ def action(request, context, kind, op, pk=0):
         except IntegrityError:
             form.add_error(None, "A conflicting update was saved. Review the latest record and try again.")
         else:
-            messages.success(request, "Changes saved.")
+            if kind == "idea" and "submit" in form.cleaned_data:
+                done = "Idea submitted for review." if form.cleaned_data["submit"] else "Draft saved."
+            messages.success(request, done)
             if isinstance(result, m.Enrollment):
                 return redirect("operations:detail", kind="enrollment", pk=result.pk)
             if isinstance(result, m.Project):
@@ -706,17 +721,43 @@ def action(request, context, kind, op, pk=0):
             if result:
                 return redirect("operations:detail", kind=kind, pk=result.pk)
             return redirect("operations:index", module=p.KINDS[kind])
+    module = p.KINDS[kind]
+    essential = () if is_report else ESSENTIAL.get((kind, op), ())
+    form.order_fields(REPORT_ORDER if is_report else essential)
+    shown = form.visible_fields()
+    if kind == "idea" and "submit" in form.fields:
+        shown = [field for field in shown if field.name != "submit"]
+    if essential:
+        shown = [field for field in shown if field.name in essential or has_choices(field)]
+    extra = [field for field in shown if field.name not in essential] if essential else []
     return render(request, "operations/form.html", {
-        **context, "active_nav": p.MODULES[p.KINDS[kind]], "module": p.KINDS[kind],
-        "subject": item if kind == "task" else None,
-        "subject_url": reverse("operations:detail", args=[kind, pk]) if item and kind == "task" else None,
+        **context, "active_nav": p.MODULES[module], "module": module, "form": form,
+        "heading": heading, "intro": str(item) if item else "", "button": button, "danger": (kind, op) in DANGER,
+        "fields": [field for field in shown if field not in extra], "extra_fields": extra, "more_hint": MORE.get((kind, op), ""),
+        "more_open": bool(item) or any(field.errors or field.value() not in (None, "", False, [], field.field.initial) for field in extra),
+        "attendance": op == "attendance", "can_draft": kind == "idea" and "submit" in form.fields, "submission": submitted_work(item) if kind == "task" and op == "review" else None,
+        "idea": item if kind == "idea" and op == "evaluate" else None,
         "confirmation": {
             "cancel": "Confirm cancellation. The assignee will no longer be able to submit work.",
             "archive": "Confirm that this task is ready to archive.",
             "reassign": "Confirm the new assignee. The current assignee will lose access to private work details.",
         }.get(op) if kind == "task" else None,
-        "heading": f"{op.replace('-', ' ').capitalize()} {kind}", "form": form,
-        "task_assignment_form": kind == "task" and op == "create",
-        "back": reverse("operations:detail", args=[kind, pk]) if pk else reverse("operations:index", args=[p.KINDS[kind]]),
+        "task_assignment_form": "report" in form.fields,
+        "back": reverse("operations:detail", args=[kind, pk]) if pk else reverse("operations:index", args=[module]),
+        "back_label": f"Back to {str(item) if item else p.MODULES[module]}",
     })
 
+
+def has_choices(field):
+    """Leave out a list that has nothing to pick from."""
+    queryset = getattr(field.field, "queryset", None)
+    return queryset is None or field.field.required or queryset.exists()
+
+
+def submitted_work(task):
+    """What the reviewer is deciding on, shown above the review form."""
+    row = task.submissions.order_by("-version").first()
+    if row is None:
+        return None
+    parts = (("Comments", row.comments), ("Achievements", row.achievements), ("Challenges", row.challenges), ("Next actions", row.next_actions))
+    return {"row": row, "parts": [part for part in parts if part[1]], "files": row.files.defer("data")}

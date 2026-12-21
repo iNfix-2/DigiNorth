@@ -9,14 +9,6 @@ from . import models as m
 from .access import active_support, assignments, memberships
 from .onboarding import onboarding
 
-COLORS = ("#2563eb", "#f59e0b", "#38bdf8", "#64748b", "#16a34a", "#8b5cf6", "#dc2626", "#475569")
-APPLICATION_COLORS = {
-    m.ApplicationStatus.SUBMITTED: "#2563eb", m.ApplicationStatus.REVIEW: "#f59e0b",
-    m.ApplicationStatus.CLARIFY: "#38bdf8", m.ApplicationStatus.ACCEPTED: "#16a34a",
-    m.ApplicationStatus.WAITLISTED: "#8b5cf6", m.ApplicationStatus.REJECTED: "#dc2626",
-    m.ApplicationStatus.WITHDRAWN: "#64748b",
-}
-
 
 def management_records(workspace):
     people = memberships(workspace)
@@ -165,15 +157,10 @@ def filter_records(workspace, tab, records, query):
     return records.order_by(*ordering), statuses
 
 
-def distribution(records, choices, overrides=None):
+def distribution(records, choices):
+    """How many records hold each status: the total, then (name, count) pairs."""
     counts = dict(records.order_by().values("status").annotate(count=Count("pk")).values_list("status", "count"))
-    total = sum(counts.values())
-    items = [
-        {"label": label, "count": counts.get(value, 0), "color": (overrides or {}).get(value, color),
-         "percent": round(counts.get(value, 0) * 100 / total) if total else 0}
-        for (value, label), color in zip(choices, COLORS)
-    ]
-    return total, items
+    return sum(counts.values()), [(name, counts.get(value, 0)) for value, name in choices]
 
 
 def upcoming(followups):

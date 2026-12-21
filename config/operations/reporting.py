@@ -14,8 +14,9 @@ from config.people.access import assignments, memberships
 from config.people.models import AuditEvent
 
 from . import models as m, policies as p, services as s
-from .screens import metric_ratio, summary
+from .screens import metric_ratio, share, summary
 from .analytics import snapshot
+from .wording import change_name
 
 
 def insights(request, context):
@@ -83,7 +84,8 @@ def insights(request, context):
                    summary("Approved required work", metric_ratio(expected.filter(m.Task.COMPLETED).count(), expected.count()), "clipboard-check", "work"),
                    summary("Active projects", projects.filter(stage__completed=False).count(), "folder-kanban", "innovation", tab="projects"),
                    summary("Attendance rate", metric_ratio(attended.count(), registrations.count()), "calendar-check", "meetings", tab="past"),
-                   summary("Upcoming meetings", live["upcoming_meetings"], "calendar-clock", "meetings"),
+                   summary("Upcoming meetings", p.records(workspace, "meeting").filter(starts__gte=timezone.now(), cancelled=False).count(),
+                           "calendar-clock", "meetings"),
                    summary("Active campaigns", live["active_campaigns"], "megaphone", "community")]
         title, series, field = "Participation trend", attended, "meeting__starts__date"
     elif workspace.role == Role.AMBASSADOR:
@@ -131,11 +133,22 @@ def insights(request, context):
     completion_rows = list(enrollments.order_by().values("cohort__version__program__name").annotate(
         total=Count("pk"), complete=Count("pk", filter=Q(completed__isnull=False)),
     ).order_by("cohort__version__program__name")[:12])
+    everyone = share("All programs", enrollments.filter(completed__isnull=False).count(), enrollments.count(), "enrollment")
+    audit_page = Paginator(audit, 15).get_page(request.GET.get("page"))
     return render(request, "operations/insights.html", {
-        **context, "metrics": metrics, "period": str(days), "period_label": f"{first:%d %b %Y} to {today:%d %b %Y}",
-        "chart_title": title, "ops_chart": buckets if counts else None, "trend_rows": buckets if counts else (),
-        "audit": Paginator(audit, 15).get_page(request.GET.get("page")), "can_report": can_report,
-        "period_options": options.values(), "completion_rows": [(row["cohort__version__program__name"],
-            metric_ratio(row["complete"], row["total"])) for row in completion_rows], "report_filters": filters, "report_query": query.urlencode(), "program_completion": metric_ratio(enrollments.filter(completed__isnull=False).count(), enrollments.count()),
+        **context, "metrics": metrics, "period": str(days), "period_label": f"{first.day} {first:%b} to {today.day} {today:%b %Y}",
+        "chart_title": title, "trend_rows": buckets if counts else (),
+        "trend_unit": "activities" if workspace.role == Role.AMBASSADOR else "attendances",
+        "audit": audit_page, "audit_rows": [(event, change_name(event.action), plain_values(event.previous), plain_values(event.current))
+                                            for event in audit_page], "can_report": can_report,
+        "period_options": options.values(), "report_filters": filters, "narrowed": sum(1 for value in selected.values() if value),
+        "report_query": query.urlencode(), "completion": everyone,
+        "completion_rows": [share(row["cohort__version__program__name"], row["complete"], row["total"], "enrollment")
+                            for row in completion_rows],
     })
+
+
+def plain_values(values):
+    """Recorded values as a short sentence: status: active, progress: 40."""
+    return ", ".join(f"{key.replace('_', ' ')}: {value}" for key, value in (values or {}).items() if value not in (None, "", [], {}))
 

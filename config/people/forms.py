@@ -17,8 +17,14 @@ class ProfileForm(forms.ModelForm):
 
     class Meta:
         model = m.Profile
-        fields = ("first_name", "last_name", "phone", "location", "institution", "department",
-                  "academic_level", "education", "occupation", "biography", "skills", "interests")
+        fields = ("first_name", "last_name", "phone", "location", "education", "occupation", "institution", "department",
+                  "academic_level", "skills", "interests", "biography")
+        labels = {"phone": "Phone number", "biography": "About me"}
+        help_texts = {
+            "location": "Your town or city, for example Kaduna.", "education": "Your highest or current qualification.",
+            "academic_level": "For example 300 level.", "skills": "Separate them with commas.",
+            "interests": "What you would like to learn or build.", "biography": "A few sentences about you and your work.",
+        }
 
     def clean(self):
         data = super().clean()
@@ -36,8 +42,9 @@ class ProfileForm(forms.ModelForm):
 
 
 class PhotoForm(forms.Form):
-    photo = forms.FileField(required=False, widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
-    remove = forms.BooleanField(required=False, label="Remove current picture")
+    photo = forms.FileField(required=False, label="Choose a photo", help_text="A clear picture of your face works best. JPEG, PNG or WebP.",
+                            widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
+    remove = forms.BooleanField(required=False, label="Remove my current photo")
 
     def clean(self):
         data = super().clean()
@@ -76,7 +83,9 @@ class RequirementConfigForm(forms.ModelForm):
     class Meta:
         model = m.Requirement
         fields = ("source", "title", "description", "position", "required", "method", "material")
-        help_texts = {"material": "Enter approved guidelines or orientation instructions when available."}
+        labels = {"source": "Type of step", "position": "Order in the list", "required": "Everyone must finish this step",
+                  "method": "Who confirms it", "material": "Text to read"}
+        help_texts = {"material": "The approved guidelines or orientation instructions. The step opens once this is filled in."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -103,14 +112,15 @@ class MembershipForm(forms.ModelForm):
         model = m.Membership
         fields = ("status", "program", "track")
     reason = forms.CharField(max_length=1000, widget=forms.Textarea)
-    confirm_status = forms.BooleanField(required=False, label="Confirm a membership status change")
+    confirm_status = forms.BooleanField(required=False, label="Yes, change this person's membership status",
+                                        help_text="Only needed when you choose a different status.")
 
 
 class AssignForm(ActionForm):
     ambassador = forms.ModelChoiceField(queryset=RoleAssignment.objects.none())
     status = forms.ChoiceField(choices=m.SupportStatus.choices)
     active = forms.BooleanField(required=False, initial=True, label="Keep this assignment active")
-    reason = forms.CharField(max_length=1000, required=False, widget=forms.Textarea)
+    reason = forms.CharField(max_length=1000, required=False, widget=forms.Textarea, help_text="Needed when you replace the current ambassador.")
 
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
@@ -121,24 +131,24 @@ class AssignForm(ActionForm):
 
 class EndAssignmentForm(ActionForm):
     reason = forms.CharField(max_length=1000, widget=forms.Textarea)
-    confirm = forms.BooleanField(label="Confirm ending this assignment")
+    confirm = forms.BooleanField(label="Yes, end this support")
 
 
 class SupportStatusForm(ActionForm):
-    status = forms.ChoiceField(choices=m.SupportStatus.choices)
+    status = forms.ChoiceField(choices=m.SupportStatus.choices, label="How are they doing?", widget=forms.RadioSelect)
     reason = forms.CharField(max_length=1000, widget=forms.Textarea)
 
 
 class CaseForm(ActionForm):
     subject = forms.CharField(max_length=160)
-    description = forms.CharField(max_length=3000, widget=forms.Textarea)
+    description = forms.CharField(max_length=3000, label="What is happening?", widget=forms.Textarea)
     priority = forms.ChoiceField(choices=m.SupportCase._meta.get_field("priority").choices)
     next_action = forms.CharField(max_length=250, required=False)
 
 
 class CaseUpdateForm(ActionForm):
     note = forms.CharField(max_length=3000, widget=forms.Textarea)
-    status = forms.ChoiceField(choices=m.CaseStatus.choices)
+    status = forms.ChoiceField(choices=m.CaseStatus.choices, widget=forms.RadioSelect)
     next_action = forms.CharField(max_length=250, required=False)
 
 
@@ -154,20 +164,20 @@ class FollowForm(ActionForm):
 
 
 class FollowOutcomeForm(ActionForm):
-    status = forms.ChoiceField(choices=[(m.FollowStatus.COMPLETE, "Complete"), (m.FollowStatus.ESCALATED, "Escalate")])
-    outcome = forms.CharField(max_length=3000, widget=forms.Textarea)
+    status = forms.ChoiceField(choices=[(m.FollowStatus.COMPLETE, "Done"), (m.FollowStatus.ESCALATED, "Management needs to help")],
+                               label="Result", widget=forms.RadioSelect)
+    outcome = forms.CharField(max_length=3000, label="What happened?", widget=forms.Textarea)
 
 
 class InvitationForm(ActionForm):
     role = forms.ChoiceField(choices=Role.choices, initial=Role.MEMBER, required=False)
-    responsibility = forms.CharField(max_length=250, required=False)
+    responsibility = forms.CharField(max_length=250, required=False, help_text="What they will look after.")
     first_name = forms.CharField(max_length=150)
     last_name = forms.CharField(max_length=150)
-    email = forms.EmailField()
-    phone = forms.CharField(max_length=32, required=False)
-    message = forms.CharField(max_length=2000, required=False, widget=forms.Textarea(attrs={
-        "rows": 5, "placeholder": "Write a personalised welcome message for the new member...",
-    }))
+    email = forms.EmailField(label="Email address")
+    phone = forms.CharField(max_length=32, required=False, label="Phone number")
+    message = forms.CharField(max_length=2000, required=False, label="Personal message", widget=forms.Textarea(attrs={"rows": 4}),
+                              help_text="Appears in the invitation email.")
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
@@ -213,11 +223,11 @@ class ActivationForm(forms.Form):
 
 class AppointmentForm(ActionForm):
     role = forms.ChoiceField(choices=[])
-    responsibility = forms.CharField(max_length=250)
+    responsibility = forms.CharField(max_length=250, help_text="What they will look after.")
     reason = forms.CharField(max_length=2000, widget=forms.Textarea)
-    effective = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    expires_on = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}),
-                                 help_text="The workspace remains available through this date.")
+    effective = forms.DateField(label="Starts on", widget=forms.DateInput(attrs={"type": "date"}))
+    expires_on = forms.DateField(required=False, label="Last day", widget=forms.DateInput(attrs={"type": "date"}),
+                                 help_text="They keep access until the end of this day.")
 
     def clean(self):
         data = super().clean()
@@ -228,19 +238,19 @@ class AppointmentForm(ActionForm):
 
 
 class AppointmentUpdateForm(ActionForm):
-    status = forms.ChoiceField(choices=m.AppointmentStatus.choices)
+    status = forms.ChoiceField(choices=m.AppointmentStatus.choices, label="Change to", widget=forms.RadioSelect)
     reason = forms.CharField(max_length=2000, widget=forms.Textarea)
-    confirm = forms.BooleanField(label="Confirm this appointment change")
+    confirm = forms.BooleanField(label="Yes, make this change")
 
 
 class DecisionForm(ActionForm):
-    status = forms.ChoiceField(choices=[])
+    status = forms.ChoiceField(choices=[], label="Decision", widget=forms.RadioSelect)
     reason = forms.CharField(max_length=2000, widget=forms.Textarea)
-    evidence = forms.CharField(max_length=1000, required=False, help_text="Record a reference to supporting evidence, when applicable.")
-    confirm = forms.BooleanField(label="Confirm this review action")
+    evidence = forms.CharField(max_length=1000, required=False, help_text="For example a meeting date or a document name.")
+    confirm = forms.BooleanField(label="Yes, save this decision")
 
 
 class ReviewRequirementForm(ActionForm):
-    state = forms.ChoiceField(choices=m.RequirementReview.State.choices)
+    state = forms.ChoiceField(choices=m.RequirementReview.State.choices, label="Result", widget=forms.RadioSelect)
     reason = forms.CharField(max_length=2000, widget=forms.Textarea)
 

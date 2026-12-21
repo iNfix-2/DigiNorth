@@ -6,9 +6,11 @@ from django.utils import timezone
 
 from config.accounts.models import Role
 from config.operations import models as m, policies as p, services as s
+from config.operations.screens import record_row
+from config.operations.templatetags.ui import due
 from config.people.access import assignments, memberships
-from config.people.models import Invitation, Profile
-from config.people.onboarding import onboarding
+from config.people.models import Capability, Invitation, PortalApplication, Profile
+from config.people.onboarding import next_for_member, onboarding
 
 
 def rate(top, bottom, label):
@@ -20,7 +22,81 @@ def tile(title, value, description, icon, tone, module, **query):
     return title, value, description, icon, tone, url
 
 
-def overview(workspace, period):
+def module_url(module, **query):
+    return reverse("operations:index", args=[module], query=query)
+
+
+def step(title, detail, url, label):
+    """The one thing the home page asks someone to do next."""
+    return {"title": title, "detail": detail, "url": url, "label": label}
+
+
+def task_step(task):
+    return step(task.title, f"{task.get_status_display()} · {due(task)}", reverse("operations:detail", args=["task", task.pk]), "Open task")
+
+
+def create(kind, op="create", pk=0):
+    return reverse("operations:action", args=[kind, op, pk])
+
+
+def counted(number, one, many):
+    return f"{number} {one if number == 1 else many}"
+
+
+def attention(workspace, tasks, applications):
+    """Everything waiting on a manager, most urgent first. Empty queues stay out of the way."""
+    now = timezone.now()
+    blocked = tasks.filter(blockers__isnull=False, blockers__resolved__isnull=True).distinct().count()
+    overdue = tasks.exclude(status__in=m.Task.INACTIVE).filter(due__lt=now).count()
+    review = tasks.filter(status__in=[m.Task.Status.SUBMITTED, m.Task.Status.REVIEW]).count()
+    ideas = p.records(workspace, "idea").filter(
+        status__in=[m.Idea.Status.SUBMITTED, m.Idea.Status.REVIEW, m.Idea.Status.SHORTLISTED]).count()
+    waiting = PortalApplication.objects.filter(status="Submitted").count() if applications else 0
+    mail = 0
+    if workspace.scope == "ecosystem" and not workspace.identity.development_only:
+        mail = m.SharedMail.objects.filter(folder="inbox", unread=True).count()
+    rows = (
+        (waiting, counted(waiting, "new application", "new applications"), "Read and assign a reviewer", "clipboard-list",
+         reverse("portal-queue", query={"stage": "submitted", "status": "Submitted"}), "Review applications"),
+        (review, counted(review, "task to review", "tasks to review"), "Submitted work is waiting for feedback", "clipboard-check",
+         module_url("work", tab="review"), "Review work"),
+        (overdue, counted(overdue, "overdue task", "overdue tasks"), "Past the deadline and still open", "timer",
+         module_url("work", status="overdue"), "See overdue tasks"),
+        (blocked, counted(blocked, "blocked task", "blocked tasks"), "Someone needs help to continue", "circle-alert",
+         module_url("work", tab="blockers"), "See blockers"),
+        (ideas, counted(ideas, "idea to evaluate", "ideas to evaluate"), "Waiting for a decision", "lightbulb",
+         module_url("innovation", tab="ideas", status="awaiting"), "Evaluate ideas"),
+        (mail, counted(mail, "unread email", "unread emails"), "In the shared inbox", "mail", reverse("workspace-mail"), "Open mail"),
+    )
+    return [{"count": count, "title": title, "detail": detail, "icon": icon, "url": url, "label": label}
+            for count, title, detail, icon, url, label in rows if count]
+
+
+def shortcuts(workspace, campaigns=None):
+    """Common jobs this person is allowed to start, as (label, icon, url)."""
+    links = []
+    if p.can_manage(workspace, "work"):
+        links.append(("Create a task", "clipboard-list", create("task")))
+    if workspace.role == Role.MEMBER:
+        return [("Submit an idea", "lightbulb", create("idea")),
+                ("Find a program", "graduation-cap", module_url("programs", tab="catalog")),
+                ("See opportunities", "compass", module_url("community", tab="opportunities")),
+                ("Update my profile", "user-round", reverse("people:action", args=["profile", 0]))]
+    if workspace.role == Role.AMBASSADOR:
+        campaign = campaigns.filter(status="active").order_by("ends").first()
+        if campaign:
+            links.append(("Record outreach", "megaphone", create("campaign", "outreach", campaign.pk)))
+        return [*links, ("My assigned members", "users", reverse("people:index")), ("Submit an idea", "lightbulb", create("idea"))]
+    if p.can_manage(workspace, "meetings"):
+        links.append(("Schedule a meeting", "calendar-plus", create("meeting")))
+    if workspace.people_grants.filter(capability=Capability.INVITE).exists():
+        links.append(("Invite a member", "user-round-plus", reverse("invitations:new")))
+    if p.can_manage(workspace, "community"):
+        links.append(("Post an announcement", "megaphone", create("publication")))
+    return links
+
+
+def overview(workspace, period, applications=False):
     now = timezone.now()
     tasks = p.records(workspace, "task")
     if workspace.role != Role.MANAGEMENT:
@@ -29,17 +105,26 @@ def overview(workspace, period):
     upcoming = meetings.filter(starts__gte=now).order_by("starts")
     active = tasks.exclude(status__in=m.Task.INACTIVE)
     approvals = tasks.filter(m.Task.COMPLETED)
+    coming_up = [record_row("meeting", item, workspace, brief=True) for item in upcoming[:4]]
+    next_task = active.order_by("due").first()
     if workspace.role == Role.MEMBER:
         enrollments = p.records(workspace, "enrollment")
         enrollment = enrollments.filter(completed__isnull=True).order_by("-pk").first()
         phase = enrollment.phases.filter(approved__isnull=True).first() if enrollment else None
         percent = s.phase_progress(phase)[1] if phase else None
-        next_task = active.order_by("due").first()
         profile = Profile.objects.filter(identity=workspace.identity).defer("photo").first() or Profile(identity=workspace.identity)
         member = memberships(workspace).filter(identity=workspace.identity).first()
-        progress = onboarding(member, profile, workspace.scope)
+        progress = onboarding(member, profile, workspace.scope, actor=workspace)
         next_requirement = progress["upcoming"]
         people_url = reverse("people:index", fragment="onboarding")
+        mine = next_for_member(progress)
+        if mine:
+            url = reverse("people:action", args=["profile", 0], query={"field": mine["field"]}) if mine["field"] else people_url
+            next_step = step(mine["title"], mine["description"] or "Part of your onboarding", url, "Continue")
+        elif next_task:
+            next_step = task_step(next_task)
+        else:
+            next_step = step("You are up to date", "Find a program to join or share an idea.", module_url("programs", tab="catalog"), "See programs")
         return {
             "metrics": [
                 tile("Pending tasks", active.count(), "Assigned work remaining", "clipboard-list", "blue", "work"),
@@ -48,9 +133,15 @@ def overview(workspace, period):
                 tile("Approved tasks", approvals.count(), "Reviewer-approved work", "circle-check", "green", "work", status="approved"),
             ],
             "onboarding": progress,
+            "next_step": next_step,
             "next_title": next_requirement["title"] if next_requirement else next_task.title if next_task else "View your profile",
             "next_url": people_url if next_requirement else reverse("operations:detail", args=["task", next_task.pk]) if next_task else reverse("people:index"),
+            "quick": shortcuts(workspace),
+            "tasks": [record_row("task", item, workspace, brief=True) for item in active.order_by("due")[:4]],
+            "coming_up": coming_up,
             "program": str(enrollment.cohort.version.program) if enrollment else "No current enrollment",
+            "program_url": reverse("operations:detail", args=["enrollment", enrollment.pk]) if enrollment else module_url("programs", tab="catalog"),
+            "enrolled": bool(enrollment),
             "program_progress": [("Phase requirements", percent, "blue")] if percent is not None else [],
             "activities": [(item.title, item.starts, reverse("operations:detail", args=["meeting", item.pk])) for item in upcoming[:4]],
         }
@@ -58,6 +149,13 @@ def overview(workspace, period):
         campaigns = p.records(workspace, "campaign")
         outreach = m.Outreach.objects.filter(campaign__in=campaigns, ambassador=workspace)
         verified, total = outreach.filter(verified=True).count(), outreach.count()
+        supported = assignments(workspace).count()
+        if next_task:
+            next_step = task_step(next_task)
+        elif supported:
+            next_step = step("Check in with your members", f"You support {counted(supported, 'member', 'members')}.", reverse("people:index"), "See my members")
+        else:
+            next_step = step("You are up to date", "See what is happening in your campaigns.", module_url("community"), "Open campaigns")
         return {
             "metrics": [
                 tile("Outreach activities", total, "Recorded activities", "megaphone", "blue", "community"),
@@ -65,13 +163,12 @@ def overview(workspace, period):
                 tile("Assigned tasks", active.count(), "Work in this workspace", "clipboard-list", "violet", "work"),
                 tile("Pending reports", active.filter(report=True).count(), "Activity reports in the work queue", "file-check", "green", "work", tab="reports"),
             ],
+            "next_step": next_step, "quick": shortcuts(workspace, campaigns), "coming_up": coming_up,
+            "tasks": [record_row("task", item, workspace, brief=True) for item in active.order_by("due")[:5]],
             "assignments": [(item.title, item.due, reverse("operations:detail", args=["task", item.pk])) for item in active.order_by("due")[:5]],
-            "verified": verified, "outreach_total": total, "support_count": assignments(workspace).count(),
+            "verified": verified, "outreach_total": total, "support_count": supported,
             "outreach_percent": 100 * verified // total if total else None,
-            "outreach": {
-                "labels": ["Verified", "Pending verification"], "values": [verified, total - verified],
-                "colors": ["#2563eb", "#bae6fd"],
-            } if total else None,
+            "outreach": {"labels": ["Verified", "Pending verification"], "values": [verified, total - verified]} if total else None,
         }
     today = timezone.localdate()
     start = today - timedelta(days=int(period) - 1)
@@ -90,6 +187,11 @@ def overview(workspace, period):
         account_id=OuterRef("identity_id"),
     )
     accepted_members = memberships(workspace).filter(Exists(accepted_invitation)).count()
+    waiting = attention(workspace, tasks, applications)
+    trend = {
+        "labels": [(start + timedelta(days=offset)).strftime("%d %b") for offset in buckets],
+        "values": [sum(counts.get(start + timedelta(days=day), 0) for day in range(offset, min(offset + interval, int(period)))) for offset in buckets],
+    } if counts else None
     return {
         "metrics": [
             tile("Total members", accepted_members, "Members who accepted an invitation", "users", "blue", "people"),
@@ -97,14 +199,13 @@ def overview(workspace, period):
             tile("Active projects", p.records(workspace, "project").filter(stage__completed=False).count(), "Projects in development", "folder-kanban", "violet", "innovation", tab="projects"),
             tile("Pending reviews", pending, "Submitted tasks awaiting review", "clipboard-check", "amber", "work", tab="review"),
         ],
-        "trend": {
-            "labels": [(start + timedelta(days=offset)).strftime("%d %b") for offset in buckets],
-            "values": [sum(counts.get(start + timedelta(days=day), 0) for day in range(offset, min(offset + interval, int(period)))) for offset in buckets],
-        } if counts else None,
+        "next_step": step(waiting[0]["title"], waiting[0]["detail"], waiting[0]["url"], waiting[0]["label"]) if waiting
+        else step("Nothing is waiting on you", "See how the community is doing.", module_url("insights"), "Open Insights"),
+        "attention": waiting, "quick": shortcuts(workspace), "coming_up": coming_up,
+        "trend": trend, "trend_rows": list(zip(trend["labels"], trend["values"])) if trend else [],
         "performance": [row for row in [
             rate(present.count(), expected.count(), "Attendance rate"),
             rate(eligible.filter(m.Task.COMPLETED).count(), eligible.count(), "Approved task completion"),
             rate(enrollments.filter(completed__isnull=False).count(), enrollments.count(), "Cohort completion"),
         ] if row],
     }
-

@@ -1,0 +1,5 @@
+<div class="meter">
+  <div><span class="label">{{ label }}</span><strong>{{ value }}%</strong></div>
+  <progress value="{{ value }}" max="100" aria-label="{{ label }}">{{ value }}%</progress>
+  {% if note %}<small>{{ note }}</small>{% endif %}
+</div>

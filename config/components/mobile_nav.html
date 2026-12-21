@@ -1,5 +1,4 @@
-<nav class="bottom-nav" aria-label="Quick navigation">
-  {% include "components/navigation.html" with navigation=navigation|slice:":4" %}
-  <button class="nav-item" type="button" data-open-menu aria-haspopup="dialog" aria-controls="mobile-menu"><i data-lucide="menu" aria-hidden="true"></i>More</button>
+{% load ui %}<nav class="bottom-nav" aria-label="Quick navigation">
+  {% include "components/navigation.html" with navigation=navigation|slice:":4" compact=True %}
+  <button class="nav-item" type="button" data-open-menu aria-haspopup="dialog" aria-controls="mobile-menu">{% icon "menu" %}<span>More</span></button>
 </nav>
-

@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+from datetime import date
 from zoneinfo import ZoneInfo
 
 from django import forms
@@ -22,10 +23,13 @@ from django.views.decorators.csrf import csrf_exempt
 
 from config.accounts.models import Role
 from config.dashboard.layout import workspace_context
+from config.people.access import visible_members
 from config.people.models import Invitation
+from config.people.rows import member_row
+from config.people.selectors import search_people
 
 from . import models as m, policies as p
-from .screens import DESCRIPTIONS, calendar_grid, listings, record_row
+from .screens import DESCRIPTIONS, KIND_NAMES, calendar_grid, in_order, listings, nothing_yet, record_row, record_title
 from .details import describe
 from .reporting import insights
 
@@ -42,6 +46,14 @@ def workspace_page(view):
         with timezone.override(ZoneInfo("Africa/Lagos")):
             return view(request, context, *args, **kwargs)
     return checked
+
+
+def chosen_day(request):
+    """The date picked on the calendar, or None."""
+    try:
+        return date.fromisoformat(request.GET.get("day", ""))
+    except ValueError:
+        return None
 
 
 @workspace_page
@@ -116,18 +128,28 @@ def index(request, context, module):
             queryset = queryset.filter(status__in=[m.Idea.Status.SUBMITTED, m.Idea.Status.REVIEW, m.Idea.Status.SHORTLISTED])
         elif status in m.Idea.Status.values:
             queryset = queryset.filter(status=status)
+    day = None
     if module == "meetings":
         side["calendar"] = calendar_grid(request, p.records(workspace, "meeting"))
-    order = ("starts", "pk") if kind == "meeting" and tab == "upcoming" else ("-pk",)
-    page = Paginator(queryset.order_by(*order), 15).get_page(request.GET.get("page"))
+        day = chosen_day(request)
+        if day:
+            queryset = queryset.filter(starts__date=day)
+    if tab == "tasks":
+        side.pop("links", None)
+    more_filters = [field for field in work_filters or () if field.data]
+    page = Paginator(in_order(kind, tab, queryset), 15).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
     query["tab"] = tab
+    nothing, nothing_link = nothing_yet(workspace, kind)
     return render(request, "operations/index.html", {
         **context, "actions": actions, "metrics": metrics, "side": side, "tab": tab,
+        "beside": any(side.get(part) for part in ("calendar", "photo", "meter", "bars", "trend", "links")),
         "tabs": [(key, label, rows.count()) for key, (label, _, rows) in tabs.items()],
-        "rows": [record_row(kind, row) for row in page], "page": page, "query": query.urlencode(),
-        "work_filters": work_filters, "statuses": statuses, "status": status, "search": search, "ops_chart": side.get("chart"),
+        "rows": [record_row(kind, row, workspace) for row in page], "page": page, "query": query.urlencode(),
+        "work_filters": work_filters, "statuses": statuses, "status": status, "search": search,
+        "more_filters": len(more_filters), "day": day, "filtering": bool(search or status or more_filters or day),
+        "nothing": nothing, "nothing_link": nothing_link,
     })
 
 
@@ -140,8 +162,8 @@ def detail(request, context, kind, pk):
     item = get_object_or_404(p.records(workspace, kind), pk=pk)
     module = p.KINDS[kind]
     return render(request, "operations/detail.html", {
-        **context, "heading": str(item), "intro": kind.capitalize(), "active_nav": p.MODULES[module],
-        "module": module, **describe(workspace, kind, item),
+        **context, "heading": record_title(kind, item, workspace), "kind_name": KIND_NAMES.get(kind, kind.capitalize()), "active_nav": p.MODULES[module],
+        "module": module, "kind": kind, **describe(workspace, kind, item),
     })
 
 
@@ -240,14 +262,25 @@ def resend_webhook(request):
         return HttpResponse("Invalid JSON", status=400)
     if not isinstance(payload, dict):
         return HttpResponse("Invalid payload", status=400)
+    if payload.get("type") == "email.received":
+        from .shared_mail import receive
+        try:
+            receive(payload.get("data", {}))
+        except Exception:
+            return HttpResponse("Inbound processing unavailable", status=503)
+        return HttpResponse("ok")
     event, _ = m.ProviderWebhookEvent.objects.get_or_create(event_id=webhook_id, defaults={
         "event_type": payload.get("type", "unknown"), "provider_id": payload.get("data", {}).get("email_id", ""), "payload": payload,
     })
+    if event.event_type in ("email.sent","email.delivered") and event.provider_id:
+        m.SharedMail.objects.filter(provider_id=event.provider_id,folder="scheduled").update(folder="sent")
     status = {"email.delivered": m.NotificationEmail.Status.DELIVERED,
               "email.bounced": m.NotificationEmail.Status.SUPPRESSED,
               "email.complained": m.NotificationEmail.Status.SUPPRESSED,
               "email.failed": m.NotificationEmail.Status.FAILED}.get(event.event_type)
     if status and event.provider_id:
+        from config.people.models import RegistrationApproval
+        RegistrationApproval.objects.filter(provider_id=event.provider_id).update(delivery=event.event_type.split(".")[-1])
         from config.people.portal import record_delivery
         record_delivery(event.provider_id, event.event_type)
         m.NotificationEmail.objects.filter(provider_id=event.provider_id).update(status=status)
@@ -268,6 +301,8 @@ def notice_queryset(workspace):
     access = Q(pk__in=[])
     for kind in p.KINDS:
         access |= Q(kind=kind, target__in=p.records(workspace, kind).order_by().values("pk"))
+    if p.reviews_applications(workspace):
+        access |= Q(kind="application")
     ended_support = Q(kind="member", event_key__startswith="support:", event_key__contains=":ended:")
     return workspace.operations_notices.filter(access | ended_support)
 
@@ -275,17 +310,21 @@ def notice_queryset(workspace):
 @workspace_page
 @require_safe
 def inbox(request, context):
-    items = notice_queryset(context["workspace"])
-    if request.GET.get("unread") == "1":
+    everything = notice_queryset(context["workspace"])
+    items, unread, category = everything, request.GET.get("unread") == "1", request.GET.get("module", "")
+    if unread:
         items = items.filter(read__isnull=True)
-    category = request.GET.get("module", "")
     if category in p.MODULES:
         items = items.filter(module=category)
-    items = items.order_by("-created", "-pk")
-    page = Paginator(items, 20).get_page(request.GET.get("page"))
-    return render(request, "operations/notices.html", {**context, "heading": "Notifications", "page": page,
-                                                         "unread": request.GET.get("unread") == "1",
-                                                         "module_filter": category})
+    page = Paginator(items.order_by("-created", "-pk"), 20).get_page(request.GET.get("page"))
+    used = set(everything.order_by().values_list("module", flat=True).distinct())
+    query = request.GET.copy()
+    query.pop("page", None)
+    return render(request, "operations/notices.html", {
+        **context, "heading": "Notifications", "active_nav": "Notifications", "page": page, "query": query.urlencode(), "unread": unread, "module_filter": category,
+        "unread_count": everything.filter(read__isnull=True).count(),
+        "areas": [(key, name) for key, name in p.MODULES.items() if key in used],
+    })
 
 
 @workspace_page
@@ -303,6 +342,8 @@ class AccountForm(forms.Form):
 @workspace_page
 @require_http_methods(["GET", "POST"])
 def account(request, context):
+    from config.accounts.digimail import allowed_member
+
     user = request.user
     form = AccountForm(request.POST if request.method == "POST" else None,
                        initial={"first_name": user.first_name, "last_name": user.last_name})
@@ -312,8 +353,10 @@ def account(request, context):
         messages.success(request, "Account settings saved.")
         return redirect("operations:account")
     return render(request, "operations/form.html", {
-        **context, "heading": "Account settings", "intro": context["workspace"].identity.email,
-        "form": form, "back": "/dashboard/", "password_change_url": reverse("password_change"),
+        **context, "heading": "Account settings", "active_nav": "Account", "intro": f"You sign in with {context['workspace'].identity.email}",
+        "form": form, "fields": form.visible_fields(), "back": reverse("dashboard"), "back_label": "Home",
+        "button": "Save name", "password_change_url": reverse("password_change"),
+        "digimail_enabled": settings.DIGIMAIL_LOGIN_ENABLED and allowed_member(user),
     })
 
 
@@ -332,10 +375,11 @@ def notification_preferences(request, context):
         messages.success(request, "Notification preferences saved.")
         return redirect("operations:notification-preferences")
     values = {(row.category, row.channel): row.enabled for row in workspace.notification_preferences.all()}
-    rows = [{"category": category, "channels": [{"name": channel, "enabled": values.get((category, channel), True)} for channel in channels]}
+    rows = [{"category": category, "channels": [{"name": channel, "label": label, "enabled": values.get((category, channel), True)}
+                                                for channel, label in m.NotificationPreference.CHANNEL_CHOICES]}
             for category in categories]
-    return render(request, "operations/preferences.html", {**context, "heading": "Notification preferences",
-        "channels": channels, "rows": rows})
+    return render(request, "operations/preferences.html", {**context, "heading": "Notification preferences", "active_nav": "Account",
+        "channels": [label for _, label in m.NotificationPreference.CHANNEL_CHOICES], "rows": rows})
 
 
 
@@ -345,6 +389,10 @@ def notification_preferences(request, context):
 def notice(request, context, pk):
     workspace = context["workspace"]
     item = get_object_or_404(workspace.operations_notices, pk=pk)
+    if item.kind == "application" and p.reviews_applications(workspace):
+        item.read = timezone.now()
+        item.save(update_fields=["read"])
+        return redirect("portal-detail", pk=item.target)
     if item.kind not in p.KINDS or not p.records(workspace, item.kind).filter(pk=item.target).exists():
         raise Http404
     item.read = timezone.now()
@@ -363,7 +411,11 @@ def search(request, context):
     query = request.GET.get("q", "").strip()[:160]
     results = []
     if query:
+        if workspace.role != Role.MEMBER:
+            # Names and member IDs for everyone who supports members; email addresses for management only, as in People.
+            people = search_people(visible_members(workspace), "", query, email=workspace.role == Role.MANAGEMENT)
+            results.extend(member_row(member) for member in people.order_by("identity__user__last_name", "pk")[:8])
         for kind in ("task", "meeting", "cohort", "idea", "project", "campaign", "publication", "partnership"):
             results.extend(record_row(kind, item) for item in p.records(workspace, kind).filter(title__icontains=query).order_by("-pk")[:8])
-    return render(request, "operations/search.html", {**context, "heading": "Search", "query": query, "rows": results})
+    return render(request, "operations/search.html", {**context, "heading": "Search", "active_nav": "Search", "query": query, "rows": results})
 

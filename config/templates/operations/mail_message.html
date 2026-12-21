@@ -1,0 +1,23 @@
+{% load ui %}<h2>{{ mail.subject|default:"No subject" }}</h2>
+<div class="mail-from"><span class="avatar" aria-hidden="true">{% icon "user-round" %}</span>
+  <div><strong>{% if mail.author_id %}To {% endif %}{{ mail.who }}</strong>
+    <small>{% if mail.who != mail.address %}{{ mail.address|readable }}{% endif %}{% if others %}{% if mail.who != mail.address %} · {% endif %}With {{ others|join:", " }}{% endif %}</small>
+    {% if mail.bcc %}<small>Bcc {{ mail.bcc|join:", " }}</small>{% endif %}</div>
+  <time datetime="{{ mail.created|date:'c' }}">{% if mail.folder == "scheduled" and mail.scheduled %}{{ mail.scheduled|said:"Goes out" }}{% else %}{{ mail.created|readable }}{% endif %}</time></div>
+<form class="actions" method="post">{% csrf_token %}<input type="hidden" name="item" value="{{ mail.pk }}">
+  {% if mail.folder == "drafts" or mail.folder == "outbox" %}<a class="button small" href="{% querystring compose='edit' %}">{% icon "pencil" %}Keep writing</a>
+  {% else %}<a class="button small" href="{% querystring compose='reply' %}">{% icon "reply" %}Reply</a>
+  {% if others %}<a class="button quiet small" href="{% querystring compose='replyall' %}">{% icon "reply-all" %}Reply all</a>{% endif %}
+  <a class="button quiet small" href="{% querystring compose='forward' %}">{% icon "forward" %}Forward</a>{% endif %}
+  {% if mail.folder == "archive" or mail.folder == "trash" %}<button class="button quiet small" name="action" value="restore">{% icon "undo-2" %}Move back</button>
+  {% elif mail.folder != "outbox" and mail.folder != "scheduled" %}<button class="button quiet small" name="action" value="archive">{% icon "archive" %}Archive</button>{% endif %}
+  <details class="disclosure"><summary class="button quiet small">More{% icon "chevron-down" %}</summary><div class="dropdown">
+    <button class="dropdown-item" name="action" value="flag">{% icon "flag" %}{% if mail.flagged %}Remove the flag{% else %}Flag this message{% endif %}</button>
+    <button class="dropdown-item" name="action" value="read">{% icon "mail" %}Mark as {% if mail.unread %}read{% else %}unread{% endif %}</button>
+    {% if mail.folder != "outbox" and mail.folder != "scheduled" and mail.folder != "drafts" %}{% for folder in custom %}<button class="dropdown-item" name="action" value="move:f{{ folder.pk }}">{% icon "folder" %}Move to {{ folder.name }}</button>{% endfor %}{% endif %}
+    {% if mail.folder != "outbox" and mail.folder != "scheduled" and mail.folder != "trash" %}<button class="dropdown-item" name="action" value="trash">{% icon "trash-2" %}Move to Trash</button>{% endif %}</div></details>
+</form>
+<div class="letter">{{ mail.text|urlizetrunc:60|linebreaks }}</div>
+{% if mail.filename or mail.incoming_files %}<ul class="link-list mail-files">{% for part in mail.incoming_files %}<li><a href="{% querystring file=part.id %}">{% icon "paperclip" %}<span>{{ part.filename|default:"Attachment" }}</span></a></li>{% endfor %}
+  {% if mail.filename %}<li><a href="{% querystring download=1 %}">{% icon "paperclip" %}<span>{{ mail.filename }}</span></a></li>{% endif %}</ul>{% endif %}
+{% if thread %}<h3>Also in this conversation</h3>{% for earlier in thread %}<details class="more-fields"><summary><span><strong>{% if earlier.author_id %}To {% endif %}{{ earlier.who }}</strong><small>{{ earlier.created|readable }}</small></span>{% icon "chevron-down" %}</summary><div class="letter">{{ earlier.text|urlizetrunc:60|linebreaks }}</div></details>{% endfor %}{% endif %}

@@ -1,7 +1,0 @@
-<div class="people-table-scroll" role="region" aria-label="Scrollable {{ heading }} records" tabindex="0">
-<table class="people-table"><thead><tr><th scope="col">Record</th><th scope="col">Details</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-<tbody>{% for row in rows %}
-<tr><th scope="row">{{ row.title }}</th><td>{{ row.description|default:"—" }}</td><td>{% if row.status %}<span class="ops-status">{{ row.status }}</span>{% else %}—{% endif %}</td>
-<td><div class="table-actions"><a href="{{ row.url }}">View <span class="visually-hidden">{{ row.title }}</span></a></div></td></tr>
-{% endfor %}</tbody></table>
-</div>

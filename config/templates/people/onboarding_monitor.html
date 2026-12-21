@@ -1,35 +1,10 @@
-{% extends "people/base.html" %}
-{% block people_content %}
-<section class="panel people-card">
-  <div class="people-card-heading">
-    <a class="people-action" href="{% url 'people:index' %}">Back to People</a>
-    {% if can_configure %}<a class="people-action" href="{% url 'people:onboarding_config' %}">Configure requirements</a>{% endif %}
-  </div>
-  <form class="people-form-actions" method="get">
-    <label>Operational area
-      <select name="scope">{% for value, label in scopes %}<option value="{{ value }}"{% if value == scope %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-    </label>
-    <label>Status
-      <select name="status"><option value="">All statuses</option>
-        {% for value in statuses %}<option{% if value == status %} selected{% endif %}>{{ value }}</option>{% endfor %}
-      </select>
-    </label>
-    <button class="btn btn-primary" type="submit">Filter</button>
-  </form>
-  <ul class="requirement-list">
-    {% for member, progress in page %}
-      <li><div>
-        <h3><a href="{% url 'people:member' member.pk %}">{{ member.name }}</a></h3>
-        {% if workspace.role == "management" %}<p>Activated {{ member.activated_at|default_if_none:"date unavailable" }}</p>{% endif %}
-        <p>Profile {{ progress.profile.percent }}% · Onboarding {{ progress.percent }}% · {{ progress.state }}</p>
-        {% if progress.steps %}
-          <ul>{% for step in progress.steps %}<li>{{ step.title }} · {{ step.label }}{% if not step.required %} (optional){% endif %}</li>{% endfor %}</ul>
-        {% endif %}
-        {% if progress.updated %}<p>Last update {{ progress.updated }}</p>{% endif %}
-      </div></li>
-    {% empty %}<li>No members match these filters.</li>{% endfor %}
-  </ul>
-  {% if page.has_previous %}<a class="people-action" href="?{{ query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
-  {% if page.has_next %}<a class="people-action" href="?{{ query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'people:index' %}">{% icon "arrow-left" %}Back to People</a>{% endblock %}
+{% block header_action %}{% if can_configure %}<div class="actions"><a class="button quiet" href="{% url 'people:onboarding_config' %}">{% icon "settings" %}Change the steps</a></div>{% endif %}{% endblock %}
+{% block content %}
+<section class="panel" aria-label="Member onboarding">
+  <nav class="tabs" aria-label="Onboarding stages"><a href="?"{% if not status %} aria-current="page"{% endif %}>Everyone</a>{% for value in statuses %}<a href="?status={{ value|urlencode }}"{% if value == status %} aria-current="page"{% endif %}>{{ value }}</a>{% endfor %}</nav>
+  {% include "operations/rows.html" with none="No members match. Choose another stage above." %}
+  {% include "components/pager.html" with pager_label="Member pages" %}
 </section>
 {% endblock %}

@@ -131,6 +131,29 @@ class DashboardAuthTests(TestCase):
         self.assertContains(response, "Too many sign-in attempts", status_code=429)
         self.assertEqual(response.headers["Retry-After"], "900")
 
+    @patch("config.accounts.throttle.IP_LIMIT", 2)
+    def test_sign_in_limit_counts_each_visitor_behind_cloudflare_separately(self):
+        def attempt(visitor, number, **extra):
+            return self.client.post("/login/", {"email": f"person{number}@example.test", "password": "wrong"},
+                                    HTTP_CF_CONNECTING_IP=visitor, **extra).status_code
+        self.assertEqual([attempt("203.0.113.1", number) for number in range(3)], [200, 200, 429])
+        self.assertEqual(attempt("203.0.113.2", 3), 200)
+        # Outside the tunnel the header proves nothing, so it is ignored.
+        self.assertEqual([attempt(f"203.0.113.{number}", number, REMOTE_ADDR="198.51.100.7") for number in range(10, 13)], [200, 200, 429])
+
+    def test_pages_that_cannot_open_say_what_happened_and_offer_a_way_on(self):
+        from django.template.loader import render_to_string
+        self.sign_in(self.member)
+        for address, words, status in (("/record/task/999/", "We can’t find that page", 404),
+                                       ("/people/onboarding/", "You can’t open this page", 403)):
+            response = self.client.get(address)
+            self.assertContains(response, words, status_code=status)
+            self.assertContains(response, "Open my dashboard", status_code=status)
+        response = Client(enforce_csrf_checks=True).post("/login/", {"email": "a@example.test", "password": "x"})
+        self.assertContains(response, "This page was open for too long", status_code=403)
+        self.assertNotContains(response, "Open my dashboard", status_code=403)
+        self.assertIn("The problem is on our side", render_to_string("500.html"))
+
     def test_management_reporting_period_handles_empty_and_invalid_data(self):
         self.sign_in(self.management)
         weekly = self.client.get("/dashboard/", {"period": "7"})

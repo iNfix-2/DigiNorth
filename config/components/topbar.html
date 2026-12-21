@@ -1,58 +1,52 @@
+{% load static ui %}
 <header class="topbar">
-  <button class="icon-button mobile-toggle" type="button" data-open-menu aria-label="Open navigation" aria-haspopup="dialog" aria-controls="mobile-menu"><i data-lucide="menu" aria-hidden="true"></i></button>
+  <a class="topbar-home" href="{% url 'dashboard' %}" aria-label="DigiNorth home"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="40" height="40"></a>
+  {% if workspaces|length > 1 %}
   <details class="disclosure workspace">
     <summary>
-      <span class="workspace-icon"><i data-lucide="building-2" aria-hidden="true"></i></span>
-      <span data-workspace-label><span>{{ workspace.get_scope_display }}</span><small>{{ workspace.get_role_display }}</small></span>
-      <i data-lucide="chevron-down" aria-hidden="true"></i>
+      <span data-workspace-label><strong>{{ workspace.get_scope_display }}</strong><small>{{ workspace.get_role_display }}</small></span>
+      {% icon "chevron-down" %}
     </summary>
-    <div class="dropdown-panel">
-      <p class="dropdown-heading">Your workspaces</p>
+    <div class="dropdown">
+      <p class="dropdown-heading">Switch workspace</p>
       <form method="post" action="{% url 'switch_workspace' %}">
         {% csrf_token %}
         {% if people_page %}<input type="hidden" name="destination" value="people">{% elif module %}<input type="hidden" name="destination" value="{{ module }}">{% endif %}
         {% for option in workspaces %}
-          <button class="workspace-option" type="submit" name="workspace" value="{{ option.pk }}"{% if option.pk == workspace.pk %} aria-current="true"{% endif %}>
-            <strong>{{ option.get_scope_display }}</strong><small>{{ option.get_role_display }}</small>
+          <button class="dropdown-item" type="submit" name="workspace" value="{{ option.pk }}"{% if option.pk == workspace.pk %} aria-current="true"{% endif %}>
+            <span><strong>{{ option.get_scope_display }}</strong><small>{{ option.get_role_display }}</small></span>{% if option.pk == workspace.pk %}{% icon "check" %}{% endif %}
           </button>
         {% endfor %}
       </form>
     </div>
   </details>
+  {% else %}
+  <p class="workspace-name"><strong>{{ workspace.get_scope_display }}</strong><small>{{ workspace.get_role_display }}</small></p>
+  {% endif %}
+  <form class="search" method="get" action="{% url 'operations:search' %}" role="search">
+    {% icon "search" %}
+    <input name="q" type="search" maxlength="160" aria-label="Search this workspace" placeholder="{% if workspace.role == 'member' %}Search tasks, meetings and more{% else %}Search people, tasks, meetings…{% endif %}">
+    <button class="visually-hidden" type="submit" tabindex="-1">Search</button>
+  </form>
   <div class="top-actions">
-    {% if people_page and workspace.role != "member" %}
-    <form class="search-field people-top-search" method="get" action="{% url 'people:index' %}">
-      {% if tab %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
-      <i data-lucide="search" aria-hidden="true"></i>
-      <input name="q" type="search" maxlength="160" aria-label="Search People records" placeholder="Search {% if tab %}{{ tab }}{% else %}People records{% endif %}..." value="{{ request.GET.q }}">
-      <button class="visually-hidden" type="submit" tabindex="-1">Search People</button>
-    </form>
-    {% else %}
-    <form class="search-field ops-search" method="get" action="{% url 'operations:search' %}">
-      <i data-lucide="search" aria-hidden="true"></i>
-      <input name="q" type="search" maxlength="160" aria-label="Search workspace records" placeholder="Search workspace...">
-      <button class="visually-hidden" tabindex="-1" type="submit">Search</button>
-    </form>
-    {% endif %}
+    <a class="icon-button search-link" href="{% url 'operations:search' %}" aria-label="Search">{% icon "search" %}</a>
     <details class="disclosure notifications">
-      <summary class="icon-button" aria-label="Notifications"><i data-lucide="bell" aria-hidden="true"></i>{% if notifications %}<span class="notification-dot"></span>{% endif %}</summary>
-      <div class="dropdown-panel">
+      <summary class="icon-button" aria-label="Notifications{% if notifications %}, {{ notifications|length }} unread{% endif %}">{% icon "bell" %}{% if notifications %}<span class="count-dot" aria-hidden="true">{{ notifications|length }}</span>{% endif %}</summary>
+      <div class="dropdown">
         <p class="dropdown-heading">Notifications</p>
-        <ul>{% for notification in notifications %}<li><form method="post" action="{% url 'operations:notice' notification.pk %}">
-          {% csrf_token %}<button type="submit">{{ notification.title }}</button>
-        </form></li>{% empty %}<li>No unread notifications.</li>{% endfor %}</ul>
-        <a class="dropdown-text" href="{% url 'operations:inbox' %}">All notifications</a>
+        {% for notification in notifications %}<form method="post" action="{% url 'operations:notice' notification.pk %}">{% csrf_token %}<button class="dropdown-item" type="submit"><span><strong>{{ notification.title }}</strong><small>{{ notification.created|when }}</small></span></button></form>
+        {% empty %}<p class="dropdown-text">No unread notifications.</p>{% endfor %}
+        <a class="dropdown-item dropdown-more" href="{% url 'operations:inbox' %}">See all notifications</a>
       </div>
     </details>
     <details class="disclosure profile">
-      <summary aria-label="Profile for {{ name }}">{% include "components/account_avatar.html" %}<i data-lucide="chevron-down" aria-hidden="true"></i></summary>
-      <div class="dropdown-panel">
+      <summary aria-label="Account menu for {{ name }}">{% include "components/account_avatar.html" %}{% icon "chevron-down" %}</summary>
+      <div class="dropdown">
         <p class="dropdown-heading">{{ name }}</p>
-        <p class="dropdown-text">{{ role_label }}</p><a class="dropdown-text" href="{% url 'operations:account' %}">Account settings</a>{% if workspace.role == "member" %}<a class="dropdown-text" href="{% url 'people:action' 'profile' 0 %}">Profile settings</a>{% endif %}
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button type="submit">Sign out</button>
-        </form>
+        {% if workspace.role == "member" %}<a class="dropdown-item" href="{% url 'people:index' %}">{% icon "user-round" %}My profile</a>{% endif %}
+        <a class="dropdown-item" href="{% url 'operations:account' %}">{% icon "settings" %}Account settings</a>
+        <a class="dropdown-item" href="{% url 'operations:notification-preferences' %}">{% icon "bell" %}Notification preferences</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">{% icon "log-out" %}Sign out</button></form>
       </div>
     </details>
   </div>

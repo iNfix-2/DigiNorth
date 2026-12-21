@@ -1,12 +1,35 @@
-{% load static %}<!doctype html>
+{% load static ui %}<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}Join DigiNorth{% endblock %}</title>
-<link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+<meta name="description" content="{% block description %}DigiNorth is a technology community in Kaduna, Northern Nigeria. Learn with others, develop an idea or work on a shared project.{% endblock %}">
+<meta name="theme-color" content="#0052d1">
+<meta property="og:site_name" content="DigiNorth"><meta property="og:type" content="website">
+<meta property="og:title" content="{% block share_title %}DigiNorth: technology, built in community{% endblock %}">
+<meta property="og:description" content="Find people to learn with, bring an idea to the workbench or put your technical skills to work on a shared project.">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/site/share.jpg' %}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{% static 'images/diginorth-logo.png' %}" type="image/png">
+<link rel="preload" href="{% static 'fonts/archivo-wide-720.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'fonts/onest-400-800.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/base.css' %}">
 <link rel="stylesheet" href="{% static 'css/portal.css' %}">
 <script defer src="{% static 'js/portal-navigation.js' %}"></script></head>
-<body><a class="skip" href="#main">Skip to content</a>
-<header><a class="brand" href="{% url 'index' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="48" height="48">DigiNorth</a>
-<nav aria-label="Main navigation">{% if not step %}<a class="nav-about" href="{% url 'index' %}#pathways">Pathways</a>{% endif %}{% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My dashboard</a>{% else %}<a href="{% url 'login' %}">Member sign in</a>{% endif %}</nav></header>
+<body class="{% block body_class %}{% endblock %}"><a class="skip-link skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="{% url 'index' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="40" height="40">DigiNorth</a>
+  <nav aria-label="Main navigation">
+    {% if not step %}<a class="nav-section" href="{% url 'index' %}#pathways">Pathways</a><a class="nav-section" href="{% url 'index' %}#community-activities">Activities</a><a class="nav-section" href="{% url 'index' %}#how-to-join">How to join</a>{% endif %}
+    {% if user.is_authenticated %}<a class="button small" href="{% url 'dashboard' %}">My dashboard</a>
+    {% else %}<a class="nav-sign-in" href="{% url 'login' %}">Sign in</a>{% if not public_start %}<a class="button small" href="{% url 'portal-home' %}"><span>Apply<span class="nav-member"> to join</span></span></a>{% endif %}{% endif %}
+  </nav>
+</header>
 <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
-<footer><strong>DigiNorth Ecosystem</strong><span>Northern Nigeria</span><a href="{% url 'portal-policies' %}">Privacy and participation</a></footer></body></html>
+<footer class="site-footer on-field">
+  <div class="footer-about"><a class="brand white" href="{% url 'index' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="40" height="40">DigiNorth</a><p>Technology, built in community.<br>Kaduna, Northern Nigeria</p></div>
+  <nav aria-label="Footer">
+    <a href="{% url 'index' %}#pathways">Pathways</a><a href="{% url 'index' %}#community-activities">Activities</a><a href="{% url 'nethawk-gallery' %}">Photo gallery</a>
+    {% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My dashboard</a>{% elif not step %}<a href="{% url 'portal-home' %}">Apply to join</a><a href="{% url 'login' %}">Sign in</a>{% endif %}
+    <a href="{% url 'portal-policies' %}">Privacy and participation</a>
+  </nav>
+</footer></body></html>

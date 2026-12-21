@@ -234,7 +234,7 @@ class OperationalTests(TestCase):
         self.assertEqual(self.send("meeting", "invite", meeting.pk, participant=self.member.pk, expected="on").status_code, 302)
         entry = meeting.registrations.get()
         for _ in range(2):
-            self.assertEqual(self.send("meeting", "attendance", meeting.pk, registration=entry.pk, present="yes").status_code, 302)
+            self.assertEqual(self.send("meeting", "attendance", meeting.pk, **{f"present_{entry.pk}": "yes"}).status_code, 302)
         self.assertEqual(m.Attendance.objects.count(), 1)
         self.assertEqual(self.send("meeting", "decision", meeting.pk, text="Private planning details").status_code, 302)
         decision = meeting.decisions.get()
@@ -249,6 +249,97 @@ class OperationalTests(TestCase):
         self.assertNotContains(response, "Private planning details")
         self.use(self.ambassador)
         self.assertEqual(self.client.get(f"/record/meeting/{meeting.pk}/").status_code, 404)
+
+    def test_everyone_can_be_invited_and_marked_in_one_go(self):
+        self.use(self.manager)
+        meeting = m.Meeting.objects.create(**self.base, title="Robotics club", purpose="Build", audience="invited",
+                                           starts=self.now - timedelta(hours=2), ends=self.now - timedelta(hours=1))
+        self.assertEqual(self.send("meeting", "invite", meeting.pk, participant=[self.member.pk, self.other.pk], expected="on").status_code, 302)
+        here, away = (meeting.registrations.get(participant=person) for person in (self.member, self.other))
+        self.assertContains(self.send("meeting", "attendance", meeting.pk), "Mark at least one person as present or absent.")
+        marks = {f"present_{here.pk}": "yes", f"present_{away.pk}": "no"}
+        self.assertEqual(self.send("meeting", "attendance", meeting.pk, **marks).status_code, 302)
+        self.assertEqual(dict(m.Attendance.objects.values_list("registration", "present")), {here.pk: True, away.pk: False})
+
+    def test_cohorts_and_projects_can_be_edited(self):
+        self.use(self.manager)
+        version = m.ProgramVersion.objects.create(program=ProgramReference.objects.create(scope=Scope.ACADEMY, name="Academy", academy=True),
+                                                  objectives="Build", active=True)
+        stage = m.ProjectStage.objects.create(scope=Scope.ACADEMY, name="Prototype", position=1)
+        cohort = m.Cohort.objects.create(**self.base, title="Cohort A", version=version, starts=self.now.date(),
+                                         ends=(self.now + timedelta(days=10)).date(), capacity=5)
+        project = m.Project.objects.create(**self.base, title="Drone", objectives="Map farms", stage=stage, lead=self.manager)
+        for kind, row in (("cohort", cohort), ("project", project)):
+            page = self.client.get(reverse("operations:action", args=[kind, "edit", row.pk]))
+            self.assertEqual(page.status_code, 200)
+            form = page.context["form"]
+            values = {field.html_name: field.value() for field in form if field.value() not in (None, "", [])}
+            self.assertNotIn({"cohort": "version", "project": "stage"}[kind], form.fields)
+            response = self.client.post(page.request["PATH_INFO"], {**values, "title": "New name"})
+            self.assertEqual(response.status_code, 302, response.context and response.context["form"].errors)
+            row.refresh_from_db()
+            self.assertEqual(row.title, "New name")
+
+    def test_meeting_calendar_opens_one_day(self):
+        self.use(self.manager)
+        day = timezone.localtime(self.now).replace(hour=12, minute=0, second=0, microsecond=0) + timedelta(days=2)
+        for title, starts in (("Drone practice", day), ("Open day", day + timedelta(days=1))):
+            m.Meeting.objects.create(**self.base, title=title, purpose="Practice", audience="scope", starts=starts, ends=starts + timedelta(hours=1))
+        response = self.client.get("/meetings/", {"tab": "all", "month": f"{day:%Y-%m}", "day": f"{day:%Y-%m-%d}"})
+        self.assertEqual([row["title"] for row in response.context["rows"]], ["Drone practice"])
+        self.assertEqual(self.client.get("/meetings/?tab=all&day=not-a-day").status_code, 200)
+
+    def test_upcoming_meetings_are_counted_whatever_the_report_period(self):
+        for days in (3, 40):
+            starts = self.now + timedelta(days=days)
+            m.Meeting.objects.create(**self.base, title=f"In {days} days", purpose="Plan", audience="scope", starts=starts, ends=starts + timedelta(hours=1))
+        self.use(self.manager)
+        for period in (7, 30):
+            numbers = {label: value for label, value, *_ in self.client.get(f"/insights/?period={period}").context["metrics"]}
+            self.assertEqual(numbers["Upcoming meetings"], 2)
+
+    def test_idea_is_kept_as_a_draft_until_it_is_submitted(self):
+        self.use(self.member)
+        idea = {"title": "Solar dryer", "problem": "Grain spoils", "solution": "Dry it with the sun"}
+        self.assertEqual(self.send("idea", "create", **idea).status_code, 302)
+        self.assertEqual(m.Idea.objects.get().status, "draft")
+        self.assertEqual(self.send("idea", "create", **{**idea, "title": "Water sensor"}, submit="on").status_code, 302)
+        self.assertEqual(m.Idea.objects.get(title="Water sensor").status, "submitted")
+
+    def test_project_is_counted_once_however_many_people_are_in_its_team(self):
+        for position, name in enumerate(("Design", "Build"), 1):
+            stage = m.ProjectStage.objects.create(scope=Scope.ACADEMY, position=position, name=name)
+            project = m.Project.objects.create(**self.base, title=f"{name} project", objectives="Improve it", stage=stage, lead=self.member)
+            for person in (self.other, self.ambassador, self.unprivileged):
+                m.ProjectMember.objects.create(project=project, participant=person, responsibility="Support")
+        m.Milestone.objects.create(project=project, title="First version", description="Build it", owner=self.member,
+                                   due=self.now - timedelta(days=1), deliverable="A prototype")
+        self.use(self.member)
+        response = self.client.get("/innovation/")
+        self.assertEqual(response.context["side"]["bars"], [("Design", 1), ("Build", 1)])
+        self.assertContains(response, "First version")
+        self.assertContains(response, "Was due yesterday")
+
+    def test_enrollment_is_named_by_program_for_the_member_and_by_person_for_staff(self):
+        reference = ProgramReference.objects.create(scope=Scope.ACADEMY, name="Robotics basics")
+        version = m.ProgramVersion.objects.create(program=reference, objectives="Build a prototype", active=True)
+        cohort = m.Cohort.objects.create(**self.base, title="Cohort A", version=version,
+                                         starts=self.now.date(), ends=(self.now + timedelta(days=10)).date(), capacity=5)
+        enrollment = m.Enrollment.objects.create(cohort=cohort, member=self.membership)
+        for workspace, title in ((self.member, "Robotics basics"), (self.manager, "Member")):
+            with self.subTest(role=workspace.role):
+                self.use(workspace)
+                row = self.client.get("/programs/?tab=enrollment").context["rows"][0]
+                self.assertEqual((row["title"], row["facts"]), (title, [("layers", "Cohort A")]))
+                self.assertContains(self.client.get(f"/record/enrollment/{enrollment.pk}/"), f"{title}</h1>")
+
+    def test_history_names_every_change_in_plain_words(self):
+        from config.operations.wording import FORMS, change_name
+        for kind, op in FORMS:
+            name = change_name(f"ops_{kind}_{op}")
+            self.assertNotRegex(name, r"[_.]|^(Add|New|Edit|Change|Create|Share|Revise) ", f"{kind} {op}")
+        self.assertEqual([change_name(name) for name in ("ops_task_edit", "follow-new", "something_new")],
+                         ["Task edited", "Follow-up planned", "Something new"])
 
     def test_approved_work_enables_human_progression(self):
         reference = ProgramReference.objects.create(scope=Scope.ACADEMY, name="Academy", academy=True)

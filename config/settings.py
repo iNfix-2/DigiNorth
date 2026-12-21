@@ -72,6 +72,19 @@ AUTHENTICATION_BACKENDS = ['config.accounts.backends.EmailBackend']
 SESSION_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
+DIGIMAIL_CLIENT_ID = environ.get('DIGINORTH_DIGIMAIL_CLIENT_ID', '')
+DIGIMAIL_CLIENT_SECRET = environ.get('DIGINORTH_DIGIMAIL_CLIENT_SECRET', '')
+DIGIMAIL_ISSUER = environ.get('DIGINORTH_DIGIMAIL_ISSUER', 'https://m.digi02.org/identity').rstrip('/')
+DIGIMAIL_EMAIL_DOMAIN = environ.get('DIGINORTH_DIGIMAIL_EMAIL_DOMAIN', 'm.digi02.org').strip().lower()
+DIGIMAIL_CALLBACK = environ.get('DIGINORTH_DIGIMAIL_CALLBACK', 'https://diginorth.net/hub/digimail/callback/')
+DIGIMAIL_POST_LOGOUT_CALLBACK = environ.get('DIGINORTH_DIGIMAIL_POST_LOGOUT_CALLBACK', '')
+DIGIMAIL_LOGIN_ENABLED = bool(DIGIMAIL_CLIENT_ID and DIGIMAIL_CLIENT_SECRET)
+if DIGIMAIL_LOGIN_ENABLED and not DEBUG:
+    for endpoint in filter(None, (DIGIMAIL_ISSUER, DIGIMAIL_CALLBACK, DIGIMAIL_POST_LOGOUT_CALLBACK)):
+        parsed = urlsplit(endpoint)
+        if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ImproperlyConfigured('DigiMail issuer and callback must be HTTPS URLs.')
+AUTHENTICATION_BACKENDS.append('config.accounts.digimail.DigiMailBackend')
 SESSION_COOKIE_AGE = 12 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 CSRF_COOKIE_SECURE = not DEBUG
@@ -104,11 +117,12 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
+    'config.accounts.session_middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'config.people.activity.MemberActivityMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 

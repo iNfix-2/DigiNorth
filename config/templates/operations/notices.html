@@ -1,18 +1,16 @@
-{% extends "operations/base.html" %}
-{% block operation_content %}
-<form method="post" action="{% url 'operations:notifications-read-all' %}">{% csrf_token %}<button class="people-action outlined" type="submit">Mark all as read</button></form>
-<section class="panel people-card">
-  <h2>Workspace notifications</h2>
-  {% if page.object_list %}<ul class="requirement-list">
-    {% for item in page %}<li><form method="post" action="{% url 'operations:notice' item.pk %}">
-      {% csrf_token %}<button type="submit" class="people-action">{{ item.title }}{% if not item.read %}<span class="ops-status">Unread</span>{% endif %}</button>
-      {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}<p><time datetime="{{ item.created|date:'c' }}">{{ item.created }}</time></p>
-    </form></li>{% endfor %}
-  </ul>{% else %}<p class="empty-people">No visible notifications in this workspace.</p>{% endif %}
-  {% if page.has_other_pages %}<nav class="people-pagination" aria-label="Notification pages">
-    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
-    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
-  </nav>{% endif %}
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block header_action %}{% if unread_count %}<form method="post" action="{% url 'operations:notifications-read-all' %}" class="actions">{% csrf_token %}<button class="button quiet" type="submit">{% icon "check" %}Mark all as read</button></form>{% endif %}{% endblock %}
+{% block content %}
+<section class="panel" aria-label="Notifications">
+  <nav class="tabs" aria-label="Notification lists">
+    <a href="{% url 'operations:inbox' %}"{% if not unread and not module_filter %} aria-current="page"{% endif %}>All</a>
+    <a href="?unread=1"{% if unread %} aria-current="page"{% endif %}>Unread<span class="tab-count">{{ unread_count }}</span></a>
+    {% for key, name in areas %}<a href="?module={{ key }}"{% if module_filter == key %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+  </nav>
+  {% if page.object_list %}<ul class="updates notices">
+    {% for item in page %}<li{% if not item.read %} class="is-unread"{% endif %}><form method="post" action="{% url 'operations:notice' item.pk %}">{% csrf_token %}
+      <button type="submit"><strong>{{ item.title }}{% if not item.read %}<span class="tag info">Unread</span>{% endif %}</strong>{% if item.body %}<span>{{ item.body|linebreaksbr }}</span>{% endif %}<small><time datetime="{{ item.created|date:'c' }}">{{ item.created|when }}</time></small></button></form></li>{% endfor %}
+  </ul>{% else %}<p class="empty">{% icon "bell" %}<span>{% if unread %}You are up to date.{% else %}No notifications here yet.{% endif %}</span></p>{% endif %}
+  {% include "components/pager.html" with pager_label="Notification pages" %}
 </section>
 {% endblock %}

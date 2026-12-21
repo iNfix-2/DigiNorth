@@ -1,0 +1,4 @@
+{% load ui %}{% for item in folders %}<a class="dropdown-item" href="?folder={{ item.key }}"{% if item.current %} aria-current="page"{% endif %}>{% icon item.icon %}<span>{{ item.name }}</span>{% if item.count %}<b class="tab-count">{{ item.count }}<span class="visually-hidden"> {{ item.count_label }}</span></b>{% endif %}</a>
+{% endfor %}<hr>
+<a class="dropdown-item" href="?tool=folders">{% icon "settings" %}<span>Manage folders</span></a>
+<a class="dropdown-item" href="?tool=rules">{% icon "sliders-horizontal" %}<span>Sorting rules</span></a>
