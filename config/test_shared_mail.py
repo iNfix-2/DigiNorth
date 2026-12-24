@@ -167,9 +167,9 @@ class MailWorkspaceTests(TestCase):
     def test_names_typed_all_small_or_all_capitals_are_shown_properly(self):
         from config.engage.emails import first_name
         from config.operations.mail_fields import tidy_name
-        self.assertEqual([tidy_name(n) for n in ("divine Ohien", "MUDI BELLO DANIEL ENEOJO", "ukpono-abasi", "McDonald O'Neil", "")],
-                         ["Divine Ohien", "Mudi Bello Daniel Eneojo", "Ukpono-abasi", "McDonald O'Neil", ""])
-        self.assertEqual((first_name(name="EMONOMEN BARNABAS"), first_name(name="divine")), ("Emonomen", "Divine"))
+        self.assertEqual([tidy_name(n) for n in ("grace Adeyemi", "TOBI ADE OKON EZE", "ukpono-abasi", "McDonald O'Neil", "")],
+                         ["Grace Adeyemi", "Tobi Ade Okon Eze", "Ukpono-abasi", "McDonald O'Neil", ""])
+        self.assertEqual((first_name(name="CHUKWUMA OBI"), first_name(name="grace")), ("Chukwuma", "Grace"))
         user = self.members[1].identity.user
         user.first_name, user.last_name = "MUSA", "DANJUMA"
         user.save(update_fields=["first_name", "last_name"])

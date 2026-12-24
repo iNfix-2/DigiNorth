@@ -193,7 +193,7 @@ class EngageTests(TestCase):
 
     def test_setup_reminders_carry_a_fresh_link_and_skip_bounced_addresses(self):
         old = timezone.now() - timedelta(days=10)
-        waiting = ApplicantIntake.objects.create(email="waiting@example.test", name="Nafisa Sada", requested=old, provider_id="re_old")
+        waiting = ApplicantIntake.objects.create(email="waiting@example.test", name="Zara Musa", requested=old, provider_id="re_old")
         RegistrationApproval.objects.create(intake=waiting, actor=self.manager, delivery="delivered")
         bounced = ApplicantIntake.objects.create(email="gone@example.test", name="Joshua Sati", requested=old, provider_id="re_old2")
         RegistrationApproval.objects.create(intake=bounced, actor=self.manager, delivery="bounced")
@@ -206,7 +206,7 @@ class EngageTests(TestCase):
         self.client.post(reverse("engage-remind-setup"))
         email = Email.objects.get(kind="setup")
         self.assertEqual((email.intake, email.queued_by, email.status), (waiting, self.manager, "pending"))
-        self.assertIn("Hello Nafisa", email.html)
+        self.assertIn("Hello Zara", email.html)
         waiting.refresh_from_db()
         self.assertEqual((waiting.invite_version, waiting.provider_id), (2, "re_old"))
         # The button opens the account page through /go/, and the link inside works for another seven days.
@@ -288,7 +288,7 @@ class SentFolderTests(TestCase):
     def test_engagement_emails_are_filed_once_without_private_links(self):
         from config.engage.emails import setup_email
         from config.operations.models import MailDelivery, SharedMail
-        intake = ApplicantIntake.objects.create(email="new@example.test", name="Nafisa Sada", provider_id="re_x")
+        intake = ApplicantIntake.objects.create(email="new@example.test", name="Zara Musa", provider_id="re_x")
         RegistrationApproval.objects.create(intake=intake, actor=self.manager, delivery="delivered")
         jobs.setup_reminders(self.manager)
         email = Email.objects.get(kind="setup")

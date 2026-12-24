@@ -19,7 +19,7 @@ def projects_to_join(workspace, limit=3):
 
 @register.filter
 def initials(name):
-    """Two letters for a face with no photo: Eric John → EJ."""
+    """Two letters for a face with no photo: Ada Bello → AB."""
     words = [word for word in str(name or "").replace("@", " ").replace(".", " ").split() if word[:1].isalpha()]
     return ("".join(word[0] for word in words[:2]) or "?").upper()
 

@@ -103,7 +103,7 @@ class NewsTests(TestCase):
         self.assertIn("For you", email.html)
 
     def test_people_without_an_account_get_counts_a_setup_button_and_a_stop_link(self):
-        intake = ApplicantIntake.objects.create(email="nafisa@example.test", name="Nafisa Sada", requested=timezone.now() - timedelta(days=9))
+        intake = ApplicantIntake.objects.create(email="zara@example.test", name="Zara Musa", requested=timezone.now() - timedelta(days=9))
         RegistrationApproval.objects.create(intake=intake, actor=self.manager, delivery="delivered")
         Post.objects.create(author=self.other, body="A private thought for members only", kind="update")
         news.activity(lagos(1, 8))
@@ -116,7 +116,7 @@ class NewsTests(TestCase):
         token = email.html.split("/go/stop/")[1].split("/")[0]
         self.assertContains(self.client.get(reverse("engage-stop", args=[token])), "Stop DigiNorth activity emails?")
         self.client.post(reverse("engage-stop", args=[token]))
-        self.assertTrue(OutreachOptOut.objects.filter(email="nafisa@example.test").exists())
+        self.assertTrue(OutreachOptOut.objects.filter(email="zara@example.test").exists())
         Post.objects.create(author=self.other, body="Another one", kind="update")
         news.activity(lagos(2, 13))
         self.assertEqual(Email.objects.filter(kind=Email.Kind.NEWS, intake=intake).count(), 1)

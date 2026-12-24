@@ -1,0 +1,4 @@
+config/static/images/member
+config/templates/member
+config/templates/member/pages
+config/templates/member/parts
