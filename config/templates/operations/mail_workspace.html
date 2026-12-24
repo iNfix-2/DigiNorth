@@ -1,5 +1,4 @@
 {% extends "layouts/base_dashboard.html" %}{% load static ui %}
-{% block extra_assets %}<script defer src="{% static 'js/mail.js' %}"></script>{% endblock %}
 {% block head %}<header class="page-head mail-head"><div class="page-head-copy"><h1>{{ heading }}</h1><p>{{ intro }}</p></div>
   <a class="button" href="{% url 'workspace-mail' %}?compose=new">{% icon "square-pen" %}New message</a></header>{% endblock %}
 {% block content %}{% block mail_content %}{% endblock %}{% endblock %}

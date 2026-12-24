@@ -1,0 +1,30 @@
+{% extends "portal/base.html" %}{% load ui %}
+{% block title %}{% if finished %}Emails stopped{% elif stop %}Stop these emails{% elif member_followup %}Your DigiNorth account{% else %}Your invitation{% endif %} | DigiNorth{% endblock %}
+{% block content %}<section class="receipt outreach-card">
+{% if finished %}
+  <span class="receipt-icon good">{% icon "check" %}</span>
+  <h1>You won't get any more of these emails</h1>
+  <p>Your choice is saved. Emails about an account or application you already have with DigiNorth are not affected.</p>
+  <h2>Changed your mind?</h2>
+  <p>You can still join whenever you like. <a href="{% url 'portal-home' %}">Apply to join DigiNorth</a></p>
+{% elif stop %}
+  <span class="receipt-icon">{% icon "mail" %}</span>
+  <h1>Stop these DigiNorth emails?</h1>
+  <p>{% if stopped %}You have already asked us to stop. You can confirm again below.{% else %}We'll stop sending you emails like the one you got{% if not member_followup %}, and any follow-ups to it{% endif %}. Emails about an account or application you already have are not affected.{% endif %}</p>
+  <form method="post" class="outreach-actions">{% csrf_token %}<button class="button">Stop these emails</button><a class="button quiet" href="{% url 'outreach-join' token %}">Keep them coming</a></form>
+{% elif member_followup %}
+  <span class="receipt-icon">{% icon "user-round" %}</span>
+  <h1>Your DigiNorth account</h1>
+  <p>Open your account to see what is waiting for you: your next steps, tasks and messages from the DigiNorth team.</p>
+  <form method="post" class="outreach-actions">{% csrf_token %}<button class="button next">Open my DigiNorth account{% icon "arrow-right" %}</button></form>
+  <p class="outreach-small">You may be asked to sign in first. Not interested? <a href="{% url 'outreach-stop' token %}">Stop these emails</a>.</p>
+{% else %}
+  <span class="receipt-icon">{% icon "north" %}</span>
+  <h1>You're invited to join DigiNorth</h1>
+  <p>DigiNorth is a technology community in Kaduna, Northern Nigeria. Learn with others, develop an idea or work on a shared project.</p>
+  <h2>Joining takes a few minutes</h2>
+  <p>Enter your email address and we will send you a link to create your account. Then tell us about your interests and availability. Your answers are saved after each section.</p>
+  <form method="post" class="outreach-actions">{% csrf_token %}<button class="button next">Continue to registration{% icon "arrow-right" %}</button></form>
+  <p class="outreach-small">Already a member? <a href="{% url 'login' %}">Sign in</a>. Not interested? <a href="{% url 'outreach-stop' token %}">Stop these emails</a>.</p>
+{% endif %}
+</section>{% endblock %}

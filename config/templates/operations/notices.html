@@ -3,7 +3,9 @@
 {% block content %}
 <section class="panel" aria-label="Notifications">
   <nav class="tabs" aria-label="Notification lists">
-    <a href="{% url 'operations:inbox' %}"{% if not unread and not module_filter %} aria-current="page"{% endif %}>All</a>
+    <a href="?show=needs"{% if show == "needs" and not unread %} aria-current="page"{% endif %}>Needs you{% if needs_count %}<span class="tab-count">{{ needs_count }}</span>{% endif %}</a>
+    <a href="?show=updates"{% if show == "updates" %} aria-current="page"{% endif %}>Updates</a>
+    <a href="{% url 'operations:inbox' %}"{% if not unread and not module_filter and not show %} aria-current="page"{% endif %}>All</a>
     <a href="?unread=1"{% if unread %} aria-current="page"{% endif %}>Unread<span class="tab-count">{{ unread_count }}</span></a>
     {% for key, name in areas %}<a href="?module={{ key }}"{% if module_filter == key %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
   </nav>

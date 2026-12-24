@@ -79,3 +79,16 @@ class LoginWindow(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     ends_at = models.DateTimeField(db_index=True)
     attempts = models.PositiveSmallIntegerField(default=0)
+
+
+class SignInLink(models.Model):
+    """A link that signs one person in once, sent to their own address when they ask for it on the sign-in page.
+
+    Only a hash of the secret is kept, so reading the database can never sign anyone in. The link expires quickly and
+    works once. Opening it shows a page with a button: mail programs and link checkers that open it are not enough."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    digest = models.CharField(max_length=64, unique=True)
+    destination = models.CharField(max_length=300, blank=True)
+    created = models.DateTimeField(auto_now_add=True, db_index=True)
+    expires = models.DateTimeField()
+    used = models.DateTimeField(null=True, blank=True)

@@ -1,0 +1,26 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block content %}
+<section class="panel">{% include "guide/manage_nav.html" %}</section>
+<div class="grid is-list guide-editor">
+  <section class="panel" aria-labelledby="list-title">
+    <header class="panel-head"><h2 id="list-title">{{ heading }}</h2><a href="{% url 'guide-manage-edit' kind 0 %}">{% icon "plus" %}Add a{% if noun.0 in "aeiou" %}n{% endif %} {{ noun }}</a></header>
+    <form class="filters" method="get" role="search"><div class="filter-line"><div class="search">{% icon "search" %}<input type="search" name="q" value="{{ query }}" maxlength="120" aria-label="Search {{ heading|lower }}" placeholder="Search"></div><button class="button quiet" type="submit">Search</button></div></form>
+    {% if rows %}<ul class="records">{% for row in rows %}<li><a href="{% url 'guide-manage-edit' kind row.pk %}"{% if item and item.pk == row.pk %} aria-current="true" class="is-current"{% endif %}>
+      <span class="record-main"><strong>{% if kind == "pages" %}{{ row.title }}{% elif kind == "tours" %}{{ row.title }}{% elif kind == "terms" %}{{ row.name }}{% elif kind == "suggestions" %}{{ row.title }}{% else %}{{ row.title }}{% endif %}</strong>
+        <span class="record-facts">{% if kind == "pages" %}<span>{{ row.key }}</span><span>{{ row.get_role_display }}</span>{% elif kind == "tours" %}<span>{{ row.tour }} · stop {{ row.order }}</span><span>{{ row.get_role_display }}</span>
+          {% elif kind == "terms" %}<span>{{ row.meaning|truncatechars:80 }}</span>{% elif kind == "suggestions" %}<span>{{ row.situation }}</span>
+          {% else %}<span>{% if row.faq %}Frequently asked{% else %}Article{% endif %}</span>{% if not row.published %}<span class="tag calm">Hidden</span>{% endif %}<span>{{ row.roles|default:"Everyone" }}</span>{% endif %}</span></span>
+      {% icon "chevron-right" %}</a></li>{% endfor %}</ul>
+    {% else %}<p class="empty">{% icon "search" %}<span>{% if query %}Nothing matches.{% else %}Nothing here yet.{% endif %}</span></p>{% endif %}
+  </section>
+  <section class="panel" id="edit" aria-labelledby="edit-title">
+    <header class="panel-head"><h2 id="edit-title">{% if item %}Edit{% else %}Add{% endif %} {{ noun }}</h2></header>
+    <form class="panel-body tool-form" method="post">{% csrf_token %}{{ form.non_field_errors }}
+      {% for field in form %}{% include "components/field.html" %}{% endfor %}
+      <button class="button wide" type="submit">{% if item %}Save changes{% else %}Add {{ noun }}{% endif %}</button>
+      {% if item %}<a class="button quiet wide" href="{% url 'guide-manage-list' kind %}">Cancel</a>{% endif %}
+    </form>
+    {% if item %}<form class="panel-body" method="post" data-confirm="Remove this {{ noun }}? People stop seeing it straight away.">{% csrf_token %}<button class="button danger wide" name="action" value="remove">{% icon "trash-2" %}Remove</button></form>{% endif %}
+  </section>
+</div>
+{% endblock %}

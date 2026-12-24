@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from config.accounts.models import Role
+from config.guide.after import with_next
 from config.people.access import memberships, visible_members
 from config.people.models import Application, ApplicationStatus, FollowUp, Invitation, Profile, ProgramReference
 from config.people.services import onboarding, record as record_people_action
@@ -328,6 +329,9 @@ def configure(workspace, request, kind, op, item):
             member = memberships(actor).filter(identity=actor.identity, status="active").first()
             if member is None:
                 raise ValidationError("An active membership is needed to apply.")
+            if m.Enrollment.objects.filter(member__identity=actor.identity, cohort__version__program=version.program,
+                                           completed__isnull=True).exists():
+                raise ValidationError("You're already enrolled in this program, so there's no need to apply.")
             profile = Profile.objects.filter(identity=actor.identity).defer("photo").first() or Profile(identity=actor.identity)
             steps = onboarding(member, profile, actor.scope)["steps"]
             if any(step["required"] and step["available"] and not step["done"] for step in steps):
@@ -711,15 +715,17 @@ def action(request, context, kind, op, pk=0):
         else:
             if kind == "idea" and "submit" in form.cleaned_data:
                 done = "Idea submitted for review." if form.cleaned_data["submit"] else "Draft saved."
-            messages.success(request, done)
             if isinstance(result, m.Enrollment):
-                return redirect("operations:detail", kind="enrollment", pk=result.pk)
-            if isinstance(result, m.Project):
-                return redirect("operations:detail", kind="project", pk=result.pk)
-            if item:
-                return redirect("operations:detail", kind=kind, pk=item.pk)
-            if result:
-                return redirect("operations:detail", kind=kind, pk=result.pk)
+                landing = ("enrollment", result)
+            elif isinstance(result, m.Project):
+                landing = ("project", result)
+            elif item or result:
+                landing = (kind, item or result)
+            else:
+                landing = (None, None)
+            messages.success(request, with_next(actor, kind, op, *landing, done))
+            if landing[1] is not None:
+                return redirect("operations:detail", kind=landing[0], pk=landing[1].pk)
             return redirect("operations:index", module=p.KINDS[kind])
     module = p.KINDS[kind]
     essential = () if is_report else ESSENTIAL.get((kind, op), ())
@@ -743,6 +749,7 @@ def action(request, context, kind, op, pk=0):
             "reassign": "Confirm the new assignee. The current assignee will lose access to private work details.",
         }.get(op) if kind == "task" else None,
         "task_assignment_form": "report" in form.fields,
+        "stepped": op == "create" and bool(extra), "draft_key": f"{kind}-create",
         "back": reverse("operations:detail", args=[kind, pk]) if pk else reverse("operations:index", args=[module]),
         "back_label": f"Back to {str(item) if item else p.MODULES[module]}",
     })

@@ -1,0 +1,23 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'work-draft' task.pk %}">{% icon "arrow-left" %}My draft</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  <form method="post" class="panel form">{% csrf_token %}
+    <header class="draft-head"><h2>Request feedback</h2><p class="panel-note">{% icon "lock" %}Only the part below is shared, with the one person you choose. The rest of your draft stays private.</p></header>
+    <div class="fields">
+      <div class="field is-wide"><label for="ask-extract">The part you want feedback on</label>
+        <textarea id="ask-extract" name="extract" rows="6" maxlength="1500" required>{{ extract }}</textarea><small class="hint">Trim it to the lines that matter.</small></div>
+      <div class="field is-wide"><label for="ask-question">What you'd like to know</label>
+        <input id="ask-question" name="question" type="text" maxlength="300" required placeholder="For example: is this problem clear to someone who isn't a student?"></div>
+      <fieldset class="field is-wide choices"><legend>Who to ask</legend>
+        <label class="choice"><input type="radio" name="recipient" value="" checked><span><strong>Find someone for me</strong> · a facilitator picks someone who can help</span></label>
+        {% for person in facilitators %}<label class="choice"><input type="radio" name="recipient" value="{{ person.pk }}"><span><strong>{{ person.identity.user.get_full_name|default:person.identity.email }}</strong> · facilitator</span></label>{% endfor %}
+        {% if peers %}<details class="more-fields"><summary>{% icon "users" %}<span><strong>Choose a peer</strong><small>{{ peers|length }} member{{ peers|length|pluralize }} on your cohort who appear in the directory</small></span>{% icon "chevron-down" %}</summary>
+          {% for person in peers %}<label class="choice"><input type="radio" name="recipient" value="{{ person.pk }}"><span>{{ person.identity.user.get_full_name|default:"A member" }}</span></label>{% endfor %}</details>{% endif %}
+      </fieldset>
+    </div>
+    <div class="form-actions"><button type="submit" class="button">{% icon "send" %}Send request</button><a class="text-link" href="{% url 'work-draft' task.pk %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

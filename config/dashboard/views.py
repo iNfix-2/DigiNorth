@@ -12,7 +12,10 @@ from config.accounts.access import authorised_workspaces
 from config.accounts.models import Scope
 from config.people.models import Capability
 from .layout import workspace_context
+from config.guide.journey import checklist, greeting, progress_for
+
 from .live import overview, step
+from .member_home import home
 
 PERIODS = (("7", "Last 7 days"), ("30", "Last 30 days"), ("90", "Last 90 days"))
 
@@ -40,13 +43,19 @@ def dashboard(request):
             people_grants__capability=Capability.REVIEW,
         ).first()
     data = overview(workspace, period, applications=bool(registration_workspace and registration_workspace.pk == workspace.pk))
-    if intake and not intake.application_id:
+    member_home = None
+    if role == Role.MEMBER:
+        # Approved members get one real action. An unfinished application form is offered lower down, never first.
+        member_home = home(workspace, data.get("onboarding"))
+        data["next_step"] = member_home["action"]
+    elif intake and not intake.application_id:
         data["next_step"] = step("Finish your application", "Your answers so far are saved.", reverse("intake-checklist"), "Continue application")
+    journey = checklist(workspace, progress_for(workspace.identity), data.get("onboarding"))
     return render(request, f"dashboards/{role}.html", {
-        **shared, **data, "period": period, "periods": PERIODS, "applicant_intake":intake,
+        **shared, **data, "home": member_home, "period": period, "periods": PERIODS, "applicant_intake":intake,
         "today": timezone.localdate(),
         "registration_workspace": registration_workspace,
         "registration_counts": registration_counts() if registration_workspace else None,
-        "heading": "Operations overview" if role == Role.MANAGEMENT else f"Welcome back, {name}!",
+        "heading": greeting(request.user.first_name.strip()), "journey": journey,
         "intro": "Review the latest activity in your workspace.",
     })

@@ -54,6 +54,15 @@ def steps(draft):
             *(["skills"] if "Skills development" in interests else []), "commitment", "review"]
 
 
+def idea_later(draft):
+    """They chose "No idea yet? Skip for now" on the idea step. Not everyone has an idea when they join: they can share
+    one later from My ideas, so the application goes ahead without an idea or a proposal."""
+    return draft.get("idea") == {"later": True}
+
+
+LATER = "Not yet. You can share one after you join, from My ideas in your account menu."
+
+
 def answers(section, values):
     rows = []
     for key, field in FORMS[section].base_fields.items():
@@ -111,7 +120,7 @@ def log(app, actor, note, message=""):
 
 
 class ReviewSubmission(forms.Form):
-    attachment = forms.FileField(label="Idea proposal (PDF, up to 2 MB)")
+    attachment = forms.FileField(label="Idea proposal (PDF, up to 2 MB, optional)", required=False)
 
     def clean_attachment(self):
         file = self.cleaned_data.get("attachment")
@@ -141,9 +150,18 @@ def apply(request, step="personal"):
         return redirect("portal-step", step=available)
     if step not in sequence or sequence.index(step) > sequence.index(available):
         return redirect("portal-step", step=available)
+    if step == "idea" and request.method == "POST" and request.POST.get("skip") == "later":
+        # "Skip for now": the idea step counts as done, with no idea, and they go on to the next step.
+        draft["idea"] = {"later": True}
+        sequence = steps(draft)
+        row.draft = {k: v for k, v in draft.items() if k in sequence}
+        row.confirmed = [s for s in sequence if s in confirmed or s == step]
+        row.save(update_fields=["draft", "confirmed"])
+        request.saved_checklist_step = step
+        return redirect("portal-step", step=next((key for key in sequence if key not in row.confirmed), "review"))
     if step == "review":
         form = ReviewSubmission(request.POST if request.method == "POST" else None, request.FILES)
-        if "idea" not in sequence:
+        if "idea" not in sequence or idea_later(draft):
             form.fields.pop("attachment")
     elif step == "commitment":
         initial = dict(draft.get(step, {}))
@@ -189,11 +207,12 @@ def apply(request, step="personal"):
                 **personal, "reviewer":row.reviewer, "follow_up":row.follow_up, "reference": ref, "interests": draft["interests"]["interests"]})
             if created:
                 for section, model in (("idea", m.PortalIdea), ("skills", m.PortalSkills), ("commitment", m.PortalCommitment)):
-                    if section in sequence:
+                    if section in sequence and not (section == "idea" and idea_later(draft)):
                         model.objects.create(application=app, **draft[section])
                 if form.cleaned_data.get("attachment"):
                     m.PortalAttachment.objects.create(application=app, data=form.cleaned_data["attachment"].read())
-                log(app, None, "Application received.", f"DigiNorth received your application. Your reference is {app.reference}.")
+                log(app, None, "Application received." + (" No idea yet: they chose to share one after joining." if idea_later(draft) else ""),
+                    f"DigiNorth received your application. Your reference is {app.reference}.")
                 for manager in reviewers():
                     notice = Notice.objects.create(workspace=manager, event_key=f"portal:{app.pk}", module="people",
                                           kind="application", target=app.pk, title="New public application",
@@ -216,7 +235,9 @@ def apply(request, step="personal"):
     return render(request, "portal/apply.html", {"step": step, "form": form, "sequence": sequence,
                   "step_title": labels[step], "navigation": [(s,labels[s],s in confirmed) for s in sequence],
                   "number": sequence.index(step)+1, "back": sequence[sequence.index(step)-1] if step != "personal" else "",
-                  "summary": [(s, labels[s], answers(s, draft[s])) for s in sequence[:-1]] if step == "review" else []},
+                  "idea_later": idea_later(draft),
+                  "summary": [(s, labels[s], [("Your idea", LATER)] if s == "idea" and idea_later(draft) else answers(s, draft[s]))
+                              for s in sequence[:-1]] if step == "review" else []},
                   status=429 if busy else 200)
 
 
@@ -339,7 +360,7 @@ class Decision(forms.Form):
 
 def review_fields(app):
     fields = {}
-    if "Idea development" in app.interests:
+    if "Idea development" in app.interests and hasattr(app, "idea"):
         fields.update(problem_clarity="Problem clarity and impact", feasibility="Feasibility, technical complexity and resources",
                       collaborators="Potential collaborators")
     if "Skills development" in app.interests:
@@ -442,6 +463,8 @@ def detail(request, context, pk):
     for section in ("idea","skills","commitment"):
         if hasattr(app,section):
             sections.append((SECTION_TITLES[section],answers(section,getattr(app,section).__dict__)))
+        elif section == "idea" and "Idea development" in app.interests:
+            sections.append((SECTION_TITLES[section], [("Idea", "Not yet. They chose to share one when they're ready.")]))
     sections = [(title, [row for row in rows if row[1] not in UNANSWERED], [label for label, value in rows if value in UNANSWERED])
                 for title, rows in sections]
     history = []

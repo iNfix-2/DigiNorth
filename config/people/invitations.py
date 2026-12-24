@@ -102,7 +102,10 @@ def deliver_email(to, subject, html, text, *, idempotency_key):
     params = {"from": sender, "to": [to], "subject": subject, "html": html, "text": text}
     if settings.RESEND_REPLY_TO:
         params["reply_to"] = settings.RESEND_REPLY_TO
-    return resend.Emails.send(params, {"idempotency_key": idempotency_key})
+    result = resend.Emails.send(params, {"idempotency_key": idempotency_key})
+    from config.engage.sent import keep
+    keep(f"platform:{idempotency_key}", to, subject, html, text, provider_id=provider_message_id(result), kind="platform")
+    return result
 
 
 def sanitise_mail_error(error):

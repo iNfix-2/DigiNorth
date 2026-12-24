@@ -1,0 +1,8 @@
+{% load ui %}{% for kind, people in ask_choices %}<dialog class="m-dialog" id="ask-{{ kind }}" aria-labelledby="ask-{{ kind }}-title"><div class="m-dhead"><h2 id="ask-{{ kind }}-title">Ask for feedback</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+  {% include "member/parts/ask_form.html" %}</dialog>{% endfor %}
+{% for ask in asks %}{% if ask.state == "replied" %}<dialog class="m-dialog" id="reply-{{ ask.pk }}" aria-labelledby="reply-{{ ask.pk }}-title"><div class="m-dhead"><h2 id="reply-{{ ask.pk }}-title">Feedback request</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+  <div class="m-dinner">{% if ask.recipient.role == "member" %}{% include "member/parts/person.html" with person=ask.recipient role="Peer" at=ask.replied %}{% else %}{% include "member/parts/person.html" with person=ask.recipient role="Facilitator" at=ask.replied %}{% endif %}
+    <div class="m-fact"><p class="m-copy">{{ ask.extract }}</p><p><b>{{ ask.question }}</b></p></div>
+    <div class="m-note"><b>Reply</b><p class="m-copy">{{ ask.reply }}</p></div>
+    {% if ask.added %}<p class="m-okay m-row">{% icon "check" %}Added to your draft</p>
+    {% else %}<form method="post" action="{% url 'feedback-add' ask.pk %}">{% csrf_token %}<button type="submit" class="m-btn wide">Add to my draft</button></form>{% endif %}</div></dialog>{% endif %}{% endfor %}

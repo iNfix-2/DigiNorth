@@ -1,0 +1,21 @@
+{% load ui member_shell %}<article class="m-card m-pad m-flow m-post{% if post.hidden %} is-hidden{% endif %}" id="post-{{ post.pk }}" aria-labelledby="post-{{ post.pk }}-who">
+  <div class="m-pair m-start">
+    <div class="m-person">{% include "member/parts/face.html" with person=post.author size=38 %}<div>
+      <b id="post-{{ post.pk }}-who">{% if post.author_listed %}<a class="m-plain" href="{% url 'member-card' post.author.pk %}">{{ post.author_name }}</a>{% else %}{{ post.author_name }}{% endif %}</b>
+      <p class="m-subtle"><a class="m-plain" href="{% url 'community-post' post.pk %}">{{ post.created|since }}</a> · {{ post.get_kind_display }}{% if post.pinned %} · Pinned{% endif %}{% if post.hidden %} · Hidden from members{% endif %}</p></div></div>
+    {% include "member/parts/post_menu.html" %}
+  </div>
+  {% if post.project %}<a class="m-link" href="{% url 'project-page' post.project.pk %}">{% icon "folder-kanban" %}{{ post.project.title }}</a>{% endif %}
+  {% if post.challenge %}<a class="m-link" href="{% url 'challenge' post.challenge.pk %}">{% icon "flag" %}{{ post.challenge.title }}</a>{% endif %}
+  <p class="m-copy">{{ post.body|urlizetrunc:60 }}</p>
+  {% if post.has_image %}<a href="{% url 'community-post-image' post.pk %}" target="_blank" rel="noopener"><img class="m-postpic" src="{% url 'community-post-image' post.pk %}" alt="Picture shared by {{ post.author_name }}" loading="lazy"></a>{% endif %}
+  {% if post.link %}<a class="m-link" href="{{ post.link }}" target="_blank" rel="noopener nofollow ugc">{% icon "external-link" %}{{ post.link|truncatechars:60 }}</a>{% endif %}
+  <div class="m-likes">
+    <form method="post" action="{% url 'community-act' %}">{% csrf_token %}<input type="hidden" name="op" value="cheer"><input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
+      <button type="submit"{% if post.cheered %} class="on"{% endif %} aria-pressed="{% if post.cheered %}true{% else %}false{% endif %}">{% icon "heart" %}{% if post.cheered %}Cheered{% else %}Cheer{% endif %}{% if post.cheer_count %} {{ post.cheer_count }}{% endif %}</button></form>
+    <a href="{% url 'community-post' post.pk %}#reply-{{ post.pk }}-text">{% icon "message-circle" %}Reply{% with count=post.shown_comments|length %}{% if count %} {{ count }}{% endif %}{% endwith %}</a>
+    {% if post.project and not post.mine %}<form method="post" action="{% url 'project-follow' post.project.pk %}">{% csrf_token %}{% if post.project.pk in following_projects %}<input type="hidden" name="on" value="0">{% else %}<input type="hidden" name="on" value="1">{% endif %}<input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
+      <button type="submit"{% if post.project.pk in following_projects %} class="on"{% endif %}>{% if post.project.pk in following_projects %}{% icon "check" %}Following{% else %}{% icon "plus" %}Follow{% endif %}</button></form>{% endif %}
+  </div>
+  {% if open_replies %}{% include "member/parts/replies.html" %}{% endif %}
+</article>

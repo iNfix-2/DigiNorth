@@ -59,7 +59,7 @@ class PeopleTests(TestCase):
         self.assertRedirects(self.client.post("/login/", {
             "email": self.member.identity.email, "password": "unused-test-password",
         }), "/dashboard/", fetch_redirect_response=False)
-        self.assertContains(self.client.get("/dashboard/"), "Welcome back, Member!")
+        self.assertRegex(self.client.get("/dashboard/").content.decode(), r"Good (morning|afternoon|evening), Member")
         self.assertContains(self.client.get("/people/"), "My profile and onboarding")
         self.assertEqual(self.client.get(f"/people/member/{self.other_record.pk}/").status_code, 404)
         self.assertEqual(self.client.get(f"/people/member/{self.other_record.pk}/photo/").status_code, 404)

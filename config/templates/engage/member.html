@@ -1,0 +1,48 @@
+{% extends "engage/community_base.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'members' %}">{% icon "arrow-left" %}Members</a>{% endblock %}
+{% block community %}
+<div class="grid community-grid">
+  <div class="stack">
+    <section class="panel profile-card">
+      <div class="profile-top">
+        {% include "engage/_avatar.html" with person=card.workspace photo=card.photo name=card.name large=True %}
+        <div><p class="profile-name">{{ card.name }}{% if card.staff %} <span class="tag info">{{ card.role }}</span>{% endif %}</p>
+          {% if card.institution %}<p class="panel-note">{{ card.institution }}</p>{% endif %}
+          {% if card.active %}<p class="person-active">Active this week</p>{% endif %}</div>
+      </div>
+      <dl class="profile-facts">
+        {% if card.skills %}<div><dt>Skills</dt><dd class="person-skills">{% for s in card.skills %}<span>{{ s }}</span>{% endfor %}</dd></div>{% endif %}
+        {% if card.interests %}<div><dt>Interested in</dt><dd class="person-skills is-soft">{% for s in card.interests %}<span>{{ s }}</span>{% endfor %}</dd></div>{% endif %}
+        {% if card.projects %}<div><dt>Projects</dt><dd>{{ card.projects|join:", " }}</dd></div>{% endif %}
+        {% if card.cohort %}<div><dt>Cohort</dt><dd>{{ card.cohort }}</dd></div>{% endif %}
+      </dl>
+      {% if card.me %}<p class="panel-note"><a href="{% url 'people:index' %}">Edit my profile</a> to change your photo, skills or interests.</p>{% endif %}
+    </section>
+    {% if portfolio %}<section class="panel" aria-labelledby="their-work">
+      <header class="panel-head"><h2 id="their-work">{% if card.me %}My portfolio{% else %}Portfolio{% endif %}</h2>{% if card.me %}<a href="{% url 'portfolio' %}">Edit</a>{% endif %}</header>
+      <ul class="rows">{% for entry in portfolio %}<li class="portfolio-entry"><strong>{{ entry.title }}</strong>{% if entry.summary %}<p>{{ entry.summary }}</p>{% endif %}
+        <p class="panel-note">{{ entry.happened|date:"j M Y" }}{% if entry.role %} · {{ entry.role }}{% endif %} · <span class="tag {% if entry.verified == 'self' %}calm{% else %}good{% endif %}">{% if entry.verified == 'self' %}Self-reported{% else %}{% icon "badge-check" %}{{ entry.get_verified_display }}{% endif %}</span></p></li>{% endfor %}</ul>
+    </section>{% elif card.me %}<p class="panel-note"><a href="{% url 'portfolio' %}">Start your portfolio</a>: entries you share appear here.</p>{% endif %}
+    <section class="panel" aria-labelledby="their-posts">
+      <header class="panel-head"><h2 id="their-posts">{% if card.me %}My latest posts{% else %}Latest posts{% endif %}</h2></header>
+      {% if not posts %}<p class="empty">{% icon "message-square" %}<span>{% if card.me %}You haven't posted yet. <a href="{% url 'community-feed' %}">Write your first post</a>.{% else %}No posts yet.{% endif %}</span></p>{% endif %}
+    </section>
+    {% for post in posts %}{% include "engage/_post.html" %}{% endfor %}
+  </div>
+  <aside class="stack">
+    <section class="panel">
+      <header class="panel-head"><h2>Points and streak</h2></header>
+      <div class="standing">
+        <p><b>{{ standing.month }}</b><span>points this month</span></p>
+        <p><b>{{ standing.total }}</b><span>points in all</span></p>
+        <p><b>{{ standing.streak }}</b><span>week{{ standing.streak|pluralize }} in a row</span></p>
+      </div>
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>Badges</h2></header>
+      {% if standing.badges %}<ul class="badges">{% for name, icon_name, meaning in standing.badges %}<li>{% icon icon_name %}<span><strong>{{ name }}</strong><small>{{ meaning }}</small></span></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "award" %}<span>No badges yet. A first post, a challenge or joining a project team each earns one.</span></p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

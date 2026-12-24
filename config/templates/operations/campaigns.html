@@ -1,0 +1,66 @@
+{% extends "operations/campaign_shell.html" %}{% load ui guide %}
+{% block header_action %}<div class="actions"><a class="button" href="?new=1#new">{% icon "plus" %}New campaign</a><a class="button quiet" href="?growth=1">{% icon "chart-no-axes-column-increasing" %}Growth</a></div>{% endblock %}
+{% block workspace %}
+{% include "components/stats.html" with metrics=stats %}
+
+<details class="panel more-fields crm-new" id="new"{% if show_new %} open{% endif %}>
+  <summary>{% icon "megaphone" %}<span><strong>New invitation campaign</strong><small>Invite a group of contacts to register, with an optional follow-up.</small></span>{% icon "chevron-down" %}</summary>
+  <form method="post" class="tool-form crm-form" action="{% url 'campaigns' %}" data-steps data-draft="campaign-new" data-confirm="Send this invitation now? Everyone in the chosen group gets their own email, apart from people who opted out or whose address bounced.">{% csrf_token %}
+    {{ form.non_field_errors }}{{ form.key }}
+    <div class="fields" data-step="Who to invite">
+      <p class="step-intro">Pick the group of contacts to invite. People who opted out or whose address bounced are left out for you.</p>
+      {% include "components/field.html" with field=form.source hide_optional=True %}
+    </div>
+    <div class="fields" data-step="The invitation">
+      <p class="step-intro">Each person gets their own email with a Join DigiNorth button that is tracked for them.</p>
+      {% include "components/field.html" with field=form.subject %}
+      {% include "components/field.html" with field=form.message %}
+    </div>
+    <div class="fields" data-step="Follow-up">
+      <p class="step-intro">Optional. Write again, after a few days, to the people who have not registered.</p>
+      {% include "components/field.html" with field=form.delay_days %}
+      {% include "components/field.html" with field=form.reminder %}
+    </div>
+    <div data-step="Check and send">
+      <p class="step-intro">Check what you chose. Press a step above to change it.</p>
+      <div data-step-summary></div>
+    </div>
+    <div class="actions"><button class="button" type="submit">{% icon "send" %}Send invitations</button><a class="button quiet" href="{% url 'campaigns' %}">Cancel</a></div>
+  </form>
+</details>
+
+<section class="panel" aria-labelledby="campaigns-title">
+  <header class="panel-head"><h2 id="campaigns-title">{% term "campaign" "Campaigns" %}</h2>{% if rows %}<span class="panel-count">{{ rows|length }}</span>{% endif %}</header>
+  {% if rows %}<div class="table-wrap"><table class="table crm-table">
+    <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Invited</th><th scope="col" class="num">Delivered</th><th scope="col" class="num">Clicked</th><th scope="col" class="num">Registered</th><th scope="col">Follow-up</th></tr></thead>
+    <tbody>{% for row in rows %}{% with c=row.campaign %}<tr>
+      <th scope="row" data-label="Campaign"><a href="{% url 'campaign-detail' c.pk %}">{{ c.mail.subject }}</a><small>Started {{ c.mail.created|date:"j M Y" }}{% if row.waiting %} · <span class="crm-live">{{ row.waiting }} still sending</span>{% endif %}{% if row.failed %} · {{ row.failed }} failed{% endif %}</small></th>
+      <td data-label="Invited" class="num">{{ row.invited }}</td>
+      <td data-label="Delivered" class="num">{{ row.delivered }}{% if row.delivered_share is not None %}<small>{{ row.delivered_share }}%</small>{% endif %}</td>
+      <td data-label="Clicked" class="num">{{ row.clicked }}{% if row.clicked_share is not None %}<small>{{ row.clicked_share }}%</small>{% endif %}</td>
+      <td data-label="Registered" class="num"><strong>{{ row.registered }}</strong>{% if row.registered_share is not None %}<small>{{ row.registered_share }}%</small>{% endif %}</td>
+      <td data-label="Follow-up">{% if c.delay_days %}<span class="tag info">After {{ c.delay_days }} day{{ c.delay_days|pluralize }}</span>{% else %}<span class="tag calm">None</span>{% endif %}</td>
+    </tr>{% endwith %}{% endfor %}</tbody>
+  </table></div>
+  <p class="panel-foot">Percentages are of everyone invited to that campaign.</p>
+  {% else %}<p class="empty">{% icon "megaphone" %}<span>No campaigns yet. Start one with New campaign above.</span></p>{% endif %}
+</section>
+
+<div class="grid crm-lower">
+  <section class="panel" aria-labelledby="saved-title">
+    <header class="panel-head"><h2 id="saved-title">{% term "saved-audience" "Saved audiences" %}</h2></header>
+    {% if saved_audiences %}<ul class="records">{% for saved in saved_audiences %}<li><a href="{% url 'saved-audience' saved.pk %}">
+      <span class="record-icon">{% icon "users-round" %}</span>
+      <span class="record-main"><strong>{{ saved.name }}</strong><span class="record-facts"><span>{{ saved.people }} {% if saved.people == 1 %}person{% else %}people{% endif %}</span><span>{{ saved.metric_label }} · {{ saved.source_label }}</span><span>Saved {{ saved.created|date:"j M Y" }}</span></span></span>
+      {% icon "chevron-right" %}</a></li>{% endfor %}</ul>
+    {% else %}<p class="empty">{% icon "users-round" %}<span>Open a campaign, choose a step such as Clicked, not registered, and save those people to write to them again.</span></p>{% endif %}
+  </section>
+  <section class="panel" aria-labelledby="reports-title">
+    <header class="panel-head"><h2 id="reports-title">Reports</h2></header>
+    <ul class="records">
+      <li><a href="?growth=1"><span class="record-icon">{% icon "chart-no-axes-column-increasing" %}</span><span class="record-main"><strong>Growth across all campaigns</strong><span class="record-facts"><span>From first email to completed tasks, each person counted once</span></span></span>{% icon "chevron-right" %}</a></li>
+      <li><a href="{% url 'campaign-workshop' %}"><span class="record-icon">{% icon "calendar-check" %}</span><span class="record-main"><strong>18 December workshop reminder</strong><span class="record-facts"><span>Sent before links were tracked: delivery only</span></span></span>{% icon "chevron-right" %}</a></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

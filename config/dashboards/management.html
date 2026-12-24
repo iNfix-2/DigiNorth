@@ -1,15 +1,22 @@
-{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/community.css' %}">{% endblock %}
 {% block head %}{% include "components/banner.html" with photo="images/site/banner-management.webp" alt="DigiNorth members during a community visit" %}{% endblock %}
 {% block content %}
+{% include "guide/checklist.html" %}
 {% include "components/home_stats.html" %}
 {% include "components/quick.html" %}
 <div class="grid">
   <div class="stack">
+    {% if registration_workspace and workspace.pk == registration_workspace.pk %}
     <section class="panel">
-      <header class="panel-head"><h2>{% if attention|length > 1 %}Also waiting on you{% else %}Waiting on you{% endif %}</h2></header>
-      {% if attention|length > 1 %}<ul class="records attention">
-        {% for item in attention|slice:"1:" %}<li><a href="{{ item.url }}"><span class="record-icon">{% icon item.icon %}</span><span class="record-main"><strong>{{ item.title }}</strong><span class="record-note">{{ item.detail }}</span></span>{% icon "chevron-right" %}</a></li>{% endfor %}
-      </ul>{% else %}<p class="empty">{% icon "circle-check" %}<span>Nothing {% if attention %}else {% endif %}is waiting on you.</span></p>{% endif %}
+      <header class="panel-head"><h2>Member follow-ups</h2><a href="{% url 'admin-followups' %}">Open follow-ups {% icon "arrow-right" %}</a></header>
+      <p class="panel-body">Review member replies, account issues and project work in order of follow-up date.</p>
+    </section>{% endif %}
+    <section class="panel" data-tour="attention">
+      <header class="panel-head"><h2>Your attention is needed</h2>{% if attention %}<span class="panel-count">{{ attention|length }} list{{ attention|length|pluralize }}</span>{% endif %}</header>
+      {% if attention %}<ul class="records attention">
+        {% for item in attention %}<li><a href="{{ item.url }}"><span class="record-icon">{% icon item.icon %}</span><span class="record-main"><strong>{{ item.title }}</strong><span class="record-note">{{ item.detail }}</span></span><span class="attention-go">{{ item.label }}</span>{% icon "chevron-right" %}</a></li>{% endfor %}
+      </ul>{% else %}<p class="empty">{% icon "circle-check" %}<span>Nothing is waiting on you. New applications, work to review and overdue tasks will show here.</span></p>{% endif %}
     </section>
     <section class="panel">
       <header class="panel-head"><h2>Participation trend</h2>
@@ -24,6 +31,7 @@
     </section>
   </div>
   <div class="stack">
+    {% include "engage/community_panel.html" %}
     {% if registration_workspace %}
     <section class="panel">
       <header class="panel-head"><h2>Registrations</h2></header>

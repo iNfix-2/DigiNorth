@@ -113,6 +113,9 @@ INSTALLED_APPS = [
     'config.accounts',
     'config.people',
     'config.operations',
+    'config.guide',
+    'config.engage',
+    'config.behaviour',
 ]
 
 MIDDLEWARE = [
@@ -239,6 +242,9 @@ RESEND_REPLY_TO = environ.get('RESEND_REPLY_TO', '')
 RESEND_WEBHOOK_SECRET = environ.get('RESEND_WEBHOOK_SECRET', '')
 RESEND_WEBHOOK_MAX_BYTES = int(environ.get('RESEND_WEBHOOK_MAX_BYTES', str(256 * 1024)))
 PUBLIC_BASE_URL = public_origin(environ.get('PUBLIC_BASE_URL', 'http://127.0.0.1:8000').strip(), debug=DEBUG)
+# The shared mailbox sends in the background, a little apart, to stay within the mail service's rate limit.
+MAIL_QUEUE_INLINE = environ.get('DIGINORTH_MAIL_INLINE') == '1'
+MAIL_SEND_INTERVAL = float(environ.get('DIGINORTH_MAIL_SEND_INTERVAL', '0.55'))
 INVITATION_EXPIRY_HOURS = int(environ.get('INVITATION_EXPIRY_HOURS', '72'))
 PROFILE_PHOTO_MAX_BYTES = int(environ.get('PROFILE_PHOTO_MAX_BYTES', str(5 * 1024 * 1024)))
 if EMAIL_PROVIDER != 'resend':

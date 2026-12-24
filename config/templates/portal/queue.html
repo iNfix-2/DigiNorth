@@ -1,6 +1,7 @@
 {% extends "layouts/base_dashboard.html" %}{% load static ui %}
 {% block extra_assets %}<script defer src="{% static 'js/registration-live.js' %}"></script>{% endblock %}
 {% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}Back to People</a>{% endblock %}
+{% block header_action %}<a class="button quiet" href="{% url 'admin-followups' %}">Open member follow-ups</a>{% endblock %}
 {% block photo %}{% include "components/head_photo.html" with name="people" %}{% endblock %}
 {% block content %}
 {% if waiting %}<section class="panel next-step">{% icon "north" %}<div><small>Your next step</small><strong>{{ waiting }} application{{ waiting|pluralize }} to review</strong><p>{{ oldest.full_name }} has waited longest, since {{ oldest.submitted|date:"j F" }}.</p></div>

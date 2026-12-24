@@ -1,4 +1,4 @@
-{% load static ui %}<!doctype html>
+{% load static ui guide member_shell %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -10,15 +10,21 @@
   <link rel="preload" href="{% static 'fonts/archivo-wide-720.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/guide.css' %}">
+  {% if workspace.role == "member" %}<link rel="stylesheet" href="{% static 'css/member.css' %}">{% endif %}
   <script defer src="{% static 'js/dashboard.js' %}"></script>
+  <script defer src="{% static 'js/engage.js' %}" data-visit="{% url 'engage-visit' %}"></script>
+  <script defer src="{% static 'js/alerts.js' %}" data-alerts="{% url 'engage-alerts' %}" data-worker="{% url 'engage-alerts-worker' %}" data-icon="{% static 'images/diginorth-email-logo.png' %}"></script>
   {% block extra_assets %}{% endblock %}
 </head>
-<body>
+<body{% if workspace.role == "member" %} class="m-ui{% block body_class %}{% endblock %}"{% endif %}>
+  {% guide_frame as frame %}
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  {% include "components/sidebar.html" %}
+  {% if workspace.role == "member" %}{% member_menu as menu %}{% include "member/sidebar.html" %}{% else %}{% include "components/sidebar.html" %}{% endif %}
   <div class="app">
-    {% include "components/topbar.html" %}
+    {% if workspace.role == "member" %}{% include "member/topbar.html" %}{% else %}{% include "components/topbar.html" %}{% endif %}
     <main class="page" id="main-content" tabindex="-1">
+      {% block crumbs %}{% include "guide/top.html" %}{% endblock %}
       {% block head %}
       <header class="page-head">
         <div class="page-head-copy">
@@ -31,10 +37,12 @@
         {% block photo %}{% endblock %}
       </header>
       {% endblock %}
-      {% for message in messages %}<div class="message{% if message.level >= 30 %} problem{% endif %}" role="{% if message.level >= 30 %}alert{% else %}status{% endif %}">{% if message.level >= 30 %}{% icon "circle-alert" %}{% else %}{% icon "circle-check" %}{% endif %}<span>{{ message }}</span></div>{% endfor %}
+      {% block page_guide %}{% include "guide/page.html" %}{% endblock %}
+      {% block messages %}{% if workspace.role == "member" %}{% include "member/messages.html" %}{% else %}{% for message in messages %}<div class="message{% if message.level >= 30 %} problem{% endif %}" role="{% if message.level >= 30 %}alert{% else %}status{% endif %}">{% if message.level >= 30 %}{% icon "circle-alert" %}{% else %}{% icon "circle-check" %}{% endif %}<span>{{ message }}</span></div>{% endfor %}{% endif %}{% endblock %}
       {% block content %}{% endblock %}
     </main>
   </div>
-  {% include "components/mobile_nav.html" %}
+  {% if workspace.role == "member" %}{% include "member/bottom.html" %}{% else %}{% include "components/mobile_nav.html" %}{% endif %}
+  {% include "guide/shell.html" %}
 </body>
 </html>

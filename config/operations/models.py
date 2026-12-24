@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 
 from django.core.validators import MaxValueValidator
 from django.db import models
@@ -639,6 +640,15 @@ class SharedMail(models.Model):
     internet_id = models.CharField(max_length=512, blank=True, db_index=True)
     incoming_files = models.JSONField(default=list)
     scheduled = models.DateTimeField(null=True)
+    # The designed message, as written in Compose: safe HTML in which smart fields are still placeholders.
+    html = models.TextField(blank=True)
+    # Everything else Compose needs to reopen a draft exactly: recipient groups, people left out,
+    # chosen records, design and document settings, and fallback values for fields.
+    compose = models.JSONField(default=dict, blank=True)
+    individual = models.BooleanField(default=False)
+    workspace = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    updated = models.DateTimeField(auto_now=True, null=True)
+    version = models.PositiveIntegerField(default=0)
 
 
 class MailFolder(models.Model):
@@ -658,8 +668,151 @@ class MailContact(models.Model):
     email = models.EmailField(unique=True)
 
 
+class ContactAcquisition(models.Model):
+    contact = models.OneToOneField(MailContact, on_delete=models.CASCADE, related_name="acquisition")
+    source = models.CharField(max_length=160)
+    imported_at = models.DateTimeField(auto_now_add=True)
+    phone = models.CharField(max_length=64, blank=True)
+    institution = models.CharField(max_length=160, blank=True)
+    location = models.CharField(max_length=160, blank=True)
+    interest = models.CharField(max_length=160, blank=True)
+
+
 class MailAppointment(models.Model):
     title = models.CharField(max_length=160)
     starts = models.DateTimeField()
     ends = models.DateTimeField()
     location = models.CharField(max_length=200, blank=True)
+
+
+class MailDelivery(models.Model):
+    """One email on its way to one person, or to everyone on a conversation, with what happened to it."""
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        QUEUED = "queued", "Waiting to send"
+        SENDING = "sending", "Sending"
+        SENT = "sent", "Sent"
+        DELIVERED = "delivered", "Delivered"
+        FAILED = "failed", "Failed"
+        BOUNCED = "bounced", "Bounced"
+        SKIPPED = "skipped", "Skipped"
+        CANCELLED = "cancelled", "Cancelled"
+
+    mail = models.ForeignKey(SharedMail, on_delete=models.CASCADE, related_name="deliveries")
+    email = models.CharField(max_length=320, blank=True)  # Empty for one conversation sent to To, Cc and Bcc together.
+    name = models.CharField(max_length=200, blank=True)
+    identity = models.ForeignKey("accounts.EmailIdentity", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    context = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=12, choices=Status, db_index=True)
+    reason = models.CharField(max_length=300, blank=True)
+    # The mail service may have sent it: a retry reuses the same request key, so the service drops a second copy.
+    uncertain = models.BooleanField(default=False)
+    key = models.UUIDField(default=uuid4, unique=True, editable=False)
+    attempt = models.PositiveSmallIntegerField(default=0)
+    tries = models.PositiveSmallIntegerField(default=0)
+    due = models.DateTimeField(db_index=True)
+    next_try = models.DateTimeField(null=True, blank=True)
+    claimed = models.DateTimeField(null=True, blank=True)
+    provider_id = models.CharField(max_length=100, blank=True, db_index=True)
+    subject = models.CharField(max_length=255, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["mail", "email"], name="operations_unique_mail_delivery")]
+
+    WAITING = (Status.SCHEDULED, Status.QUEUED, Status.SENDING)
+    DONE = (Status.SENT, Status.DELIVERED)
+    PROBLEM = (Status.FAILED, Status.BOUNCED)
+
+
+class MailFile(models.Model):
+    """A file attached to a message, or a picture shown inside one. Pictures have a public link, since mail apps fetch them."""
+    key = models.UUIDField(default=uuid4, unique=True, editable=False)
+    owner = models.ForeignKey("accounts.EmailIdentity", on_delete=models.CASCADE, related_name="+")
+    mail = models.ForeignKey(SharedMail, null=True, blank=True, on_delete=models.CASCADE, related_name="files")
+    filename = models.CharField(max_length=200)
+    content_type = models.CharField(max_length=100, default="application/octet-stream")
+    size = models.PositiveIntegerField()
+    received = models.PositiveIntegerField(default=0)
+    inline = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def complete(self):
+        return self.received >= self.size
+
+    def read(self):
+        return b"".join(bytes(part.data) for part in self.parts.order_by("index"))
+
+
+class MailFilePart(models.Model):
+    """Files arrive in small pieces, so a large file never needs one large upload."""
+    file = models.ForeignKey(MailFile, on_delete=models.CASCADE, related_name="parts")
+    index = models.PositiveIntegerField()
+    data = models.BinaryField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["file", "index"], name="operations_unique_mail_file_part")]
+
+
+class MailTemplate(models.Model):
+    """A layout someone saved to start the next message from. Shared ones are open to the whole mail team."""
+    owner = models.ForeignKey("accounts.EmailIdentity", on_delete=models.CASCADE, related_name="+")
+    shared = models.BooleanField(default=False)
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=250, blank=True)
+    category = models.CharField(max_length=40, blank=True)
+    subject = models.CharField(max_length=255, blank=True)
+    html = models.TextField()
+    design = models.JSONField(default=dict, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+
+class MailSnippet(models.Model):
+    """A reusable block of content, or an email signature."""
+    class Kind(models.TextChoices):
+        BLOCK = "block", "Content block"
+        SIGNATURE = "signature", "Signature"
+
+    owner = models.ForeignKey("accounts.EmailIdentity", on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=12, choices=Kind)
+    shared = models.BooleanField(default=False)
+    name = models.CharField(max_length=120)
+    html = models.TextField()
+    default = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class OutreachCampaign(models.Model):
+    mail = models.OneToOneField(SharedMail, on_delete=models.PROTECT)
+    delay_days = models.PositiveSmallIntegerField(default=0)
+    reminder_mail = models.OneToOneField(SharedMail, on_delete=models.PROTECT, null=True, related_name="reminder_campaign")
+
+
+class OutreachRecipient(models.Model):
+    campaign = models.ForeignKey(OutreachCampaign, related_name="audience", on_delete=models.CASCADE)
+    contact = models.ForeignKey(MailContact, on_delete=models.PROTECT)
+    delivery = models.OneToOneField(MailDelivery, on_delete=models.PROTECT)
+    reminder = models.OneToOneField(MailDelivery, on_delete=models.PROTECT, null=True, related_name="reminder_recipient")
+    token = models.UUIDField(default=uuid4, unique=True)
+    received = models.DateTimeField(null=True)
+    clicked = models.DateTimeField(null=True)
+    registration = models.OneToOneField("people.ApplicantIntake", null=True, on_delete=models.SET_NULL)
+    registered = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["campaign","contact"],name="outreach_unique_contact")]
+
+
+class OutreachOptOut(models.Model):
+    email = models.EmailField(unique=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class SavedMailAudience(models.Model):
+    name = models.CharField(max_length=160)
+    metric = models.CharField(max_length=30)
+    source_label = models.CharField(max_length=255)
+    contacts = models.ManyToManyField(MailContact)
+    created = models.DateTimeField(auto_now_add=True)

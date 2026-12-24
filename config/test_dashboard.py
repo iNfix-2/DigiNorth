@@ -40,9 +40,9 @@ class DashboardAuthTests(TestCase):
 
     def test_each_role_lands_on_unified_dashboard_with_authenticated_name(self):
         for assignment, title in (
-            (self.member, "Welcome back, Avery!"),
-            (self.ambassador, "Welcome back, Bailey!"),
-            (self.management, "Operations overview"),
+            (self.member, r"Good (morning|afternoon|evening), Avery"),
+            (self.ambassador, r"Good (morning|afternoon|evening), Bailey"),
+            (self.management, "Your attention is needed"),
         ):
             with self.subTest(role=assignment.role):
                 self.client = Client()
@@ -50,7 +50,7 @@ class DashboardAuthTests(TestCase):
                 response = self.client.get("/dashboard/")
                 self.assertTemplateUsed(response, f"dashboards/{assignment.role}.html")
                 self.assertContains(response, "/static/images/diginorth-logo.png")
-                self.assertContains(response, title)
+                self.assertRegex(response.content.decode(), title)
                 self.assertContains(response, assignment.identity.user.first_name)
                 self.assertNotContains(response, "Demo data")
                 self.assertIn("no-store", response.headers["Cache-Control"])
@@ -95,7 +95,7 @@ class DashboardAuthTests(TestCase):
         RoleAssignment.objects.filter(pk=self.management.pk).update(active=False)
         response = self.client.get("/dashboard/")
         self.assertContains(response, "Workspace access required", status_code=403)
-        self.assertNotContains(response, "Operations overview", status_code=403)
+        self.assertNotContains(response, "Your attention is needed", status_code=403)
 
     def test_login_switch_and_logout_require_csrf(self):
         self.client = Client(enforce_csrf_checks=True)
@@ -164,7 +164,7 @@ class DashboardAuthTests(TestCase):
     def test_management_member_count_includes_only_members_who_accepted_invitations(self):
         self.sign_in(self.management)
         response = self.client.get("/dashboard/")
-        self.assertEqual(response.context["metrics"][0][1], 0)
+        self.assertEqual(response.context["metrics"][1][1], 0)
         membership = self.member.identity.memberships.get(scope=Scope.ECOSYSTEM)
         invitation = Invitation.objects.create(
             first_name="Avery", email=self.member.identity.email, scope=Scope.ECOSYSTEM,
@@ -172,7 +172,7 @@ class DashboardAuthTests(TestCase):
             status=Invitation.Status.ACCEPTED,
         )
         response = self.client.get("/dashboard/")
-        self.assertEqual(response.context["metrics"][0][1], 1)
+        self.assertEqual(response.context["metrics"][1][1], 1)
 
         development_manager_user = get_user_model().objects.create_user(
             username="fixture-development-manager", email="development-manager@example.test",
@@ -205,7 +205,7 @@ class DashboardAuthTests(TestCase):
             status=Invitation.Status.ACCEPTED,
         )
         response = self.client.get("/dashboard/")
-        self.assertEqual(response.context["metrics"][0][1], 1)
+        self.assertEqual(response.context["metrics"][1][1], 1)
 
 
 class DashboardLiveDataTests(TestCase):
@@ -229,8 +229,8 @@ class DashboardLiveDataTests(TestCase):
 
         self.assertEqual([metric[1] for metric in member.context["metrics"]], [0, 0, 0, 0])
         self.assertEqual([metric[1] for metric in ambassador.context["metrics"]], [0, 0, 0, 0])
-        self.assertEqual([metric[1] for metric in management.context["metrics"]], [0, 0, 0, 0])
-        self.assertContains(member, "No meetings scheduled.")
+        self.assertEqual([metric[1] for metric in management.context["metrics"]], [1, 0, 0, 0, 0])
+        self.assertContains(member, "Waiting for the team to schedule the next meeting.")
         self.assertContains(ambassador, "No open assignments.")
         self.assertContains(management, "No qualifying attendance in this period.")
 
@@ -247,7 +247,7 @@ class DashboardLiveDataTests(TestCase):
         ambassador = self.dashboard(self.ambassador)
 
         self.assertEqual(member.context["metrics"][0][1], 1)
-        self.assertEqual(management.context["metrics"][3][1], 1)
+        self.assertEqual(management.context["metrics"][4][1], 1)
         self.assertEqual(ambassador.context["metrics"][2][1], 0)
 
 class DevelopmentAccountTests(TestCase):

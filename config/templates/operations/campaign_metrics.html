@@ -1,0 +1,9 @@
+{% load ui %}<div class="crm-funnel-wrap">
+<ol class="crm-funnel" aria-label="Steps from invitation to active member">{% for step in steps %}
+  <li><a href="{{ step.url }}"{% if step.current %} aria-current="true"{% endif %}>
+    <span class="crm-step-name"><strong>{{ step.label }}</strong>{% if step.hint %}<small>{{ step.hint }}</small>{% endif %}</span>
+    <span class="crm-step-count"><b>{{ step.count }}</b>{% if step.share is not None %}<small>{{ step.share }}% of {{ step.of }}</small>{% endif %}</span>
+    <i style="--size:{{ step.width }}%" aria-hidden="true"></i></a></li>{% endfor %}
+</ol>
+{% if aside %}<div class="crm-aside" aria-label="Also worth a look">{% for item in aside %}<a href="{{ item.url }}"{% if item.current %} aria-current="true"{% endif %}{% if item.count and item.key != "reminded" %} class="needs-care"{% endif %}><b>{{ item.count }}</b><span>{{ item.label }}</span></a>{% endfor %}</div>{% endif %}
+</div>

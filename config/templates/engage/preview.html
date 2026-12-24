@@ -1,0 +1,12 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}#{% if kind == 'setup' %}setup{% else %}emails{% endif %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block content %}
+{% if content %}<section class="panel" aria-labelledby="subject-title">
+  <header class="panel-head"><h2 id="subject-title">Subject: {{ content.0 }}</h2></header>
+  <div class="panel-body"><p class="panel-note">This is exactly what would be sent. Its links work here but are not counted as clicks.</p>
+    <iframe class="engage-email" title="The email" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="{{ content.1 }}"></iframe>
+    <details class="plain-details"><summary>Plain text version</summary><pre class="engage-text">{{ content.2 }}</pre></details></div>
+</section>
+{% else %}<p class="empty">{% icon "inbox" %}<span>Nothing is waiting for this person right now, so they would get no email.</span></p>{% endif %}
+{% endblock %}

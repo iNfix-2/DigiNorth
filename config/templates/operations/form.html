@@ -9,15 +9,18 @@
   {% if submission.row.link or submission.files %}<ul class="link-list">{% if submission.row.link %}<li><a href="{{ submission.row.link }}" target="_blank" rel="noopener">{% icon "external-link" %}<span>{{ submission.row.link }}</span></a></li>{% endif %}
   {% for file in submission.files %}<li><a href="{% url 'operations:evidence' file.pk %}">{% icon "download" %}<span>{{ file.filename }}</span></a></li>{% endfor %}</ul>{% endif %}</section>{% endif %}
 {% if idea %}<section class="panel prose"><h2>Problem</h2><p>{{ idea.problem|linebreaksbr }}</p><h2>Solution</h2><p>{{ idea.solution|linebreaksbr }}</p></section>{% endif %}
-<form class="panel form" method="post" enctype="multipart/form-data">
+<form class="panel form" method="post" enctype="multipart/form-data"{% if stepped %} data-steps data-draft="{{ draft_key }}"{% endif %}>
   {% csrf_token %}
   {% if confirmation %}<p class="message note">{% icon "info" %}<span>{{ confirmation }}</span></p>{% endif %}
   {% if form.errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}Check the fields marked below, then try again.{% endif %}</div></div>{% endif %}
   {% block form_top %}{% endblock %}
   {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
   {% if attendance %}<div class="marks" data-marks>{% for field in fields %}<fieldset><legend class="visually-hidden">{{ field.label }}</legend><div class="mark"><strong aria-hidden="true">{{ field.label }}</strong>{{ field }}{{ field.errors }}</div></fieldset>{% endfor %}</div>
+  {% elif stepped %}<div class="fields" data-step="The essentials">{% for field in fields %}{% include "components/field.html" %}{% endfor %}</div>
+  <div data-step="More options"><p class="step-intro">{{ more_hint|default:"All optional. Skip this step if you don't need them." }}</p><div class="fields">{% for field in extra_fields %}{% include "components/field.html" %}{% endfor %}</div></div>
+  <div data-step="Check and save"><p class="step-intro">Check what you entered. Press a step above to change it.</p><div data-step-summary></div></div>
   {% else %}<div class="fields">{% for field in fields %}{% include "components/field.html" %}{% empty %}<p>Press the button to confirm.</p>{% endfor %}</div>{% endif %}
-  {% if extra_fields %}<details class="more-fields"{% if more_open %} open{% endif %}><summary>{% icon "sliders-horizontal" %}<span><strong>More options</strong>{% if more_hint %}<small>{{ more_hint }}</small>{% endif %}</span>{% icon "chevron-down" %}</summary>
+  {% if extra_fields and not stepped %}<details class="more-fields"{% if more_open %} open{% endif %}><summary>{% icon "sliders-horizontal" %}<span><strong>More options</strong>{% if more_hint %}<small>{{ more_hint }}</small>{% endif %}</span>{% icon "chevron-down" %}</summary>
     <div class="fields">{% for field in extra_fields %}{% include "components/field.html" %}{% endfor %}</div></details>{% endif %}
   <div class="form-actions">
     {% if can_draft %}<button type="submit" class="button" name="submit" value="on">{{ button }}</button><button type="submit" class="button quiet">Save as draft</button>

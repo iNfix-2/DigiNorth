@@ -1,6 +1,8 @@
-{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/community.css' %}">{% endblock %}
 {% block head %}{% include "components/banner.html" with photo="images/site/banner-ambassador.webp" alt="DigiNorth members and ambassadors together" %}{% endblock %}
 {% block content %}
+{% include "guide/checklist.html" %}
 {% include "components/home_stats.html" %}
 {% include "components/quick.html" %}
 <div class="grid">
@@ -12,6 +14,7 @@
     {% include "components/updates.html" %}
   </div>
   <div class="stack">
+    {% include "engage/community_panel.html" %}
     <section class="panel">
       <header class="panel-head"><h2>Outreach progress</h2><a href="{% url 'operations:index' 'community' %}">Campaigns</a></header>
       <div class="panel-body">

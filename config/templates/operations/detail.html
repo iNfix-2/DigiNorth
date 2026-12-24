@@ -12,6 +12,12 @@
     <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
   </aside>
   <div class="stack">
+    {% if project_step %}<section class="panel prose" aria-label="Your next step">
+      <h2>Your next step</h2>
+      <p><strong>{{ project_step.0 }}</strong></p>
+      <p>{{ project_step.1 }}</p>
+      <a class="button" href="{{ project_step.3 }}">{{ project_step.2 }}</a>
+    </section>{% endif %}
     {% block first %}{% endblock %}
     {% if texts %}<section class="panel prose">{% for label, value in texts %}<h2>{{ label }}</h2><p>{{ value|linebreaksbr }}</p>{% endfor %}</section>{% endif %}
     {% for section in sections %}<section class="panel">

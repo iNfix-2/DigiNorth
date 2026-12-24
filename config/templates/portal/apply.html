@@ -17,6 +17,8 @@
 {% elif step == 'interests' %}<p>Select all that apply. Your choices determine which questions come next.</p>
 {% elif step == 'review' %}<p>Check your answers before sending your application.</p>
 {% elif step == 'personal' %}<p>Complete every field. Leave WhatsApp blank if it matches your phone number.</p>
+{% elif step == 'idea' %}<p>{% if idea_later %}You chose to share your idea later. If you have one now, fill this in and save it.{% else %}Tell us about the idea you'd like to develop. If you're not sure about something yet, say so.{% endif %}</p>
+<form method="post" class="idea-later">{% csrf_token %}<p><strong>No idea yet?</strong> That's fine: many members find theirs after joining. Skip this step and share one later from <em>My ideas</em> in your account menu.</p><button class="button quiet" name="skip" value="later">Skip for now{% icon "arrow-right" %}</button></form>
 {% else %}<p>Answer each question. For experience you do not yet have, enter “None yet”.</p>{% endif %}
 {% for section,title,fields in summary %}<details class="review" open><summary>{{ title }}</summary><dl>{% for label,value in fields %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl><a href="{% url 'portal-step' section %}">Edit {{ title|lower }}</a></details>{% endfor %}
 <form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}

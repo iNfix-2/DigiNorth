@@ -39,13 +39,40 @@ def owner_intake(user):
             return row
 
 
-def queue_intake(email, name, application=None, renew=False, personal=None):
+def application_state(row):
+    """Whether this person's application form still matters.
+    sent: they sent it. needed: not approved yet, so the form is how they are reviewed.
+    settled: approved and an active member, so the rest of the form is optional and nothing is waiting on it.
+    account: approved, but no active member workspace yet, so what they need is account setup, not the form."""
+    from config.accounts.models import Role, RoleAssignment
+    from .models import Membership, MembershipStatus, RegistrationApproval
+    if row.application_id:
+        return "sent"
+    if not RegistrationApproval.objects.filter(intake=row).exists():
+        return "needed"
+    if row.identity_id and RoleAssignment.objects.filter(identity_id=row.identity_id, role=Role.MEMBER, active=True).exists() \
+            and Membership.objects.filter(identity_id=row.identity_id, status=MembershipStatus.ACTIVE).exists():
+        return "settled"
+    return "account"
+
+
+def settled_member(row):
+    """Release 1 (switch app_settled): an approved, active member whose unsent form should no longer look like a to-do."""
+    from config.behaviour.features import feature
+    return bool(row) and feature("app_settled") and application_state(row) == "settled"
+
+
+def queue_intake(email, name, application=None, renew=False, personal=None, outreach_token=None):
     with transaction.atomic():
         defaults = {"name":name, "application":application}
         if personal and not application:
             defaults.update(draft={"personal":personal}, confirmed=["personal"])
         row, created = ApplicantIntake.objects.select_for_update().get_or_create(
             email=email.lower(), defaults=defaults)
+        if created and outreach_token:
+            from config.operations.models import OutreachRecipient
+            OutreachRecipient.objects.filter(token=outreach_token, delivery__email__iexact=email,
+                clicked__isnull=False, registration=None).update(registration=row)
         if application and not row.application_id:
             row.application = application
             row.save(update_fields=["application"])
@@ -110,7 +137,7 @@ def start(request):
         app = PortalApplication.objects.filter(email__iexact=email).first()
         personal = {key:form.cleaned_data[key] for key in PersonalForm.base_fields}
         personal["email"] = email
-        queue_intake(email,personal["full_name"],app,renew=True,personal=personal)
+        queue_intake(email,personal["full_name"],app,renew=True,personal=personal,outreach_token=request.session.pop("outreach_click",None))
         return redirect("intake-sent")
     return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True})
 
@@ -150,6 +177,8 @@ def activate(request, token):
                     user.save()
                     row.identity = EmailIdentity.objects.create(user=user,email=row.email)
                     row.save(update_fields=["identity"])
+                    from config.operations.models import OutreachRecipient
+                    OutreachRecipient.objects.filter(registration=row,registered=None).update(registered=timezone.now())
             except IntegrityError:
                 return redirect("login")
             login(request,user,backend="config.accounts.backends.EmailBackend")
@@ -174,8 +203,10 @@ def checklist(request):
     app = row.application
     from .approvals import LABELS as names, progress
     sequence, completed, available = progress(row)
-    items = [(names[s], bool(app or s in row.confirmed), reverse("portal-step",args=[s])
+    from .portal import idea_later
+    items = [(f"{names[s]} (skipped for now)" if s == "idea" and idea_later(row.draft) else names[s],
+              bool(app or s in row.confirmed), reverse("portal-step",args=[s])
               if not app and sequence.index(s)<=sequence.index(available) else "") for s in sequence]
-    return render(request,"portal/checklist.html",{"items":items,"app":app,"name":row.name,
+    return render(request,"portal/checklist.html",{"items":items,"app":app,"name":row.name,"settled":settled_member(row),
         "continue_url": reverse("portal-step", args=[available]) if not app else "",
         "continue_label": names[available], "completed":completed,"total":len(items)})

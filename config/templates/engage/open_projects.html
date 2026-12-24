@@ -1,0 +1,72 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/community.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'operations:index' 'innovation' %}">{% icon "arrow-left" %}Innovation</a>{% endblock %}
+{% block content %}
+{% if waiting_total %}<p class="message note" id="requests-note">{% icon "bell" %}<span>{{ waiting_total }} request{{ waiting_total|pluralize }} to join your projects {% if waiting_total == 1 %}is{% else %}are{% endif %} waiting. <a href="#requests">Answer {% if waiting_total == 1 %}it{% else %}them{% endif %}</a>.</span></p>{% endif %}
+{% if is_member %}{% include "engage/_recommend.html" %}{% endif %}
+<section class="panel" aria-labelledby="open-title">
+  <header class="panel-head"><h2 id="open-title">Looking for people</h2><span class="panel-note">{{ cards|length }}</span></header>
+  {% if cards %}<ul class="engage-cards">{% for card in cards %}<li class="engage-card" id="project-{{ card.project.pk }}">
+    <div class="engage-card-head"><h3>{{ card.project.title }}</h3><span class="tag info">{{ card.project.stage.name }}</span></div>
+    <p class="engage-card-text">{{ card.project.objectives|truncatechars:260 }}</p>
+    {% if card.opening.looking_for %}<p><strong>Looking for:</strong> {{ card.opening.looking_for }}</p>{% endif %}
+    {% if card.roles %}<div class="project-roles"><p class="eyebrow">Roles the team needs</p><p class="person-skills">{% for role in card.roles %}<span>{{ role }}</span>{% endfor %}</p></div>{% endif %}
+    {% if card.opening.first_task %}<div class="project-first"><p class="eyebrow">{% icon "rocket" %}A first task for someone new</p><p>{{ card.opening.first_task|linebreaksbr }}</p></div>{% endif %}
+    {% if card.question %}<div class="project-try"><p class="eyebrow">{% icon "target" %}Try this task · about {{ card.question.minutes }} minute{{ card.question.minutes|pluralize }}</p>
+      <p><strong>{{ card.question.prompt }}</strong></p><p class="panel-note">Only the {{ card.project.title }} team sees your answer. You don't join the team by answering.</p>
+      <a class="button" href="{% url 'question' card.question.pk %}">{% icon "arrow-right" %}Try this task</a></div>{% endif %}
+    {% if card.change %}<a class="project-latest is-change" href="{% url 'question' card.change.question_id %}#change-{{ card.change.pk }}"><span class="eyebrow">{% icon "badge-check" %}What changed · {{ card.change.created|date:"j M" }}</span><span>{{ card.change.summary|truncatechars:150 }}</span></a>{% endif %}
+    {% if card.latest %}<a class="project-latest" href="{% url 'community-post' card.latest.pk %}"><span class="eyebrow">Latest update · {{ card.latest.created|when }}</span><span>“{{ card.latest.body|truncatechars:150 }}”</span><small>{{ card.latest.author.identity.user.get_full_name }}</small></a>
+    {% elif card.can_post %}<p class="project-latest is-empty">{% icon "message-square" %}<span>No updates yet. A short weekly update shows newcomers the project is alive.</span></p>{% endif %}
+    {% if card.can_post %}<p><a class="button quiet small" href="{% url 'community-feed' %}?project={{ card.project.pk }}#post-body">{% icon "message-square" %}Post an update</a></p>{% endif %}
+    <p class="panel-note">Led by {{ card.project.lead.identity.user.get_full_name|default:card.project.lead.identity.email }} · {{ card.team }} on the team{% if card.contact and card.contact != card.project.lead %} · Contact: {{ card.contact.identity.user.get_full_name }}{% endif %}{% if card.away %} (the lead is away){% endif %}</p>
+    {% if card.state == "open" %}<form method="post" class="tool-form engage-ask">{% csrf_token %}<input type="hidden" name="op" value="ask"><input type="hidden" name="project" value="{{ card.project.pk }}">
+      <div class="field"><label for="ask-{{ card.project.pk }}">What you'd bring <small class="optional">(optional)</small></label>
+        <textarea id="ask-{{ card.project.pk }}" name="message" rows="2" maxlength="600" placeholder="Your skills, what you'd like to learn, how much time you have"></textarea></div>
+      <button type="submit" class="button">{% icon "user-round-plus" %}Ask to join</button></form>
+    {% elif card.state == "asked" %}<form method="post" class="engage-inline">{% csrf_token %}<input type="hidden" name="op" value="withdraw"><input type="hidden" name="project" value="{{ card.project.pk }}">
+      <span class="tag info">Pending · sent {{ card.request.created|date:"j M" }}</span> {{ card.contact.identity.user.first_name|default:"The lead" }} will reply here. <button type="submit" class="text-link">Withdraw</button></form>
+    {% elif card.state == "team" %}<p><span class="tag good">You're on this team</span> <a class="button quiet small" href="{% url 'operations:detail' 'project' card.project.pk %}">{% icon "users" %}Open my team</a></p>
+    {% elif card.state == "watch" %}<p class="panel-note">The team isn't taking new members right now, but you can try its question and follow its updates.</p>
+    {% elif card.state == "full" %}<p><span class="tag calm">Team full for now</span> Try its question or follow its updates.</p>
+    {% elif card.state == "manage" %}<p><span class="tag good">Open to requests</span> <a href="#manage">Answer requests below</a></p>
+    {% elif card.state == "lead" %}<p><span class="tag good">Your project</span> <a href="{% url 'operations:detail' 'project' card.project.pk %}">Open the project</a></p>
+    {% else %}<p><span class="tag calm">Not this time</span> The team said no to this request. Ask the lead if you'd like to know why.</p>{% endif %}
+    {% if card.state != "lead" and card.state != "team" %}<form method="post" action="{% url 'project-follow' card.project.pk %}" class="engage-inline">{% csrf_token %}<input type="hidden" name="on" value="{% if card.following %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{% url 'open-projects' %}">
+      <button type="submit" class="button quiet small">{% if card.following %}{% icon "check" %}Following{% else %}{% icon "bell" %}Follow updates{% endif %}</button></form>{% endif %}
+  </li>{% endfor %}</ul>
+  {% else %}<p class="empty is-guided">{% icon "folder-kanban" %}<span>No project is looking for people right now. When one opens, it appears here and in your weekly email.{% if is_member %} You can also <a href="{% url 'operations:action' 'idea' 'create' 0 %}">share your own idea</a>.{% endif %}</span></p>{% endif %}
+</section>
+{% if mine %}<section class="panel" id="manage" aria-labelledby="manage-title">
+  <header class="panel-head"><h2 id="manage-title">{% if is_member %}Projects you lead{% else %}Open a project to new members{% endif %}</h2></header>
+  <ul class="engage-manage">{% for item in mine %}<li>
+    <div class="engage-card-head"><h3>{{ item.project.title }}</h3>{% if item.opening %}<span class="tag good">Open to requests</span>{% else %}<span class="tag calm">Not open</span>{% endif %}</div>
+    {% if item.incomplete %}<p class="message note">{% icon "info" %}<span>Members decide faster when they can see the roles you need and one small first task. Add them below.</span></p>{% endif %}
+    <details class="project-needs"{% if item.incomplete or not item.opening %} open{% endif %}><summary>{% if item.opening %}{% icon "pencil" %}What the team needs{% else %}{% icon "user-round-plus" %}Open it to members{% endif %}</summary>
+    <form method="post" class="tool-form">{% csrf_token %}<input type="hidden" name="op" value="{% if item.opening %}edit{% else %}open{% endif %}"><input type="hidden" name="project" value="{{ item.project.pk }}">
+      <div class="field"><label for="looking-{{ item.project.pk }}">Who the team is looking for, in one line <small class="optional">(optional)</small></label>
+        <input id="looking-{{ item.project.pk }}" name="looking_for" maxlength="300" value="{{ item.last.looking_for|default:'' }}" placeholder="For example: a front-end developer and someone who can test with students"></div>
+      <div class="field"><label for="roles-{{ item.project.pk }}">Roles the team needs</label>
+        <textarea id="roles-{{ item.project.pk }}" name="roles" rows="3" maxlength="600" placeholder="One per line, for example:&#10;Front-end developer (HTML, CSS)&#10;Tester&#10;Designer">{{ item.last.roles|default:'' }}</textarea><small>One role per line. Members see each as a tag.</small></div>
+      <div class="field"><label for="first-{{ item.project.pk }}">A first task for someone new</label>
+        <textarea id="first-{{ item.project.pk }}" name="first_task" rows="3" maxlength="600" placeholder="Something a newcomer can finish in a day or two, for example: test the sign-up page on your phone and list what breaks">{{ item.last.first_task|default:'' }}</textarea></div>
+      <div class="field"><label for="responder-{{ item.project.pk }}">Who replies to newcomers</label>
+        <select id="responder-{{ item.project.pk }}" name="responder"><option value="">The lead</option>{% for person in item.contacts %}<option value="{{ person.pk }}"{% if item.last.responder_id == person.pk %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="backup-{{ item.project.pk }}">Backup when they're away <small class="optional">(optional)</small></label>
+        <select id="backup-{{ item.project.pk }}" name="backup"><option value="">No backup</option>{% for person in item.contacts %}<option value="{{ person.pk }}"{% if item.last.backup_id == person.pk %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select>
+        <small>If the lead hasn't signed in for two weeks, join requests go to the backup.</small></div>
+      <div class="field"><label for="capacity-{{ item.project.pk }}">Largest team size <small class="optional">(optional)</small></label>
+        <input id="capacity-{{ item.project.pk }}" name="capacity" type="number" min="1" max="200" value="{{ item.last.capacity|default:'' }}"></div>
+      <button type="submit" class="button">{% if item.opening %}{% icon "check" %}Save{% else %}Open to members{% endif %}</button></form></details>
+    <p><a class="button quiet small" href="{% url 'question-lead' %}">{% icon "list-todo" %}Weekly questions</a></p>
+    {% if item.opening %}<form method="post" class="engage-inline">{% csrf_token %}<input type="hidden" name="op" value="close"><input type="hidden" name="project" value="{{ item.project.pk }}">
+      <a class="button quiet small" href="{% url 'community-feed' %}?project={{ item.project.pk }}#post-body">{% icon "message-square" %}Post this week's update</a>
+      <button type="submit" class="button quiet small">Close to new requests</button></form>{% endif %}
+    {% if item.waiting %}<div id="requests"><h4>Waiting for your answer</h4><ul class="lines">{% for row in item.waiting %}<li>
+      <span><strong>{{ row.member.identity.user.get_full_name|default:row.member.identity.email }}</strong>{% if row.message %}<br><small>{{ row.message }}</small>{% endif %}<br><small>Asked {{ row.created|when }}</small></span>
+      <form method="post" class="engage-inline">{% csrf_token %}<input type="hidden" name="request" value="{{ row.pk }}">
+        <button type="submit" name="op" value="accept" class="button">Say yes</button>
+        <button type="submit" name="op" value="decline" class="button quiet" data-confirm="Decline this request?">Decline</button></form></li>{% endfor %}</ul></div>{% endif %}
+  </li>{% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}

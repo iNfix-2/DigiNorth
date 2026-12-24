@@ -287,19 +287,68 @@ def in_order(kind, tab, rows):
     return rows.order_by("-pk")
 
 
-# Shown when a list is empty, so people know what will appear there. Takes the role's own words where they differ.
-NOTHING_YET = {"task": "No tasks here yet.", "meeting": "No meetings here yet.", "enrollment": "No one is enrolled yet.",
-               "catalog": "No programs are open for applications right now.", "idea": "No ideas here yet.",
-               "project": "No projects here yet.", "publication": "Nothing published here yet.", "campaign": "No campaigns here yet."}
+# Shown when a list is empty: what will appear here, why it is empty and a useful thing to do instead.
+NOTHING_YET = {"task": ("No tasks here yet.", "Tasks are pieces of work with a deadline and a reviewer."),
+               "meeting": ("No meetings here yet.", "Meetings you are invited to show here with their time, place and joining link."),
+               "enrollment": ("No one is enrolled yet.", "People appear here once they join a cohort."),
+               "catalog": ("No programs are open for applications right now.", "New programs are announced under Community. Check back soon."),
+               "idea": ("No ideas here yet.", "Ideas are suggestions members send in. Good ones become projects."),
+               "project": ("No projects here yet.", "Projects are where members build something together."),
+               "publication": ("Nothing published here yet.", "Announcements and opportunities for the community show here."),
+               "campaign": ("No campaigns here yet.", "Campaigns record outreach to bring new people into DigiNorth."),
+               "cohort": ("No cohorts here yet.", "A cohort is a group of members who learn together."),
+               "program": ("No programs yet.", "A program is a course of learning with phases and requirements."),
+               "resource": ("No resources yet.", "Resources are the reading, videos and files a program uses."),
+               "partnership": ("No partnerships recorded yet.", "Record the organisations DigiNorth works with.")}
 
 
-def nothing_yet(workspace, kind):
-    """The message for an empty list, and a useful place to go next when there is one."""
-    if workspace.role == Role.MEMBER and kind == "enrollment":
-        return "You have not joined a program yet.", ("See available programs", "?tab=catalog")
-    if workspace.role != Role.MANAGEMENT and kind == "idea":
-        return "You have not shared an idea yet.", action_link("Share an idea", "idea", "create")
-    return NOTHING_YET.get(kind, "Nothing here yet."), None
+TASK_TABS = {"submissions": ("No work has been handed in yet.", "Submitted work shows here with its review and feedback."),
+             "review": ("Nothing is waiting for review.", "Work shows here when someone submits it for review."),
+             "blockers": ("No one is stuck right now.", "When someone reports a blocker on a task, it shows here until it is resolved."),
+             "reports": ("No activity reports yet.", "Activity reports are tasks where someone reports on a period of their work.")}
+
+
+def nothing_yet(workspace, kind, tab=""):
+    """An empty list says what would be here, why it is empty and a useful place to go next."""
+    member = workspace.role == Role.MEMBER
+    manages = kind in p.KINDS and p.can_manage(workspace, p.KINDS[kind])
+    text, why = NOTHING_YET.get(kind, ("Nothing here yet.", ""))
+    link = None
+    if kind == "task" and tab in TASK_TABS:
+        text, why = TASK_TABS[tab]
+        if tab == "submissions" and not manages:
+            text, link = "You haven't handed in any work yet.", ("See my tasks", "?tab=tasks")
+    elif kind == "task" and not manages and tab in ("tasks", ""):
+        text, why = ("You don't have any assignments yet.",
+                     "When a coordinator gives you work, it shows here and on your home page. Meanwhile, the learning resources are a good place to start.")
+        link = ("Explore learning resources", reverse("operations:index", args=["programs"]))
+    elif kind == "task" and manages:
+        link = action_link("Assign a task", "task", "create")
+    elif kind == "meeting" and manages:
+        link = action_link("Schedule a meeting", "meeting", "create")
+    elif kind == "meeting" and tab == "upcoming":
+        text, link = "There are no upcoming meetings.", ("See past meetings", "?tab=past")
+    elif kind == "enrollment" and member:
+        text, why = "You have not joined a program yet.", "Join a program to be placed in a cohort with other members."
+        link = ("See available programs", "?tab=catalog")
+    elif kind == "idea" and workspace.role != Role.MANAGEMENT:
+        text, link = "You have not shared an idea yet.", action_link("Share an idea", "idea", "create")
+    elif kind == "project" and not manages:
+        text, why = "You haven't joined a project yet.", "Ask to join a project that's looking for people, or share your own idea."
+        link = ("See projects to join", reverse("open-projects"))
+    elif kind == "cohort" and manages:
+        link = action_link("New cohort", "cohort", "create")
+    elif kind == "cohort":
+        text, why = "No cohorts are assigned to you yet.", "Management assigns cohorts. Ask them if you expected one."
+    elif kind == "program" and manages:
+        link = action_link("New program", "program", "create")
+    elif kind == "resource" and manages:
+        link = action_link("New resource", "resource", "create")
+    elif kind == "campaign" and manages:
+        link = action_link("New campaign", "campaign", "create")
+    elif kind == "publication" and manages:
+        link = action_link("Post an announcement", "publication", "create")
+    return text, link, why
 
 
 LISTS = {"work": work, "meetings": meetings, "programs": programs, "innovation": innovation, "community": community}

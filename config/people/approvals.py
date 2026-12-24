@@ -60,6 +60,9 @@ def resume(request):
     if not DigiMailIdentity.objects.filter(user=request.user).exists() and not request.GET.get("continue"):
         return redirect("hub:digimail-settings")
     request.session.pop(PENDING,None)
+    from .intake import settled_member
+    if not row.application_id and settled_member(owned):
+        return redirect("dashboard")
     return redirect("hub:home") if row.application_id else redirect("portal-step",step=progress(row)[2])
 
 
@@ -68,10 +71,14 @@ def envelope(row):
     from django.conf import settings
     sequence,done,step=progress(row)
     identity=EmailIdentity.objects.filter(email__iexact=row.email).first()
-    action="Open Member Hub" if row.application_id else "Continue my application"
+    from config.behaviour.features import feature
+    optional=feature("app_settled")
+    action="Open Member Hub" if row.application_id else ("Open my workspace" if optional else "Continue my application")
     body=f"Hello {row.name}, your DigiNorth membership is approved."
     if row.application_id:
         body+=" Your submitted application is saved."
+    elif optional:
+        body+=f" Your answers so far are saved ({done} of {len(sequence)} sections). You don’t need to finish the form to take part."
     else:
         body+=f" You’ve completed {done} of {len(sequence)} sections. Your next section is {LABELS[step]}."
     path=reverse("approval-entry",args=[row.reference])

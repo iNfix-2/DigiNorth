@@ -35,7 +35,7 @@ document.querySelectorAll(".actions .disclosure").forEach((item) => {
 
 // Ask before anything that is sent or cannot be undone.
 document.addEventListener("submit", (event) => {
-  const question = event.target.dataset.confirm;
+  const question = event.submitter?.dataset.confirm || event.target.dataset.confirm;
   if (question && !window.confirm(question)) event.preventDefault();
 });
 
@@ -88,4 +88,27 @@ document.querySelectorAll("[data-marks]").forEach((list) => {
     list.querySelectorAll("input[value=yes]").forEach((input) => { input.checked = true; });
   });
   list.before(bar);
+});
+
+// A row in a bottom sheet that opens another panel (Help) closes the sheet first.
+document.querySelectorAll("[data-close-sheet]").forEach((button) => {
+  button.addEventListener("click", () => button.closest("dialog")?.close());
+});
+
+// Member design dialogs: a link with data-dialog="id" opens that <dialog> (the link still works without JavaScript);
+// data-close-dialog, Escape or a click on the dimmed page closes it.
+document.addEventListener("click", (event) => {
+  const opener = event.target.closest("[data-dialog]");
+  if (opener) {
+    const dialog = document.getElementById(opener.dataset.dialog);
+    if (dialog && typeof dialog.showModal === "function") {
+      event.preventDefault();
+      dialog.showModal();
+      (dialog.querySelector("textarea:not([readonly]),input:not([type=hidden]),select,.m-btn") || dialog).focus();
+    }
+    return;
+  }
+  const closer = event.target.closest("[data-close-dialog]");
+  if (closer) { closer.closest("dialog")?.close(); return; }
+  if (event.target.matches?.("dialog.m-dialog")) event.target.close();
 });

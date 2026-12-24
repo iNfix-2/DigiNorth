@@ -1,16 +1,17 @@
 from datetime import timedelta
 
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 
 from config.accounts.models import Role
 from config.operations import models as m, policies as p, services as s
 from config.operations.screens import record_row
-from config.operations.templatetags.ui import due
+from config.operations.templatetags.ui import due, when
 from config.people.access import assignments, memberships
 from config.people.models import Capability, Invitation, PortalApplication, Profile
-from config.people.onboarding import next_for_member, onboarding
+from config.people.onboarding import next_for_member, onboarding, profile_progress
+from config.guide.journey import members_without_cohort, suggestion
 
 
 def rate(top, bottom, label):
@@ -52,9 +53,12 @@ def attention(workspace, tasks, applications):
     ideas = p.records(workspace, "idea").filter(
         status__in=[m.Idea.Status.SUBMITTED, m.Idea.Status.REVIEW, m.Idea.Status.SHORTLISTED]).count()
     waiting = PortalApplication.objects.filter(status="Submitted").count() if applications else 0
-    mail = 0
+    loose = members_without_cohort(workspace)
+    mail = answers = 0
     if workspace.scope == "ecosystem" and not workspace.identity.development_only:
         mail = m.SharedMail.objects.filter(folder="inbox", unread=True).count()
+        from config.people.followup_queue import waiting_messages
+        answers = len(waiting_messages())
     rows = (
         (waiting, counted(waiting, "new application", "new applications"), "Read and assign a reviewer", "clipboard-list",
          reverse("portal-queue", query={"stage": "submitted", "status": "Submitted"}), "Review applications"),
@@ -66,6 +70,11 @@ def attention(workspace, tasks, applications):
          module_url("work", tab="blockers"), "See blockers"),
         (ideas, counted(ideas, "idea to evaluate", "ideas to evaluate"), "Waiting for a decision", "lightbulb",
          module_url("innovation", tab="ideas", status="awaiting"), "Evaluate ideas"),
+        (loose, counted(loose, "member is not in a cohort", "members are not in a cohort"), "Active members who have not been enrolled yet", "layers",
+         module_url("programs", tab="cohorts"), "See cohorts"),
+        (answers, counted(answers, "message from a member is waiting", "messages from members are waiting"),
+         "Replies and questions from members and registrants with no answer yet", "messages-square",
+         reverse("admin-followups", query={"show": "waiting"}), "See messages"),
         (mail, counted(mail, "unread email", "unread emails"), "In the shared inbox", "mail", reverse("workspace-mail"), "Open mail"),
     )
     return [{"count": count, "title": title, "detail": detail, "icon": icon, "url": url, "label": label}
@@ -83,6 +92,7 @@ def shortcuts(workspace, campaigns=None):
                 ("See opportunities", "compass", module_url("community", tab="opportunities")),
                 ("Update my profile", "user-round", reverse("people:action", args=["profile", 0]))]
     if workspace.role == Role.AMBASSADOR:
+        campaigns = campaigns if campaigns is not None else p.records(workspace, "campaign")
         campaign = campaigns.filter(status="active").order_by("ends").first()
         if campaign:
             links.append(("Record outreach", "megaphone", create("campaign", "outreach", campaign.pk)))
@@ -118,13 +128,24 @@ def overview(workspace, period, applications=False):
         next_requirement = progress["upcoming"]
         people_url = reverse("people:index", fragment="onboarding")
         mine = next_for_member(progress)
+        urgent = active.filter(Q(status=m.Task.Status.REVISION) | Q(due__lt=now)).order_by("due").first()
+        soon = upcoming.filter(starts__lte=now + timedelta(hours=24)).first()
         if mine:
             url = reverse("people:action", args=["profile", 0], query={"field": mine["field"]}) if mine["field"] else people_url
             next_step = step(mine["title"], mine["description"] or "Part of your onboarding", url, "Continue")
+        elif profile_progress(profile)["percent"] < 100:
+            next_step = suggestion("member-profile", reverse("people:action", args=["profile", 0]))
+        elif urgent:
+            next_step = task_step(urgent)
+        elif soon:
+            next_step = step(soon.title, f"Starts {when(soon.starts)}. Check the time, place and joining link.",
+                             reverse("operations:detail", args=["meeting", soon.pk]), "View meeting details")
         elif next_task:
             next_step = task_step(next_task)
+        elif not enrollment:
+            next_step = suggestion("member-program", module_url("programs", tab="catalog"))
         else:
-            next_step = step("You are up to date", "Find a program to join or share an idea.", module_url("programs", tab="catalog"), "See programs")
+            next_step = suggestion("member-projects", module_url("innovation", tab="projects"))
         return {
             "metrics": [
                 tile("Pending tasks", active.count(), "Assigned work remaining", "clipboard-list", "blue", "work"),
@@ -153,9 +174,9 @@ def overview(workspace, period, applications=False):
         if next_task:
             next_step = task_step(next_task)
         elif supported:
-            next_step = step("Check in with your members", f"You support {counted(supported, 'member', 'members')}.", reverse("people:index"), "See my members")
+            next_step = {**suggestion("ambassador-members", reverse("people:index")), "detail": f"You support {counted(supported, 'member', 'members')}."}
         else:
-            next_step = step("You are up to date", "See what is happening in your campaigns.", module_url("community"), "Open campaigns")
+            next_step = suggestion("ambassador-clear", module_url("community"))
         return {
             "metrics": [
                 tile("Outreach activities", total, "Recorded activities", "megaphone", "blue", "community"),
@@ -187,6 +208,7 @@ def overview(workspace, period, applications=False):
         account_id=OuterRef("identity_id"),
     )
     accepted_members = memberships(workspace).filter(Exists(accepted_invitation)).count()
+    active_members = memberships(workspace).filter(status="active").count()
     waiting = attention(workspace, tasks, applications)
     trend = {
         "labels": [(start + timedelta(days=offset)).strftime("%d %b") for offset in buckets],
@@ -194,13 +216,16 @@ def overview(workspace, period, applications=False):
     } if counts else None
     return {
         "metrics": [
-            tile("Total members", accepted_members, "Members who accepted an invitation", "users", "blue", "people"),
+            ("Active members", active_members, "Members whose membership is active", "users", "blue",
+             reverse("people:index", query={"tab": "members", "status": "active"})),
+            ("Accepted invitations", accepted_members, "Members who joined by accepting an invitation", "user-round-plus", "sky",
+             reverse("invitations:history")),
             tile("Active cohorts", p.records(workspace, "cohort").filter(status="active").count(), "Cohorts within scope", "layers", "sky", "programs", tab="cohorts"),
             tile("Active projects", p.records(workspace, "project").filter(stage__completed=False).count(), "Projects in development", "folder-kanban", "violet", "innovation", tab="projects"),
             tile("Pending reviews", pending, "Submitted tasks awaiting review", "clipboard-check", "amber", "work", tab="review"),
         ],
         "next_step": step(waiting[0]["title"], waiting[0]["detail"], waiting[0]["url"], waiting[0]["label"]) if waiting
-        else step("Nothing is waiting on you", "See how the community is doing.", module_url("insights"), "Open Insights"),
+        else suggestion("management-clear", module_url("insights")),
         "attention": waiting, "quick": shortcuts(workspace), "coming_up": coming_up,
         "trend": trend, "trend_rows": list(zip(trend["labels"], trend["values"])) if trend else [],
         "performance": [row for row in [

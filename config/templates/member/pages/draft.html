@@ -1,0 +1,39 @@
+{% extends "member/page.html" %}{% load ui static member_shell %}
+{% block extra_assets %}<script defer src="{% static 'js/draft.js' %}"></script>{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% include "member/crumb.html" with url=work_url label="My work" %}
+  <div class="m-pagetitle"><div><h1>{% if draft.form == "week1" %}Week 1 · Problem map{% else %}{{ task.title }}{% endif %}</h1>{% if due_long %}<p>{{ due_long }}</p>{% endif %}</div>
+    <div class="m-tools">{% if instructions %}<a class="m-link" href="{% url 'operations:detail' 'task' task.pk %}" data-dialog="instructions">{% icon "book-open" %}Instructions</a>{% endif %}{% include "member/about.html" %}</div></div>
+  <form method="post" class="m-card m-pad m-flow" data-draft data-version="{{ draft.version }}" data-url="{% url 'work-draft' task.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version>
+    <input type="hidden" name="step" value="{{ index }}">
+    {% if review %}<div class="m-warning" id="feedback" tabindex="-1"><b>Changes requested by {{ review.reviewer.identity.user.first_name|default:"your reviewer" }}</b><p>{{ review.feedback }}</p></div>{% endif %}
+    <div class="m-pair"><span class="m-row m-tight m-subtle">{% icon "lock" %}Private draft</span><span class="m-small m-green" data-draft-status role="status">{% if saved %}Saved at {{ saved }}{% else %}Ready to edit{% endif %}</span></div>
+    {% if steps|length > 1 %}<ol class="m-hums" aria-label="Sections">{% for item in steps %}<li><a href="?step={{ item.n }}" class="{% if item.done and not item.current %}complete{% endif %}"{% if item.current %} aria-current="step"{% endif %}>{{ forloop.counter }}. {{ item.name }}</a></li>{% endfor %}</ol>{% endif %}
+    <p class="draft-count visually-hidden">{{ done }} of {{ total }} section{{ total|pluralize }} drafted</p>
+    <h2>{{ step_title }}</h2>
+    {% if step.key == "feedback" or step.key == "work" %}{% include "member/parts/draft_asks.html" %}{% endif %}
+    {% for field in fields %}<label class="m-field">{{ field.label }}
+      {% if field.top > 300 and field.key != "who" %}<textarea name="{{ field.key }}" rows="{% if field.top > 1000 %}10{% else %}3{% endif %}" maxlength="{{ field.top }}" placeholder="{{ field.hint }}">{{ field.value }}</textarea>
+      {% else %}<input name="{{ field.key }}" type="text" maxlength="{{ field.top }}" value="{{ field.value }}" placeholder="{{ field.hint }}">{% endif %}</label>{% endfor %}
+    {% if flag %}<label class="m-choice"><input type="hidden" name="{{ flag.0 }}" value=""><input type="checkbox" name="{{ flag.0 }}" value="1"{% if flag_on %} checked{% endif %}><span>{{ flag.1 }}</span></label>{% endif %}
+    {% if show_link %}<label class="m-field">A link to your work <span class="m-optional">(optional)</span><input name="link" type="url" maxlength="500" value="{{ data.link|default:'' }}" placeholder="https://"></label>{% endif %}
+    <p class="m-alert" data-draft-retry hidden><span>Couldn't save. Your words are still here.</span> <button type="button" class="m-link" data-draft-retry-button>Retry</button></p>
+    <div class="m-pair m-wrap"><button type="submit" class="m-link" name="go" value="exit">{% icon "save" %}Save and exit</button>
+      <div class="m-row">{% if index > 0 %}<button type="submit" class="m-btn outline" name="go" value="back">Back</button>{% endif %}
+        {% if last %}<button type="submit" class="m-btn" name="go" value="preview">Preview submission</button>{% else %}<button type="submit" class="m-btn" name="go" value="next">Continue</button>{% endif %}</div></div>
+  </form>
+  {% if introduction %}<details class="m-card m-pad"{% if not data.who %} open{% endif %}><summary class="m-link">{% icon "message-square" %}Start from my introduction</summary>
+    <form method="post" class="m-flow" style="margin-top:14px">{% csrf_token %}
+      <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version><input type="hidden" name="step" value="0"><input type="hidden" name="go" value="intro">
+      <label class="m-field">From your post on {{ introduction.created|date:"j M" }}. Delete what you don't need.<textarea name="excerpt" rows="5" maxlength="800">{{ introduction.body|truncatechars:800 }}</textarea>
+        <small>It's added under “Who faces the problem?”. Your community post stays as it is.</small></label>
+      <button type="submit" class="m-btn soft">{% icon "plus" %}Add to my draft</button></form></details>{% endif %}
+</div>
+{% include "member/parts/draft_dialogs.html" %}
+{% if instructions %}<dialog class="m-dialog" id="instructions" aria-labelledby="instructions-title"><div class="m-dhead"><h2 id="instructions-title">Instructions</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+  <div class="m-dinner"><p class="m-copy">{{ instructions }}</p></div></dialog>{% endif %}
+{% endblock %}

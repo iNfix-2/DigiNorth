@@ -2,15 +2,20 @@
 {% block title %}My onboarding checklist | DigiNorth{% endblock %}
 {% block content %}
 <section class="receipt checklist">
-  <h1>Your onboarding checklist</h1>
+  {% if settled %}<h1>Your application answers</h1>
+  <div class="notice-box good" role="status"><p><strong>You're already a DigiNorth member.</strong> You don't need to finish or send this form. Nothing is waiting on it, and the answers you gave are kept here.</p>
+    <a class="button next" href="{% url 'dashboard' %}">Go to my workspace{% icon "arrow-right" %}</a></div>
+  <div class="checklist-progress"><span>{{ completed }} of {{ total }} sections answered</span><progress aria-label="Sections answered" value="{{ completed }}" max="{{ total }}"></progress></div>
+  {% if continue_url %}<a class="button quiet" href="{{ continue_url }}">Add more answers (optional)</a>{% endif %}
+  {% else %}<h1>Your onboarding checklist</h1>
   <p>{% if app %}Thank you, {{ name }}. Your application is with the review team.{% else %}{{ name }}, your answers are saved after each section. Sign in again to pick up where you left off.{% endif %}</p>
   <div class="checklist-progress"><span>{{ completed }} of {{ total }} sections complete</span><progress aria-label="Application completion" value="{{ completed }}" max="{{ total }}"></progress></div>
-  {% if continue_url %}<a class="button next" href="{{ continue_url }}">Continue to {{ continue_label|lower }}{% icon "arrow-right" %}</a>{% endif %}
+  {% if continue_url %}<a class="button next" href="{{ continue_url }}">Continue to {{ continue_label|lower }}{% icon "arrow-right" %}</a>{% endif %}{% endif %}
   {% if app %}<p class="reference"><strong>Application reference</strong><br><code>{{ app.reference }}</code><br><span class="tag {{ app.status|tone }}">{{ app.status }}</span></p>{% endif %}
   <ol class="checklist-items">
     {% for label,done,url in items %}
     <li{% if done %} class="is-done"{% elif url %} class="is-next"{% endif %}>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span{% if not done %} class="later"{% endif %}>{{ label }}</span>{% endif %}
-    {% if done %}<span class="tag good">Complete</span>{% elif url %}<span class="tag info">Ready to start</span>{% else %}<small class="later">Upcoming</small>{% endif %}</li>
+    {% if done %}<span class="tag good">Complete</span>{% elif settled %}<small class="later">Optional</small>{% elif url %}<span class="tag info">Ready to start</span>{% else %}<small class="later">Upcoming</small>{% endif %}</li>
     {% endfor %}
   </ol>
   <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button quiet">{% icon "log-out" %}Sign out</button></form>

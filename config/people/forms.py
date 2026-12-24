@@ -97,6 +97,8 @@ class RequirementConfigForm(forms.ModelForm):
         source, method = data.get("source"), data.get("method")
         if source == m.Requirement.Source.GUIDELINES and method not in ("", m.Requirement.Method.MEMBER):
             self.add_error("method", "Guidelines use member acknowledgement.")
+        if source == m.Requirement.Source.ORIENTATION and (data.get("material") or "").strip() and not method:
+            self.add_error("method", "Choose who confirms orientation. Until you do, members see this step as \u201cNot open yet\u201d.")
         if source not in (m.Requirement.Source.GUIDELINES, m.Requirement.Source.ORIENTATION) and (method or data.get("material")):
             raise forms.ValidationError("This requirement uses its built-in completion rule.")
         return data

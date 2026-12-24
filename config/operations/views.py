@@ -66,6 +66,10 @@ def index(request, context, module):
                    intro=DESCRIPTIONS[module][workspace.role])
     if module == "insights":
         return insights(request, context)
+    if workspace.role == Role.MEMBER and not request.GET:
+        from config.dashboard.member_pages import PAGES as MEMBER_PAGES
+        if module in MEMBER_PAGES:
+            return MEMBER_PAGES[module](request, context)
     tabs, metrics, side, actions = listings(workspace, module)
     tab = request.GET.get("tab", next(iter(tabs)))
     if tab not in tabs:
@@ -141,7 +145,7 @@ def index(request, context, module):
     query = request.GET.copy()
     query.pop("page", None)
     query["tab"] = tab
-    nothing, nothing_link = nothing_yet(workspace, kind)
+    nothing, nothing_link, nothing_why = nothing_yet(workspace, kind, tab)
     return render(request, "operations/index.html", {
         **context, "actions": actions, "metrics": metrics, "side": side, "tab": tab,
         "beside": any(side.get(part) for part in ("calendar", "photo", "meter", "bars", "trend", "links")),
@@ -149,7 +153,7 @@ def index(request, context, module):
         "rows": [record_row(kind, row, workspace) for row in page], "page": page, "query": query.urlencode(),
         "work_filters": work_filters, "statuses": statuses, "status": status, "search": search,
         "more_filters": len(more_filters), "day": day, "filtering": bool(search or status or more_filters or day),
-        "nothing": nothing, "nothing_link": nothing_link,
+        "nothing": nothing, "nothing_link": nothing_link, "nothing_why": nothing_why,
     })
 
 
@@ -161,6 +165,10 @@ def detail(request, context, kind, pk):
     workspace = context["workspace"]
     item = get_object_or_404(p.records(workspace, kind), pk=pk)
     module = p.KINDS[kind]
+    if workspace.role == Role.MEMBER and kind == "meeting" and not request.GET:
+        from config.dashboard.member_pages import meetings as member_meetings
+        context.update(module=module)
+        return member_meetings(request, context, meeting=item)
     return render(request, "operations/detail.html", {
         **context, "heading": record_title(kind, item, workspace), "kind_name": KIND_NAMES.get(kind, kind.capitalize()), "active_nav": p.MODULES[module],
         "module": module, "kind": kind, **describe(workspace, kind, item),
@@ -272,6 +280,10 @@ def resend_webhook(request):
     event, _ = m.ProviderWebhookEvent.objects.get_or_create(event_id=webhook_id, defaults={
         "event_type": payload.get("type", "unknown"), "provider_id": payload.get("data", {}).get("email_id", ""), "payload": payload,
     })
+    from .mail_delivery import webhook as mail_webhook
+    mail_webhook(event.event_type, event.provider_id)
+    from config.engage.delivery import webhook as engage_webhook
+    engage_webhook(event.event_type, event.provider_id)
     if event.event_type in ("email.sent","email.delivered") and event.provider_id:
         m.SharedMail.objects.filter(provider_id=event.provider_id,folder="scheduled").update(folder="sent")
     status = {"email.delivered": m.NotificationEmail.Status.DELIVERED,
@@ -304,7 +316,19 @@ def notice_queryset(workspace):
     if p.reviews_applications(workspace):
         access |= Q(kind="application")
     ended_support = Q(kind="member", event_key__startswith="support:", event_key__contains=":ended:")
-    return workspace.operations_notices.filter(access | ended_support)
+    return workspace.operations_notices.filter(access | ended_support | Q(kind="community"))
+
+
+NEEDS_YOU = ("community:comment:", "review:", "project-member:", "idea-review:", "engage:", "join-request:", "submission:", "blocker:")
+
+
+def needs_you():
+    """Notices about the person themselves: a reply, a decision, a request waiting for them."""
+    from django.db.models import Q
+    query = Q()
+    for prefix in NEEDS_YOU:
+        query |= Q(event_key__startswith=prefix)
+    return query
 
 
 @workspace_page
@@ -312,6 +336,11 @@ def notice_queryset(workspace):
 def inbox(request, context):
     everything = notice_queryset(context["workspace"])
     items, unread, category = everything, request.GET.get("unread") == "1", request.GET.get("module", "")
+    show = request.GET.get("show", "")
+    if show == "needs":
+        items = items.filter(needs_you())
+    elif show == "updates":
+        items = items.exclude(needs_you())
     if unread:
         items = items.filter(read__isnull=True)
     if category in p.MODULES:
@@ -320,9 +349,11 @@ def inbox(request, context):
     used = set(everything.order_by().values_list("module", flat=True).distinct())
     query = request.GET.copy()
     query.pop("page", None)
-    return render(request, "operations/notices.html", {
+    member = context["workspace"].role == Role.MEMBER
+    return render(request, "member/pages/notifications.html" if member else "operations/notices.html", {
         **context, "heading": "Notifications", "active_nav": "Notifications", "page": page, "query": query.urlencode(), "unread": unread, "module_filter": category,
-        "unread_count": everything.filter(read__isnull=True).count(),
+        "unread_count": everything.filter(read__isnull=True).count(), "show": show,
+        "needs_count": everything.filter(needs_you(), read__isnull=True).count(),
         "areas": [(key, name) for key, name in p.MODULES.items() if key in used],
     })
 
@@ -352,11 +383,51 @@ def account(request, context):
         user.save(update_fields=["first_name", "last_name"])
         messages.success(request, "Account settings saved.")
         return redirect("operations:account")
+    if context["workspace"].role == Role.MEMBER:
+        return member_settings(request, context, form, settings.DIGIMAIL_LOGIN_ENABLED and allowed_member(user))
     return render(request, "operations/form.html", {
         **context, "heading": "Account settings", "active_nav": "Account", "intro": f"You sign in with {context['workspace'].identity.email}",
         "form": form, "fields": form.visible_fields(), "back": reverse("dashboard"), "back_label": "Home",
         "button": "Save name", "password_change_url": reverse("password_change"),
         "digimail_enabled": settings.DIGIMAIL_LOGIN_ENABLED and allowed_member(user),
+    })
+
+
+# The member design's Settings page names each notification area by what it tells you about.
+MEMBER_AREAS = {"community": "Replies and challenges", "work": "Task feedback", "innovation": "Project decisions", "meetings": "Meetings",
+                "programs": "Programs", "people": "My membership", "reminders": "Reminders"}
+
+
+def preference_emails():
+    from config.engage.models import Email
+    return [(Email.Kind.ALERT, "Something for you", "When someone replies to you, uses your idea or asks for your feedback, and you haven't seen it."),
+            (Email.Kind.WEEKLY, "Weekly summary", "Monday morning: your open work, the next meeting and what changed."),
+            (Email.Kind.REPLIES, "Daily replies", "One email a day with replies on the community feed."),
+            (Email.Kind.QUIET, "While you were away", "One email after a week away, only if something is waiting for you."),
+            (Email.Kind.NEWS, "What's new", "Updates about new features and activity.")]
+
+
+def preference_rows(workspace):
+    """Every area and channel with its current switch, and every email with whether it's on. Saving the preferences form
+    sets each switch from the page, so a page must show all of them."""
+    from config.engage.models import Unsubscribe
+    values = {(row.category, row.channel): row.enabled for row in workspace.notification_preferences.all()}
+    rows = [{"category": category, "label": MEMBER_AREAS.get(category, category.title()),
+             "channels": [{"name": channel, "label": label, "enabled": values.get((category, channel), True)}
+                          for channel, label in m.NotificationPreference.CHANNEL_CHOICES]}
+            for category, _ in m.NotificationPreference.CATEGORY_CHOICES]
+    stopped = set(Unsubscribe.objects.filter(workspace=workspace).values_list("kind", flat=True))
+    emails = [{"kind": kind, "label": label, "hint": hint, "on": kind not in stopped} for kind, label, hint in preference_emails()]
+    return rows, emails
+
+
+def member_settings(request, context, form, digimail):
+    rows, emails = preference_rows(context["workspace"])
+    rows.sort(key=lambda row: list(MEMBER_AREAS).index(row["category"]) if row["category"] in MEMBER_AREAS else 99)
+    return render(request, "member/pages/settings.html", {
+        **context, "heading": "Settings", "active_nav": "Settings", "intro": "Control what reaches you and when.",
+        "form": form, "rows": rows, "emails": emails, "digimail_enabled": digimail,
+        "channels": [label for _, label in m.NotificationPreference.CHANNEL_CHOICES],
     })
 
 
@@ -366,20 +437,28 @@ def notification_preferences(request, context):
     workspace = context["workspace"]
     categories = [value for value, _ in m.NotificationPreference.CATEGORY_CHOICES]
     channels = [value for value, _ in m.NotificationPreference.CHANNEL_CHOICES]
+    from config.engage.models import Unsubscribe
+    emails = preference_emails()
     if request.method == "POST":
         for category in categories:
             for channel in channels:
                 enabled = request.POST.get(f"{category}:{channel}") == "on"
                 m.NotificationPreference.objects.update_or_create(workspace=workspace, category=category,
                     channel=channel, defaults={"enabled": enabled})
+        for kind, _label, _hint in emails:
+            if request.POST.get(f"email:{kind}") == "on":
+                Unsubscribe.objects.filter(workspace=workspace, kind=kind).delete()
+            else:
+                Unsubscribe.objects.get_or_create(workspace=workspace, kind=kind)
         messages.success(request, "Notification preferences saved.")
+        if workspace.role == Role.MEMBER:
+            return redirect(reverse("operations:account") + "#notifications")
         return redirect("operations:notification-preferences")
-    values = {(row.category, row.channel): row.enabled for row in workspace.notification_preferences.all()}
-    rows = [{"category": category, "channels": [{"name": channel, "label": label, "enabled": values.get((category, channel), True)}
-                                                for channel, label in m.NotificationPreference.CHANNEL_CHOICES]}
-            for category in categories]
+    if workspace.role == Role.MEMBER:
+        return redirect(reverse("operations:account") + "#notifications")
+    rows, emails = preference_rows(workspace)
     return render(request, "operations/preferences.html", {**context, "heading": "Notification preferences", "active_nav": "Account",
-        "channels": [label for _, label in m.NotificationPreference.CHANNEL_CHOICES], "rows": rows})
+        "channels": [label for _, label in m.NotificationPreference.CHANNEL_CHOICES], "rows": rows, "emails": emails})
 
 
 
@@ -393,6 +472,12 @@ def notice(request, context, pk):
         item.read = timezone.now()
         item.save(update_fields=["read"])
         return redirect("portal-detail", pk=item.target)
+    if item.kind == "community":
+        # Replies, cheers and new challenges in the community feed: the link is always a page on this site.
+        item.read = timezone.now()
+        item.save(update_fields=["read"])
+        local = item.link.startswith("/") and not item.link.startswith("//")
+        return redirect(item.link if local else reverse("community-feed"))
     if item.kind not in p.KINDS or not p.records(workspace, item.kind).filter(pk=item.target).exists():
         raise Http404
     item.read = timezone.now()

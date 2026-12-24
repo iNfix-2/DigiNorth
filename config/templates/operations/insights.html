@@ -1,5 +1,6 @@
 {% extends "layouts/base_dashboard.html" %}{% load ui %}
 {% block photo %}{% include "components/head_photo.html" with name="insights" %}{% endblock %}
+{% block header_action %}{% if workspace.role == "management" and workspace.scope == "ecosystem" and not workspace.identity.development_only %}<div class="actions"><a class="button quiet" href="{% url 'engagement' %}">{% icon "activity" %}Engagement</a><a class="button quiet" href="{% url 'guide-manage' %}">{% icon "compass" %}Guidance</a></div>{% endif %}{% endblock %}
 {% block content %}
 <form method="get" class="panel filters">
   <div class="filter-line">

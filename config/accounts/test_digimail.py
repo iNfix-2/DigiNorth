@@ -40,6 +40,38 @@ class DigiMailLinkTests(TestCase):
         self.assertRedirects(self.callback(), reverse('hub:home'), fetch_redirect_response=False)
         self.assertEqual(self.client.session['_auth_user_id'], str(self.member.pk))
 
+    def approval_for_member(self):
+        from config.people.models import ApplicantIntake, RegistrationApproval
+        identity = EmailIdentity.objects.create(user=self.member, email='member@example.test')
+        boss = get_user_model().objects.create_user('boss')
+        actor = RoleAssignment.objects.create(identity=EmailIdentity.objects.create(user=boss, email='boss@example.test'),
+                                              role=Role.MANAGEMENT, scope=Scope.ECOSYSTEM)
+        intake = ApplicantIntake.objects.create(email='member@example.test', name='Member', identity=identity)
+        return RegistrationApproval.objects.create(intake=intake, actor=actor)
+
+    def test_repeated_connect_page_is_a_success_not_a_conflict(self):
+        # The phone browser gave up on the first try (which connected the account) and loaded the page again.
+        approval = self.approval_for_member()
+        DigiMailIdentity.objects.create(user=self.member, issuer=self.issuer, subject='25')
+        self.client.force_login(self.member)
+        response = self.callback(link_user=str(self.member.pk), subject='25')
+        self.assertRedirects(response, reverse('hub:digimail-settings'), fetch_redirect_response=False)
+        shown = [str(m) for m in response.wsgi_request._messages]
+        self.assertEqual(shown, ['DigiMail connected.'])
+        approval.refresh_from_db()
+        self.assertEqual(approval.issue, '')
+
+    def test_digimail_connected_to_someone_else_is_still_flagged(self):
+        approval = self.approval_for_member()
+        other = get_user_model().objects.create_user('other')
+        DigiMailIdentity.objects.create(user=other, issuer=self.issuer, subject='25')
+        self.client.force_login(self.member)
+        response = self.callback(link_user=str(self.member.pk), subject='25')
+        self.assertEqual([str(m) for m in response.wsgi_request._messages], ['That DigiMail identity is already linked.'])
+        self.assertFalse(DigiMailIdentity.objects.filter(user=self.member).exists())
+        approval.refresh_from_db()
+        self.assertTrue(approval.issue.startswith('DigiMail link conflict'))
+
     def test_unlinked_identity_and_invalid_state_do_not_create_a_session(self):
         self.assertRedirects(self.callback(), reverse('login'), fetch_redirect_response=False)
         self.assertNotIn('_auth_user_id', self.client.session)
@@ -73,7 +105,7 @@ class DigiMailLinkTests(TestCase):
         self.assertContains(self.client.get(reverse('hub:home')), 'Open my workspace')
         dashboard = self.client.get(reverse('dashboard'))
         self.assertTemplateUsed(dashboard, 'dashboards/member.html')
-        self.assertContains(dashboard, 'Welcome back, Ada!')
+        self.assertRegex(dashboard.content.decode(), r'Good (morning|afternoon|evening), Ada')
         self.assertNotContains(dashboard, member.username)
         self.assertEqual(self.client.session[WORKSPACE_SESSION_KEY], workspace.pk)
         self.client.logout()
@@ -130,7 +162,7 @@ class DigiMailLinkTests(TestCase):
         status = self.client.get(url, {'popup': popup})
         self.assertEqual(status.json(), {'status': 'success', 'destination': reverse('dashboard')})
         self.assertEqual(self.client.session[WORKSPACE_SESSION_KEY], workspace.pk)
-        self.assertContains(self.client.get(reverse('dashboard')), 'Welcome back, Grace!')
+        self.assertRegex(self.client.get(reverse('dashboard')).content.decode(), r'Good (morning|afternoon|evening), Grace')
         self.assertFalse(status.cookies)
         self.assertEqual(self.client.get(url, {'popup': 'b' * 32}).json(), {'status': 'pending'})
         self.client.logout()

@@ -59,6 +59,8 @@ class OperationalTests(TestCase):
             with self.subTest(role=workspace.role):
                 self.use(workspace)
                 for module, title in p.MODULES.items():
+                    if workspace.role == Role.MEMBER:
+                        title = {"work": "My work", "programs": "My programs"}.get(module, title)
                     response = self.client.get(f"/{module}/")
                     self.assertContains(response, f"<h1>{title}</h1>")
                     self.assertEqual(response.context["workspace"], workspace)
@@ -332,6 +334,23 @@ class OperationalTests(TestCase):
                 row = self.client.get("/programs/?tab=enrollment").context["rows"][0]
                 self.assertEqual((row["title"], row["facts"]), (title, [("layers", "Cohort A")]))
                 self.assertContains(self.client.get(f"/record/enrollment/{enrollment.pk}/"), f"{title}</h1>")
+
+    def test_members_already_in_a_cohort_of_the_program_are_not_offered_to_apply(self):
+        reference = ProgramReference.objects.create(scope=Scope.ACADEMY, name="Foundations")
+        version = m.ProgramVersion.objects.create(program=reference, objectives="Learn by building.", active=True)
+        cohort = m.Cohort.objects.create(**self.base, title="Foundations cohort", version=version,
+                                         starts=self.now.date(), ends=(self.now + timedelta(days=10)).date(), capacity=5)
+        m.Enrollment.objects.create(cohort=cohort, member=self.membership)
+        Profile.objects.create(identity=self.member.identity, location="Kano", interests="Technology", education="BSc")
+        self.member.identity.user.last_name = "Fixture"
+        self.member.identity.user.save(update_fields=["last_name"])
+        self.use(self.member)
+        page = self.client.get(f"/record/catalog/{version.pk}/")
+        self.assertContains(page, "You&#x27;re enrolled")
+        self.assertContains(page, "Foundations cohort")
+        self.assertNotContains(page, "Apply for program")
+        self.assertContains(self.send("catalog", "apply", version.pk, statement=""), "already enrolled in this program")
+        self.assertFalse(Application.objects.filter(applicant=self.member.identity).exists())
 
     def test_history_names_every_change_in_plain_words(self):
         from config.operations.wording import FORMS, change_name

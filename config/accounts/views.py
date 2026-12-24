@@ -12,6 +12,7 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .access import WORKSPACE_SESSION_KEY, authorised_workspaces
+from .member_links import destination_label, member_destination
 from .forms import SignInForm
 from .throttle import WINDOW, allow_login_attempt
 
@@ -32,8 +33,7 @@ class DigiNorthPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 @require_http_methods(["GET", "POST"])
 def sign_in(request):
     next_url = request.POST.get("next") or request.GET.get("next")
-    hub_destinations = (reverse("hub:home"), reverse("hub:digimail-settings"))
-    hub_next = next_url if settings.DIGIMAIL_LOGIN_ENABLED and next_url in hub_destinations else ""
+    hub_next = member_destination(next_url)
     if request.user.is_authenticated:
         return redirect("approval-resume" if request.session.get("approval_registration") else hub_next or "dashboard")
 
@@ -64,7 +64,7 @@ def sign_in(request):
         offer_digimail = bool(owner and DigiMailIdentity.objects.filter(user_id=owner).exists())
 
     response = render(request, "accounts/login.html", {
-        "form": form, "hub_next": hub_next, "digimail_enabled": offer_digimail,
+        "form": form, "hub_next": hub_next, "digimail_enabled": offer_digimail, "next_label": destination_label(hub_next),
     }, status=status)
     if status == 429:
         response.headers["Retry-After"] = str(int(WINDOW.total_seconds()))

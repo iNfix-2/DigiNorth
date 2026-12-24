@@ -8,7 +8,7 @@
   </header>
   <div class="auth-stack">
   {% if has_workspace %}<a class="button next wide" href="{% url 'dashboard' %}">Open my workspace</a>{% endif %}
-  {% if has_application %}<a class="button {% if has_workspace %}quiet{% else %}next{% endif %} wide" href="{% url 'intake-checklist' %}">View my application</a>{% endif %}
+  {% if has_application %}<a class="button {% if has_workspace %}quiet{% else %}next{% endif %} wide" href="{% url 'intake-checklist' %}">{% if application_settled %}My application answers{% else %}View my application{% endif %}</a>{% endif %}
   <a class="button quiet wide" href="{% url 'hub:digimail-settings' %}">Manage DigiMail sign-in</a>
   </div>
   <form class="auth-footer" method="post" action="{% url 'logout' %}">

@@ -1,11 +1,12 @@
 {% extends "layouts/base_dashboard.html" %}{% load static ui %}
 {% block photo %}{% include "components/head_photo.html" with name=module %}{% endblock %}
-{% block header_action %}{% include "components/create.html" %}{% endblock %}
+{% block header_action %}{% include "components/create.html" %}{% if module == "innovation" %}<div class="actions"><a class="button quiet" href="{% url 'open-projects' %}">{% icon "users-round" %}Projects to join</a></div>{% endif %}{% endblock %}
 {% block content %}
 {% include "components/stats.html" %}
 <div class="{% if beside %}grid is-list{% else %}stack{% endif %}">
   <section class="panel" aria-label="{{ heading }} records">
     {% include "components/tabs.html" %}
+    {% if module == "innovation" and heading == "Assigned projects" %}<p class="panel-body">Open a project to see your next step, find assigned work or share a progress update.</p>{% endif %}
     <form class="filters" method="get" role="search">
       <input type="hidden" name="tab" value="{{ tab }}">
       <div class="filter-line">
@@ -21,7 +22,7 @@
     </form>
     {% if filtering %}<p class="filter-note">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}{% if day %} on {{ day|date:"l j F Y" }}{% endif %}<a href="?tab={{ tab }}">Clear filters</a></p>{% endif %}
     {% if filtering %}{% include "operations/rows.html" with none="Nothing matches. Try fewer filters or a different word." link=None %}
-    {% else %}{% include "operations/rows.html" with none=nothing link=nothing_link %}{% endif %}
+    {% else %}{% include "operations/rows.html" with none=nothing link=nothing_link why=nothing_why %}{% endif %}
     {% include "components/pager.html" with pager_label="Record pages" %}
   </section>
   {% if beside %}<div class="stack">

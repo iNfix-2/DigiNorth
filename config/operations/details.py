@@ -15,6 +15,7 @@ def describe(workspace, kind, item):
     """What a record page shows: its state, short facts, longer text, grouped lists, links, files, history and actions."""
     facts, texts, sections, related, links, actions, history, files = [], [], [], [], [], [], [], []
     status, progress, next_action = "", None, False
+    project_step = None
     management = workspace.role == Role.MANAGEMENT
 
     def action(label, op):
@@ -43,6 +44,9 @@ def describe(workspace, kind, item):
                  ("Priority", item.get_priority_display()), ("Starts", item.starts), ("Assigned", item.assigned),
                  ("Completed", item.completed), ("Finished", item.deadline_condition if item.completed else ""),
                  ("Area", item.get_scope_display()), ("Reference", item.reference)]
+        if workspace.role == Role.MEMBER:
+            # Members see what matters to them; internal labels stay with the team.
+            facts = [(label, value) for label, value in facts if label not in ("Priority", "Area", "Reference", "Assigned to")]
         texts = [("Description", item.description),
                  ("Instructions", item.instructions if item.instructions != item.description else ""),
                  ("Expected deliverable", item.deliverable)]
@@ -98,9 +102,23 @@ def describe(workspace, kind, item):
                 first("Publish assignment", "publish")
             if blocked:
                 first("Resolve blocker", "resolve")
+        if item.assignee_id == workspace.pk and workspace.role == Role.MEMBER and not item.report and item.status in (
+                m.Task.Status.SUBMITTED, m.Task.Status.REVIEW, m.Task.Status.APPROVED):
+            actions.append(("See what I handed in", reverse("work-draft-preview", args=[item.pk])))
         if p.can_review(workspace, item) and item.status in s.WORK_TRANSITIONS:
             first("Review activity report" if item.report else "Review work", "review")
-        if item.assignee_id == workspace.pk and item.status in m.Task.ACCEPTS_WORK and (not item.starts or item.starts <= timezone.now()):
+        if (item.assignee_id == workspace.pk and workspace.role == Role.MEMBER and not item.report and item.status in m.Task.ACCEPTS_WORK
+                and (not item.starts or item.starts <= timezone.now())):
+            # One clear way in: the private draft editor, which saves as you go and hands the work in when you're ready.
+            from config.engage.drafts import form_for
+            from config.engage.models import Draft
+            draft = Draft.objects.filter(task=item, author=workspace).first()
+            label = ("Add what's missing" if item.status == m.Task.Status.REVISION else "Continue my draft" if draft and draft.data
+                     else "Write my Week 1" if form_for(item) == "week1" else "Start my work")
+            actions.insert(0, (label, reverse("work-draft", args=[item.pk])))
+            next_action = True
+            actions[1:1] = [action_link("Report a problem", kind, "blocker", item.pk)]
+        elif item.assignee_id == workspace.pk and item.status in m.Task.ACCEPTS_WORK and (not item.starts or item.starts <= timezone.now()):
             hand_in = "Submit activity report" if item.report else "Submit work"
             mine = [("Update progress", "progress"), ("Report blocker", "blocker")]
             if item.status == m.Task.Status.ASSIGNED:
@@ -174,7 +192,12 @@ def describe(workspace, kind, item):
         applications = Application.objects.filter(applicant=workspace.identity, program=item.program).order_by("-pk")
         for application in applications[:10]:
             facts.append((f"Application {application.pk}", application.get_status_display()))
-        if not applications.exclude(status=ApplicationStatus.DRAFT).exists():
+        # Someone already in a cohort of this program has nothing to apply for: say where they are instead.
+        enrolled = (m.Enrollment.objects.filter(member__identity=workspace.identity, cohort__version__program=item.program,
+                                                completed__isnull=True).select_related("cohort").order_by("-pk").first())
+        if enrolled:
+            facts.insert(0, ("You're enrolled", enrolled.cohort.title))
+        elif not applications.exclude(status=ApplicationStatus.DRAFT).exists():
             first("Apply for program", "apply")
     elif kind == "version":
         status = "Open for enrollment" if item.active else "Closed"
@@ -257,7 +280,23 @@ def describe(workspace, kind, item):
         milestones = list(item.milestones.order_by("due")[:30])
         people("Milestones", [(milestone.title, f"{when(milestone.due)} · {milestone.outcome or milestone.deliverable}",
                                "Approved" if milestone.approved else "Open") for milestone in milestones])
-        children("Tasks", "task", p.records(workspace, "task").filter(project=item))
+        tasks = p.records(workspace, "task").filter(project=item)
+        children("Tasks", "task", tasks)
+        if not management:
+            mine = tasks.filter(assignee=workspace).exclude(status__in=m.Task.INACTIVE)
+            task = mine.filter(status__in=m.Task.ACCEPTS_WORK).order_by("due", "pk").first() or mine.order_by("pk").first()
+            if task:
+                project_step = (f"{task.title} · {task.get_status_display()}",
+                                "Open your task to see its instructions, deliverable and current progress.",
+                                "Open my task", row_link("task", task))
+            elif pending := item.milestones.filter(approved=False).order_by("due", "pk").first():
+                project_step = (f"Next project milestone · {pending.title}",
+                                f"{pending.deliverable} You have no individual task assigned. Use a project update to share your input on this milestone.",
+                                *action_link("Share a milestone update", kind, "project-update", item.pk))
+            else:
+                project_step = ("You have no open assignment on this project.",
+                                "Review the project objectives below. If you’re ready to contribute, record a project update describing what you can take on. Your assigned work will appear here.",
+                                *action_link("Record a project update", kind, "project-update", item.pk))
         history.extend((update.get_category_display(), update.notes, update.created) for update in item.updates.order_by("-created")[:25])
         action("Record project update", "project-update")
         links.extend((label, url) for label, url in [("Repository", item.repository), ("Demonstration", item.demo_url)] if url)
@@ -316,7 +355,7 @@ def describe(workspace, kind, item):
                 action("Record referral", "referral")
                 history.extend(("Referral", f"{referral.member}: {referral.outcome}", referral.created)
                                for referral in item.referrals.select_related("member__identity__user").order_by("-created")[:30])
-    return {"status": status, "progress": progress, "facts": [fact for fact in facts if fact[1] not in (None, "")],
+    return {"project_step": project_step, "status": status, "progress": progress, "facts": [fact for fact in facts if fact[1] not in (None, "")],
             "texts": [text for text in texts if text[1]], "sections": sections, "related": related, "links": links,
             "actions": actions, "next_action": next_action, "history": history,
             "files": [(file.filename, reverse("operations:evidence", args=[file.pk])) for file in files]}

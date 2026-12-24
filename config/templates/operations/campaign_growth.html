@@ -1,0 +1,9 @@
+{% extends "operations/campaign_shell.html" %}{% load ui %}
+{% block workspace %}
+<section class="panel" aria-labelledby="funnel-title">
+  <header class="panel-head"><h2 id="funnel-title">From invitation to member</h2><span class="panel-count">{{ campaign_total }} campaign{{ campaign_total|pluralize }}</span></header>
+  <div class="panel-body">{% include "operations/campaign_metrics.html" %}
+    <p class="panel-note">Some mail servers never confirm delivery, so Delivered can be lower than Clicked.</p></div>
+</section>
+{% include "operations/campaign_people.html" %}
+{% endblock %}

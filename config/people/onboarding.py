@@ -117,7 +117,7 @@ def onboarding(member, profile, scope, *, requirements=None, actor=None):
             "required": item.required, "field": fields.get(item.source), "label": label, "available": available,
             "material": item.material if available else "", "date": date if done else None,
             "can_complete": bool(member and actor and not done and available and item.method == actor.role),
-            "version": item.version,
+            "version": item.version, "source": item.source,
         })
     required = [step for step in steps if step["required"]]
     score = sum(step["done"] for step in required)

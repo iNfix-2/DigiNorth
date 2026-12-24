@@ -1,0 +1,29 @@
+{% extends "engage/community_base.html" %}{% load ui engage %}
+{% block back %}<a class="back-link" href="{% url 'challenges' %}">{% icon "arrow-left" %}Challenges</a>{% endblock %}
+{% block header_action %}{% if can_moderate %}<a class="button quiet small" href="{% url 'challenge-edit' item.pk %}">{% icon "pencil" %}Edit</a>{% endif %}{% endblock %}
+{% block community %}
+<div class="grid community-grid">
+  <div class="stack">
+    <section class="panel challenge-hero">
+      <p class="eyebrow">{% icon "flag" %}{% if upcoming %}Starts {{ item.starts|day_label }}{% elif open %}On now · ends {{ item|closes }}{% else %}Ended {{ item|closes }}{% endif %}</p>
+      <p class="challenge-brief">{{ item.brief|linebreaksbr }}</p>
+      <div class="challenge-foot"><span class="tag good">{{ item.points }} points</span><span class="panel-note">{{ entries|length }} {% if entries|length == 1 %}entry{% else %}entries{% endif %}</span></div>
+    </section>
+    {% if mine %}<p class="notice-line is-good">{% icon "circle-check" %}<span>You've taken part. <a href="#post-{{ mine.pk }}">View my entry</a>.</span></p>
+    {% if waiting %}<section class="panel community-starter"><p class="eyebrow">{% icon "messages-square" %}Help another member</p>
+      <p><strong>{{ waiting.author.identity.user.first_name|default:"A member" }}</strong> hasn't had a reply yet: “{{ waiting.body|truncatechars:140 }}”</p>
+      <p class="panel-note">What could you help with? Or what would you test first?</p>
+      <p><a class="button" href="{% url 'community-post' waiting.pk %}#reply-{{ waiting.pk }}">Reply</a> <a class="text-link" href="{% url 'community-feed' %}">Skip</a></p></section>{% endif %}
+    {% elif open %}<section class="panel" aria-labelledby="enter-title">
+      <header class="panel-head"><h2 id="enter-title">Your entry</h2><span class="panel-note">Shared on the feed for everyone</span></header>
+      {% include "engage/_composer.html" with entry=True placeholder="Write your entry here…" action=request.path bare=True button="Share my entry" %}
+    </section>
+    {% elif upcoming %}<p class="notice-line">{% icon "clock" %}<span>This challenge hasn't started, so only the DigiNorth team can see it.</span></p>
+    {% else %}<p class="notice-line">{% icon "clock" %}<span>This challenge has closed. <a href="{% url 'challenges' %}">See what's on now</a>.</span></p>{% endif %}
+    {% for post in entries %}{% include "engage/_post.html" %}{% empty %}
+      {% if not upcoming %}<div class="panel empty is-guided">{% icon "message-square" %}<span>No entries yet. {% if open %}Be the first!{% endif %}</span></div>{% endif %}
+    {% endfor %}
+  </div>
+  <aside class="stack">{% include "engage/_side.html" %}</aside>
+</div>
+{% endblock %}

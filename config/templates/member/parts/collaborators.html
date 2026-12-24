@@ -1,0 +1,6 @@
+{% load ui engage %}<section class="m-card m-pad m-guidecard">
+  <h3>Find a collaborator</h3>
+  {% if people %}<div class="m-faces">{% for person in people %}<img class="m-pic" src="{{ person.face_url }}" width="32" height="32" alt="" loading="lazy">{% endfor %}</div>{% endif %}
+  <p class="m-small">Meet people interested in the same problems as you.</p>
+  <a class="m-link" href="{% url 'members' %}">Explore members</a>
+</section>

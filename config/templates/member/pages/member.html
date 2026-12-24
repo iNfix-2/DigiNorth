@@ -1,0 +1,29 @@
+{% extends "member/page.html" %}{% load ui member_shell %}
+{% block crumb %}{% url 'members' as back %}{% include "member/crumb.html" with url=back label="People" %}{% endblock %}
+{% block content %}
+<div class="m-columns">
+  <div class="m-stack">
+    <section class="m-card m-pad m-flow" aria-labelledby="person-name">
+      <div class="m-person m-person-lg">{% include "member/parts/face.html" with person=card.workspace size=64 %}<div>
+        <h2 id="person-name">{{ card.name }}</h2><p class="m-subtle">{{ card.line }}</p>{% if card.institution %}<p class="m-subtle">{{ card.institution }}</p>{% endif %}</div></div>
+      {% if card.skills or card.interests %}<div class="m-chips">{% for s in card.skills %}<span class="m-tag">{{ s }}</span>{% endfor %}{% for s in card.interests %}<span class="m-tag lilac">{{ s }}</span>{% endfor %}</div>{% endif %}
+      {% if card.projects %}<p class="m-small">{% icon "folder-kanban" %} {{ card.projects|join:", " }}</p>{% endif %}
+      {% if card.me %}<a class="m-link" href="{% url 'people:index' %}">{% icon "pencil" %}Edit my profile</a>{% endif %}
+    </section>
+    <section class="m-card m-pad m-stacks" aria-labelledby="their-work"><h2 id="their-work">Contributions</h2>
+      {% for entry in portfolio %}{% include "member/parts/portfolio_entry.html" with readonly=True %}{% empty %}
+      <p class="m-subtle">{% if card.me %}Nothing shared yet. <a href="{% url 'portfolio' %}">Open my portfolio</a> to choose what members see.{% else %}Nothing shared yet.{% endif %}</p>{% endfor %}
+    </section>
+    <section class="m-stack" aria-labelledby="their-posts"><h2 id="their-posts" class="m-qtitle">{% if card.me %}My latest posts{% else %}Latest posts{% endif %}</h2>
+      {% for post in posts %}{% include "member/parts/post.html" %}{% empty %}<p class="m-subtle">{% if card.me %}You haven't posted yet. <a href="{% url 'community-feed' %}">Write your first post</a>.{% else %}No posts yet.{% endif %}</p>{% endfor %}
+    </section>
+  </div>
+  <aside class="m-stack">
+    <section class="m-card m-pad m-stacks" aria-labelledby="their-points"><h2 id="their-points">Taking part</h2>
+      <p class="m-row">{% icon "star" %}<span><b>{{ standing.total }}</b> point{{ standing.total|pluralize }} in all · {{ standing.month }} this month</span></p>
+      {% if standing.streak %}<p class="m-row">{% icon "flame" %}<span>{{ standing.streak }} week{{ standing.streak|pluralize }} in a row</span></p>{% endif %}
+      {% if card.active %}<p class="m-row">{% icon "circle-check" %}<span>Active this week</span></p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -2,13 +2,22 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from config.accounts import views as accounts
+from config.accounts import recovery, views as accounts
 from config.dashboard.views import dashboard
+from config.operations import mail_api as mail
+from config.operations import campaigns, audience_crm
 from config.operations.shared_mail import mailbox
-from config.people import intake, portal, approvals
+from config.people import intake, portal, approvals, followup_queue
 from django.views.generic import TemplateView
 
 urlpatterns = [
+    path("dashboard/follow-ups/", followup_queue.followups, name="admin-followups"),
+    path("dashboard/mail/campaigns/", campaigns.dashboard, name="campaigns"),
+    path("dashboard/mail/audiences/<int:pk>/", campaigns.saved_audience, name="saved-audience"),
+    path("dashboard/mail/campaigns/workshop-dec18/", campaigns.workshop_report, name="campaign-workshop"),
+    path("dashboard/mail/campaigns/<int:pk>/", campaigns.dashboard, name="campaign-detail"),
+    path("outreach/<uuid:token>/", campaigns.public_action, name="outreach-join"),
+    path("outreach/<uuid:token>/stop/", campaigns.public_action, {"stop": True}, name="outreach-stop"),
     path("community/nethawk-visit/", TemplateView.as_view(template_name="portal/nethawk_gallery.html"), name="nethawk-gallery"),
     path("membership/approved/<uuid:reference>/", approvals.entry, name="approval-entry"),
     path("membership/continue/", approvals.resume, name="approval-resume"),
@@ -27,13 +36,53 @@ urlpatterns = [
     path("people/community-applications/<int:pk>/proposal/", portal.attachment, name="portal-attachment"),
     path("", portal.landing, name="index"),
     path("login/", accounts.sign_in, name="login"),
+    path("login/reset/", recovery.reset_request, name="password-reset"),
+    path("login/reset/<str:uid>/<str:token>/", recovery.reset_confirm, name="password-reset-confirm"),
+    path("login/link/", recovery.link_request, name="sign-in-link-request"),
+    path("login/link/<str:token>/", recovery.link_use, name="sign-in-link"),
+    path("login/setup/", recovery.setup_request, name="account-setup-request"),
     path("logout/", accounts.sign_out, name="logout"),
     path("dashboard/mail/", mailbox, name="workspace-mail"),
+    path("dashboard/mail/audience/", audience_crm.directory, name="mail-crm"),
+    path("dashboard/mail/audience/<int:pk>/", audience_crm.history, name="mail-crm-history"),
+    path("dashboard/mail/api/folders/", mail.folders),
+    path("dashboard/mail/api/list/", mail.listing),
+    path("dashboard/mail/api/poll/", mail.poll),
+    path("dashboard/mail/api/message/<int:pk>/", mail.message),
+    path("dashboard/mail/api/message/<int:pk>/html/", mail.message_html),
+    path("dashboard/mail/api/message/<int:pk>/act/", mail.act),
+    path("dashboard/mail/api/start/", mail.start),
+    path("dashboard/mail/api/draft/", mail.save),
+    path("dashboard/mail/api/draft/<int:pk>/", mail.draft),
+    path("dashboard/mail/api/draft/<int:pk>/discard/", mail.discard),
+    path("dashboard/mail/api/draft/<int:pk>/review/", mail.review),
+    path("dashboard/mail/api/draft/<int:pk>/preview/", mail.preview),
+    path("dashboard/mail/api/draft/<int:pk>/send/", mail.send),
+    path("dashboard/mail/api/draft/<int:pk>/test/", mail.send_test),
+    path("dashboard/mail/api/message/<int:pk>/retry/", mail.retry),
+    path("dashboard/mail/api/message/<int:pk>/cancel/", mail.cancel),
+    path("dashboard/mail/api/message/<int:pk>/deliveries/", mail.deliveries),
+    path("dashboard/mail/api/people/", mail.people),
+    path("dashboard/mail/api/groups/", mail.groups),
+    path("dashboard/mail/api/audience/", mail.audience),
+    path("dashboard/mail/api/records/", mail.records),
+    path("dashboard/mail/api/upload/", mail.upload),
+    path("dashboard/mail/api/file/<uuid:key>/", mail.download),
+    path("dashboard/mail/api/file/<uuid:key>/remove/", mail.remove_file),
+    path("dashboard/mail/api/pdf/", mail.pdf),
+    path("dashboard/mail/api/templates/", mail.templates),
+    path("dashboard/mail/api/templates/<int:pk>/", mail.template_act),
+    path("dashboard/mail/api/snippets/", mail.snippets),
+    path("dashboard/mail/api/snippets/<int:pk>/", mail.snippet_act),
+    path("mail/image/<uuid:key>/<str:name>", mail.image, name="mail-image"),
     path("dashboard/", dashboard, name="dashboard"),
     path("dashboard/workspace/", accounts.switch_workspace, name="switch_workspace"),
     path("account/password/", accounts.DigiNorthPasswordChangeView.as_view(), name="password_change"),
     path("people/", include("config.people.urls")),
     path("invitations/", include(("config.people.invitation_urls", "invitations"), namespace="invitations")),
     path("admin/", admin.site.urls),
+    path("", include("config.engage.urls")),
+    path("", include("config.behaviour.urls")),
+    path("", include("config.guide.urls")),
     path("", include("config.operations.urls")),
 ]

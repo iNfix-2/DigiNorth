@@ -97,7 +97,7 @@ h3 {font-size:1rem;font-weight:700}
 /* Headline numbers */
 .stats {display:flex;flex-wrap:wrap;gap:1px;border:1px solid var(--line);border-radius:var(--radius-large);background:var(--line);overflow:hidden}
 .stats>* {display:grid;flex:1 1 9rem;align-content:start;gap:.2rem;min-width:0;padding:1rem 1.25rem;background:var(--paper);color:var(--ink);text-decoration:none}
-.stats strong {font:700 1.75rem/1.1 var(--display);letter-spacing:-.02em}
+.stats strong {font:700 clamp(1.2rem,5vw,1.75rem)/1.1 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
 .stats span {color:var(--soft);font-weight:500;line-height:1.35}
 .stats small {color:var(--soft)}
 .stats a:hover {background:var(--wash)}
@@ -380,7 +380,7 @@ h3 {font-size:1rem;font-weight:700}
 .mail-files {border:1px solid var(--line);border-radius:var(--radius)}
 .mail-files li:first-child a {border-top:0}
 .composer {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
-.composer .field>label,.tool-form .field>label {display:block;margin-bottom:.35rem}
+.composer .field>label:not(.choice),.tool-form .field>label:not(.choice) {display:block;margin-bottom:.35rem}
 .composer textarea {min-height:16rem}
 .composer .plain-details[open] {display:grid;gap:1rem}
 .composer .plain-details[open] .field {margin-top:.75rem}

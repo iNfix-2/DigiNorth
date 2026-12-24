@@ -30,3 +30,13 @@ def record_logout(sender, request, user, **kwargs):
     from .activity import record_event
     if request is not None:
         record_event(request, user, "Signed out")
+
+
+@receiver(post_save, sender="people.ApplicantIntake", dispatch_uid="people.mail_contact_for_registration")
+def add_registration_contact(sender, instance, created, raw, using, **kwargs):
+    if created and not raw:
+        from config.operations.models import MailContact
+        email = instance.email.strip().lower()
+        MailContact.objects.using(using).get_or_create(email__iexact=email, defaults={
+            "email": email, "name": (instance.name or email)[:100],
+        })

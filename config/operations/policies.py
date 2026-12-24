@@ -254,5 +254,6 @@ def visible_notices(workspace):
     return [item for item in candidates if (
         item.target in allowed.get(item.kind, ())
         or (item.kind == "member" and item.event_key.startswith("support:") and ":ended:" in item.event_key)
+        or item.kind == "community"
     )][:8]
 

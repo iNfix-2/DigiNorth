@@ -1,0 +1,17 @@
+{% load ui %}<section class="panel crm-people" id="people" aria-labelledby="people-title">
+  <header class="panel-head"><h2 id="people-title">{{ label }}<span class="panel-count">{{ page.paginator.count }} {% if page.paginator.count == 1 %}person{% else %}people{% endif %}</span></h2>{% include "operations/save_selection.html" %}</header>
+  {% if page.object_list %}<div class="table-wrap"><table class="table crm-table">
+    {% if recipients %}<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Clicked</th><th scope="col">Registered</th><th scope="col">Follow-up</th></tr></thead>
+    <tbody>{% for r in page %}<tr>
+      <th scope="row" data-label="Name"><a href="{% url 'mail-crm-history' r.contact_id %}">{{ r.contact.name }}</a><small>{{ r.delivery.email|readable }}</small></th>
+      <td data-label="Email"><span class="tag {{ r.delivery.get_status_display|tone }}">{{ r.delivery.get_status_display }}</span>{% if r.delivery.reason %}<small>{{ r.delivery.reason }}</small>{% endif %}</td>
+      <td data-label="Clicked">{% if r.clicked %}{{ r.clicked|date:"j M, H:i" }}{% else %}<span class="crm-none">No</span>{% endif %}</td>
+      <td data-label="Registered">{% if r.registered %}{{ r.registered|date:"j M, H:i" }}{% else %}<span class="crm-none">No</span>{% endif %}</td>
+      <td data-label="Follow-up">{% if r.reminder %}<span class="tag {{ r.reminder.get_status_display|tone }}">{{ r.reminder.get_status_display }}</span>{% else %}<span class="crm-none">Not sent</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+    {% else %}<thead><tr><th scope="col">Name</th><th scope="col">Email address</th></tr></thead>
+    <tbody>{% for c in page %}<tr><th scope="row" data-label="Name"><a href="{% url 'mail-crm-history' c.pk %}">{{ c.name }}</a></th><td data-label="Email address">{{ c.email|readable }}</td></tr>{% endfor %}</tbody>{% endif %}
+  </table></div>
+  {% else %}<p class="empty">{% icon "users" %}<span>Nobody is at this step yet.</span></p>{% endif %}
+  {% include "components/pager.html" with query=page_query pager_label="People pages" %}
+</section>

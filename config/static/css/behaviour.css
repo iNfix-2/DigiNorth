@@ -1,0 +1,26 @@
+/* Behavioural intelligence (management only). Builds on dashboard.css and engage.css. */
+.bh-tabs {overflow-x:auto;white-space:nowrap}
+.bh-period {display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;margin:1rem 0}
+.bh-period small {color:var(--faint)}
+.bh-attention {display:grid;gap:.75rem;margin:0 0 1.25rem;padding:0;list-style:none}
+.bh-attention li {padding:1rem 1.1rem;border:1px solid var(--line);border-left-width:4px;border-radius:var(--radius)}
+.bh-attention li.is-high {border-left-color:var(--bad)}
+.bh-attention li.is-medium {border-left-color:var(--warn)}
+.bh-attention li.is-low {border-left-color:var(--calm)}
+.bh-attention-title {margin:0 0 .5rem}
+.bh-attention dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.4rem 1rem;margin:0 0 .75rem}
+.bh-attention dt {font-size:.78rem;color:var(--faint);text-transform:uppercase;letter-spacing:.03em}
+.bh-attention dd {margin:0}
+.bh-figures small {display:block;margin-top:.35rem;color:var(--soft);font-size:.8rem;line-height:1.35}
+.bh-figures dd {font-size:1.35rem}
+.bh-stages {display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem;margin:1rem 0;padding:0;list-style:none;counter-reset:stage}
+.bh-stages li {display:flex;gap:.6rem;align-items:center;padding:.75rem;border-radius:var(--radius);background:var(--info-wash)}
+.bh-stages b {font-size:1.4rem;min-width:2ch;text-align:center}
+.bh-stages span {display:flex;flex-direction:column}
+.bh-stages small {color:var(--soft)}
+.bh-register-head {display:flex;justify-content:space-between;gap:1rem;align-items:center;margin:1rem 0}
+.bh-findings a {display:flex;flex-direction:column;flex:1;color:inherit;text-decoration:none}
+.bh-findings li {display:flex;gap:1rem;align-items:center}
+.bh-findings small {color:var(--faint)}
+.bh-report pre {white-space:pre-wrap;font-size:.8rem}
+.bh-period select {width:auto;min-width:11rem}

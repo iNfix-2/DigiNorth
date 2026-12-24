@@ -4,7 +4,7 @@
   {% for message in messages %}<div class="message" role="status">{% icon "circle-check" %}<span>{{ message }}</span></div>{% endfor %}
   <header class="auth-heading">
     <h1 id="auth-title">Sign in to DigiNorth</h1>
-    <p>{% if request.session.approval_registration and not digimail_enabled %}Use the email address you registered with and your DigiNorth password. After sign-in, you can connect your DigiMail account, even if it uses a different address.{% else %}Enter your credentials to open your workspace.{% endif %}</p>
+    <p>{% if next_label and not request.session.approval_registration %}{{ next_label }}{% elif request.session.approval_registration and not digimail_enabled %}Use the email address you registered with and your DigiNorth password. After sign-in, you can connect your DigiMail account, even if it uses a different address.{% else %}Enter your credentials to open your workspace.{% endif %}</p>
   </header>
   {% if form.non_field_errors %}
     <div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>
@@ -27,7 +27,7 @@
     </div>
     <div class="auth-options">
       <label class="remember">{{ form.remember }} <span>{{ form.remember.label }}</span></label>
-      <details class="auth-help"><summary>Forgot password?</summary><p>Password recovery is coming later. Contact your workspace administrator for help.</p></details>
+      <a class="auth-help" href="{% url 'password-reset' %}">Forgot password?</a>
     </div>
     <button type="submit" class="button next wide" data-sign-in-button>Sign In</button>
     <p class="visually-hidden" role="status" data-sign-in-status></p>
@@ -36,8 +36,9 @@
     <p class="auth-or"><span>or</span></p>
     <form class="digimail-actions" method="post" action="{% url 'hub:digimail-sign-in' %}"{% if not request.session.approval_registration %} data-digimail-popup{% endif %}>
       {% csrf_token %}
-      <button class="button wide digimail-fill" type="submit" name="action" value="sign-in">
-        <img src="{% static 'images/digimail-mark-white.svg' %}" alt="" width="22" height="18">
+      {% if hub_next %}<input type="hidden" name="next" value="{{ hub_next }}">{% endif %}
+      <button class="button quiet wide" type="submit" name="action" value="sign-in">
+        <img src="{% static 'images/digimail-mark-black.svg' %}" alt="" width="22" height="18">
         Sign in with DigiMail
       </button>
       {% if not request.session.approval_registration %}<button class="button quiet wide" type="submit" name="action" value="create">
@@ -47,5 +48,7 @@
     </form>
     {% if not request.session.approval_registration %}{% include "accounts/digimail_popup.html" %}{% endif %}
   {% endif %}
-  <p class="auth-footer">Not a member yet? <a href="{% url 'portal-home' %}">Apply to join DigiNorth</a></p>
+  {% if not digimail_enabled %}<p class="auth-or"><span>or</span></p>{% endif %}
+  <a class="auth-link" href="{% url 'sign-in-link-request' %}{% if hub_next %}?next={{ hub_next|urlencode }}{% endif %}">{% icon "mail" %}Email me a sign-in link</a>
+  <p class="auth-footer">Approved but never set up your account? <a href="{% url 'account-setup-request' %}">Get a setup link</a><br>Not a member yet? <a href="{% url 'portal-home' %}">Apply to join DigiNorth</a></p>
 {% endblock %}

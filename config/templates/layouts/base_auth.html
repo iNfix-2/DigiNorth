@@ -9,14 +9,17 @@
   <link rel="preload" href="{% static 'fonts/archivo-wide-720.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonts/onest-400-800.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
-  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=activation-20261203">
+  <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=signin-card-20261223">
   <script defer src="{% static 'js/auth.js' %}?v=activation-20261203"></script>
 </head>
-<body>
-  <main class="auth">
-    <a class="brand" href="{% url 'index' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="40" height="40">DigiNorth</a>
-    <div class="trace-photo auth-photo"><img src="{% static 'images/site/members-810.webp' %}" srcset="{% static 'images/site/members-560.webp' %} 560w, {% static 'images/site/members-810.webp' %} 810w" sizes="(max-width: 56rem) 100vw, 55vw" width="810" height="910" alt="DigiNorth members smiling together during a community visit" fetchpriority="high"></div>
-    <section class="auth-card"{% block card_attributes %} aria-labelledby="auth-title"{% endblock %}>{% block content %}{% endblock %}</section>
+<body class="auth-page">
+  {% comment %}The approved member design's sign-in (Design_Reference screen 07): one centred card with the DigiNorth mark.
+  Every sign-in, recovery, activation and DigiMail page uses it, for staff and members alike.{% endcomment %}
+  <main class="auth" data-layout="card">
+    <section class="auth-card"{% block card_attributes %} aria-labelledby="auth-title"{% endblock %}>
+      <a class="brand" href="{% url 'index' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="32" height="32">DigiNorth</a>
+      {% block content %}{% endblock %}
+    </section>
   </main>
 </body>
 </html>

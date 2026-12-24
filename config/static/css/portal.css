@@ -148,6 +148,9 @@ fieldset label:has(input:checked),.consent:has(input:checked) {border-color:var(
 .consent input {margin-top:.15rem}
 .buttons {display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--line)}
 .buttons .button:last-child {margin-left:auto}
+.idea-later {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1rem;margin:0 0 1.75rem;padding:1rem 1.125rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--wash)}
+.idea-later p {flex:1 1 18rem;margin:0}
+.idea-later .button {flex:none}
 .review {border:1px solid var(--line);border-radius:var(--radius);margin-bottom:.75rem}
 .review summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.25rem;padding:.5rem 1rem;font-size:1.0625rem;font-weight:700;list-style:none}
 .review summary::-webkit-details-marker {display:none}
@@ -237,3 +240,11 @@ fieldset label:has(input:checked),.consent:has(input:checked) {border-color:var(
   .gallery-grid figure {grid-column:auto!important}
   .site-footer nav {grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.5rem;width:100%}
 }
+
+/* Outreach invitation and stop pages */
+.outreach-actions {display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.5rem}
+.receipt>.outreach-small {margin:1.5rem 0 0;padding-top:1.25rem;border-top:1px solid var(--line);font-size:.9375rem}
+/* Release 1 (app_settled): an approved member's unsent form reads as optional, not as a to-do */
+.receipt .notice-box {margin:1rem 0 1.4rem;padding:1rem 1.1rem;border-radius:var(--radius);background:var(--good-wash);color:var(--ink)}
+.receipt .notice-box p {margin:0 0 .8rem}
+.receipt .notice-box .button {margin:0}

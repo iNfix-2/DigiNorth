@@ -7,4 +7,5 @@
     {% if row.progress is not None %}<span class="record-progress{% if row.progress_label %} is-labelled{% endif %}"><progress value="{{ row.progress }}" max="100" aria-label="{{ row.progress_label|default:'Progress' }}"></progress><small>{% if row.progress_label %}{{ row.progress_label }} {% endif %}{{ row.progress }}%</small></span>{% endif %}
     {% if row.status and not quiet %}<span class="record-state"><span class="tag {{ row.status|tone }}">{{ row.status }}</span></span>{% endif %}
     {% icon "chevron-right" %}</a></li>{% endfor %}
-</ul>{% else %}<p class="empty">{% icon "inbox" %}<span>{{ none|default:"No matching records in this workspace." }}{% if link %} <a href="{{ link.1 }}">{{ link.0 }}</a>{% endif %}</span></p>{% endif %}
+</ul>{% elif why %}<div class="empty is-guided">{% icon "inbox" %}<div><p><strong>{{ none }}</strong></p><p>{{ why }}</p>{% if link %}<a class="button quiet small" href="{{ link.1 }}">{{ link.0 }}{% icon "arrow-right" %}</a>{% endif %}</div></div>
+{% else %}<p class="empty">{% icon "inbox" %}<span>{{ none|default:"No matching records in this workspace." }}{% if link %} <a href="{{ link.1 }}">{{ link.0 }}</a>{% endif %}</span></p>{% endif %}

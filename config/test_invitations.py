@@ -156,7 +156,7 @@ class InvitationFlowTests(TestCase):
         self.assertEqual(m.Invitation.objects.get(email="ada@example.test").status, m.Invitation.Status.OUTSTANDING)
         body = page.content.decode()
         for expected in ("Activate your account", "Welcome to DigiNorth, Ada Lovelace", "Invited email address", "Create password",
-                         "Confirm password", "Activate Account", "/static/css/auth.css?v=activation-20261203",
+                         "Confirm password", "Activate Account", "/static/css/auth.css?v=signin-card-20261223",
                          "/static/js/auth.js?v=activation-20261203", "/static/images/diginorth-logo.png"):
             self.assertIn(expected, body)
         self.assertFalse(page.context["form"].fields["password1"].disabled)
@@ -199,7 +199,7 @@ class InvitationFlowTests(TestCase):
             HTTP_REFERER="http://127.0.0.1:8000/login/")
         self.assertRedirects(logged_in, reverse("dashboard"), fetch_redirect_response=False)
         dashboard = recipient.get(reverse("dashboard"), HTTP_HOST="127.0.0.1")
-        self.assertContains(dashboard, "Welcome back, Ada!")
+        self.assertRegex(dashboard.content.decode(), r"Good (morning|afternoon|evening), Ada")
         self.assertTrue(dashboard.context["onboarding"]["steps"][0]["done"])
         self.assertEqual(dashboard.context["onboarding"]["steps"][0]["date"], invitation.accepted_at)
         self.assertContains(self.client.get(reverse("invitations:history")), "Accepted")

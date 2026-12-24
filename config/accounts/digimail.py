@@ -55,9 +55,12 @@ def home(request):
     feature_enabled()
     if not allowed_member(request.user):
         return redirect('dashboard')
+    from config.people.intake import settled_member
+    intake = owner_intake(request.user)
     return render(request, 'accounts/member_hub.html', {
         'has_workspace': authorised_workspaces(request.user).exists(),
-        'has_application': bool(owner_intake(request.user)),
+        'has_application': bool(intake),
+        'application_settled': settled_member(intake),
     })
 
 
@@ -83,11 +86,14 @@ def requested_popup(request):
     return value if POPUP_ID.fullmatch(value) else ''
 
 
+from .member_links import member_destination
+
+
 def finish(request, pending, destination, success=False):
     popup = pending.get('popup')
     if not popup:
         return redirect(destination)
-    route = reverse(destination)
+    route = member_destination(destination) or reverse(destination)
     request.session[POPUP_RESULT] = {
         'id': popup, 'success': success, 'destination': route, 'finished': time.time(),
     }
@@ -100,12 +106,13 @@ def finish(request, pending, destination, success=False):
 def finish_member_sign_in(request, pending, user):
     if request.session.get("approval_registration"):
         return finish(request,pending,"approval-resume",success=True)
+    destination = member_destination(pending.get("next"))
     workspace = authorised_workspaces(user).first()
     if workspace:
         request.session[WORKSPACE_SESSION_KEY] = workspace.pk
-        return finish(request, pending, 'dashboard', success=True)
+        return finish(request, pending, destination or 'dashboard', success=True)
     request.session.pop(WORKSPACE_SESSION_KEY, None)
-    return finish(request, pending, 'hub:home', success=True)
+    return finish(request, pending, destination or 'hub:home', success=True)
 
 
 @never_cache
@@ -129,6 +136,7 @@ def begin(request, link_user=None, create_account=False):
 
     state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     pending = {'state': state, 'started': time.time(), 'link_user': link_user, 'popup': requested_popup(request)}
+    pending["next"] = member_destination(request.POST.get("next")) if not link_user else ""
     try:
         scope = 'openid' if link_user else 'openid email profile'
         options = {} if link_user else {'approval_prompt': 'auto'}
@@ -276,6 +284,11 @@ def callback(request):
             with transaction.atomic():
                 DigiMailIdentity.objects.create(user=request.user, issuer=issuer, subject=subject)
         except IntegrityError:
+            # A slow phone browser can give up on this page and load it again while the first try is still finishing:
+            # the first try connects the account, and the repeat then finds it connected. That is a success, not a clash.
+            if DigiMailIdentity.objects.filter(user=request.user, issuer=issuer, subject=subject).exists():
+                messages.success(request, 'DigiMail connected.')
+                return finish(request, pending, "approval-resume" if request.session.get("approval_registration") else fallback, success=True)
             from config.people.models import RegistrationApproval
             RegistrationApproval.objects.filter(intake__identity__user=request.user).update(issue='DigiMail link conflict — review with applicant')
             messages.error(request, 'That DigiMail identity is already linked.')

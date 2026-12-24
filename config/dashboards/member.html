@@ -1,37 +1,33 @@
 {% extends "layouts/base_dashboard.html" %}{% load ui %}
-{% block head %}{% include "components/banner.html" with photo="images/site/banner-member.webp" alt="DigiNorth members smiling for a group photograph" %}{% endblock %}
+{% comment %}Member Home, as approved in the member design (screens 01–04). Wide: two columns, two-thirds / one-third.
+At 960 px and below one column: greeting, next step, activity, progress, meeting, projects, collaborators.
+Every panel comes from dashboard/member_home.home(). Nothing here is sample data.{% endcomment %}
+{% block body_class %} m-home{% endblock %}
+{% block page_guide %}{% endblock %}
+{% block head %}
+<div class="m-pair m-hello">
+  <h1>{{ heading }} <span class="m-wave" aria-hidden="true">👋</span></h1>
+  <p class="m-date m-row">{% icon "calendar-days" %}<time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"l, j F Y" }}</time>{% if workspace.identity.development_only %} <span class="m-tag gray">Demo data</span>{% endif %}</p>
+</div>
+{% endblock %}
 {% block content %}
-{% include "components/home_stats.html" %}
-{% include "components/quick.html" %}
-<div class="grid">
-  <div class="stack">
-    <section class="panel">
-      <header class="panel-head"><h2>My tasks</h2><a href="{% url 'operations:index' 'work' %}">All my work</a></header>
-      {% include "operations/rows.html" with rows=tasks none="No open tasks. New work will appear here." %}
-    </section>
-    <section class="panel">
-      <header class="panel-head"><h2>Getting set up</h2><a href="{% url 'people:index' %}">My profile</a></header>
-      <div class="panel-body">
-        {% if not has_profile_name %}<p class="message note">{% icon "info" %}<span><a href="{% url 'people:action' 'profile' 0 %}">Add your name</a> so people know who you are.</span></p>{% endif %}
-        {% include "components/meter.html" with label="Profile completion" value=onboarding.profile.percent %}
-        {% include "components/meter.html" with label="Onboarding progress" value=onboarding.percent note=onboarding.state %}
-        {% if onboarding.steps %}<ul class="checks">
-          {% for item in onboarding.steps %}<li{% if item.done %} class="is-done"{% elif item == onboarding.upcoming %} class="is-next"{% endif %}>{% if item.done %}{% icon "circle-check" %}{% else %}{% icon "circle" %}{% endif %}<span>{{ item.title }}{% if not item.required %} <small class="optional">(optional)</small>{% endif %}</span><small>{{ item.label|plain }}</small></li>{% endfor %}
-        </ul>{% endif %}
-      </div>
+<div class="m-columns m-homegrid">
+  <div class="m-stack">
+    {% include "member/parts/next_step.html" with act=home.action %}
+    {% include "member/parts/activity.html" with feed=home.activity %}
+    <section class="m-homeprojects" aria-labelledby="m-projects-title">
+      <div class="m-pair m-section-title"><h2 id="m-projects-title">Projects for you</h2><a class="m-link" href="{% url 'open-projects' %}">All projects</a></div>
+      {% if home.projects %}<div class="m-two">{% for card in home.projects %}{% include "member/parts/project_card.html" %}{% endfor %}</div>
+      {% else %}<div class="m-card">{% include "member/parts/empty.html" with icon_name="folder-kanban" text="No project matches you right now. See every team that’s looking for people on Projects." %}</div>{% endif %}
     </section>
   </div>
-  <div class="stack">
-    <section class="panel">
-      <header class="panel-head"><h2>Coming up</h2><a href="{% url 'operations:index' 'meetings' %}">All meetings</a></header>
-      {% include "operations/rows.html" with rows=coming_up none="No meetings scheduled." quiet=True %}
-    </section>
-    <section class="panel">
-      <header class="panel-head"><h2>My program</h2><a href="{{ program_url }}">{% if enrolled %}Open{% else %}Find a program{% endif %}</a></header>
-      <div class="panel-body"><p class="panel-lead">{{ program }}</p>
-        {% for label, value, tone in program_progress %}{% include "components/meter.html" %}{% endfor %}</div>
-    </section>
-    {% include "components/updates.html" %}
+  <div class="m-stack">
+    {% if home.progress %}{% include "member/parts/progress.html" with work=home.progress firsts=home.firsts %}
+    {% else %}<section class="m-card m-progress" aria-labelledby="m-progress-title"><div class="m-pair m-progress-head"><h2 id="m-progress-title">My progress</h2></div>
+      {% include "member/parts/empty.html" with icon_name="clipboard-list" text="No open assignments. New work from your cohort will appear here." %}</section>{% endif %}
+    {% if home.meeting %}{% include "member/parts/meeting.html" with meeting=home.meeting %}
+    {% else %}<section class="m-card m-rsvp"><h2>Coming up</h2>{% include "member/parts/empty.html" with icon_name="calendar-days" text="Waiting for the team to schedule the next meeting. It will appear here." %}</section>{% endif %}
+    {% include "member/parts/collaborators.html" with people=home.people %}
   </div>
 </div>
 {% endblock %}
