@@ -50,3 +50,6 @@ node_modules/
 .next/
 # Members' private work uploads (DIGINORTH_WORK_FILE_ROOT). Never commit them.
 /private-work-files/
+
+# Release working folders (code snapshots, backups, staging databases and sign-ins, screenshots). Private: never commit.
+/release-packages/

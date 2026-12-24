@@ -32,4 +32,5 @@ release: what it changed and why, how it was tested, and the scripts that put it
 - The polish folder's `hotfix-*/` subfolders are copies of the files each hotfix changed at the time. The current versions
   are in `config/`.
 - Not kept in git: code snapshots and backups, staging databases and sign-ins, review screenshots and recordings, and
-  logs. They stay on the server, outside the repository.
+  logs. They stay on the server in `release-packages/` (one folder per release), which git ignores. The newest
+  release's `rollback.sh` there is the working undo.
