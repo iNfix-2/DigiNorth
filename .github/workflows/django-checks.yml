@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 10
     env:
       DJANGO_DEBUG: "1"
+      DJANGO_TIME_ZONE: Africa/Lagos
       DIGINORTH_DATABASE_BACKEND: sqlite
       DIGINORTH_SQLITE_PATH: ci.sqlite3
       DIGINORTH_ASSISTANT: "off"

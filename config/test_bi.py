@@ -501,7 +501,7 @@ class Assistant(TestCase):
         return self.client.post(reverse("bi-ask"), json.dumps({"q": q, "page": "home", **extra}), content_type="application/json").json()
 
     def test_status_without_a_key_is_reports_mode(self):
-        with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": ""}):
+        with mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "", "DIGINORTH_ASSISTANT": "on"}):
             s = A.status()
         self.assertEqual(s["mode"], "reports")
         self.assertIn("ANTHROPIC_API_KEY", s["missing"])
