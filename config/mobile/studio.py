@@ -120,6 +120,7 @@ def catalogue(request, ws, pk, op, write):
                     "open": bool(opening and not opening.closed and x.lead_id != ws.pk),
                     "joined": joined,
                     "studio": joined and hasattr(x, "studio"),
+                    "kind": x.studio.kind if hasattr(x, "studio") else "",
                     "request": (
                         "pending"
                         if ask.accepted is None
