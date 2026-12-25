@@ -304,8 +304,24 @@ def process(request, resource, write, body):
         if not ws:
             raise PermissionDenied
     if resource == "me" and not write:
+        program = ""
+        photo = None
+        if ws:
+            from config.people.models import Membership, Profile
+
+            program = Membership.objects.filter(
+                identity_id=ws.identity_id, scope=ws.scope
+            ).values_list("program__name", flat=True).first() or ""
+            image = Profile.objects.filter(identity_id=ws.identity_id).values_list(
+                "photo", flat=True
+            ).first()
+            if image and len(image) <= 128 * 1024:
+                photo = base64.b64encode(image).decode("ascii")
         return {
             "name": request.user.get_full_name(),
+            "firstName": request.user.first_name.strip(),
+            "program": program,
+            "photo": photo,
             "id": request.user.pk,
             "spaces": [{"id": s.pk, "name": s.get_scope_display()} for s in spaces],
             "workspace": ws.pk if ws else None,

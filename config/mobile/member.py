@@ -521,15 +521,26 @@ def dispatch(request, ws, resource, write):
         )
         return {}
     if route == "work" and not write:
-        return {
-            "items": list(
-                p.records(ws, "task")
-                .filter(assignee=ws)
-                .exclude(status="draft")
-                .order_by("due", "pk")
-                .values("id", "title", "status", "due")[:50]
-            )
+        tasks = list(
+            p.records(ws, "task")
+            .filter(assignee=ws)
+            .exclude(status="draft")
+            .order_by("due", "pk")
+            .select_related(None).only("title", "status", "due", "report")[:50]
+        )
+        # Reading Home must not start a new draft or change the next action.
+        saved = {
+            row.task_id: row
+            for row in e.Draft.objects.filter(author=ws, task__in=tasks)
         }
+        items = []
+        for task in tasks:
+            row = saved.get(task.pk) or e.Draft(form=drafts.form_for(task), data={})
+            item = {"id": task.pk, "title": task.title, "status": task.status, "due": task.due}
+            if task.status in drafts.WRITABLE and not task.report:
+                item["progress"] = drafts.progress(row)
+            items.append(item)
+        return {"items": items}
     if route == "notices":
         if write:
             notice = notices.get(pk=pk)

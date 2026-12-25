@@ -107,7 +107,7 @@ def unanswered_post(workspace):
     """A recent question or first post from someone else that nobody has replied to yet."""
     since = timezone.now() - timedelta(days=21)
     from config.engage.points import posts_for
-    rows = (posts_for(workspace).filter(hidden=None, created__gte=since).exclude(author=workspace)
+    rows = (posts_for(workspace).filter(hidden=None, created__gte=since).exclude(author__identity_id=workspace.identity_id)
             .annotate(replies=Count("comments", filter=Q(comments__hidden=None))).filter(replies=0).defer("image")
             .select_related("author__identity__user").order_by("-created"))
     return rows.filter(kind=Post.Kind.QUESTION).first() or rows.first()
@@ -192,8 +192,7 @@ def pick(workspace, progress_row=None, now=None):
                           "While you wait for a reply, your answer can help another team.")
         post = unanswered_post(workspace)
         if post:
-            name = post.author.identity.user.first_name or "A member"
-            return action("help", "Help a teammate", f"{name} asked: “{post.body.strip()[:120]}”", reverse("community-post", args=[post.pk]),
+            return action("help", "Help a teammate", "A teammate is waiting for a first reply. Read their post and share a suggestion.", reverse("community-post", args=[post.pk]),
                           "Reply", 3, "Nobody has replied yet.")
     question = live_questions(workspace).first()
     if question:

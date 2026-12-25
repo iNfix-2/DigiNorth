@@ -198,6 +198,24 @@ class Mobile(TestCase):
         self.api(self.a, path, {"text": "late"}, 409)
         self.assertFalse(self.api(self.a, path)["open"])
 
+    def test_home_personalisation_and_section_counts(self):
+        from config.people.models import Profile
+        from config.dashboard.member_home import unanswered_post
+
+        program = ProgramReference.objects.create(name="Foundations", scope=self.scope)
+        Membership.objects.filter(identity=self.member.identity).update(program=program)
+        Profile.objects.update_or_create(identity=self.member.identity, defaults={"photo": b"photo"})
+        me = self.api(self.a, "me")
+        self.assertEqual(me["program"], "Foundations")
+        self.assertEqual(me["photo"], "cGhvdG8=")
+        self.assertIsNone(self.api(self.b, "me")["photo"])
+        item = self.api(self.a, "work")["items"][0]
+        self.assertEqual(item["progress"], [0, 3])
+        self.assertFalse(e.Draft.objects.filter(author=self.member).exists())
+        other = e.Post.objects.create(author=self.mentor, kind="question", body="A long question " * 12)
+        e.Post.objects.create(author=self.member, kind="question", body="Mine")
+        self.assertEqual(unanswered_post(self.member), other)
+
     def test_work_to_community(self):
         t = f"work/{self.task.pk}"
         d = self.api(self.a, t)
