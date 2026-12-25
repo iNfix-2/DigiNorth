@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}{% load static ui %}
+{% block title %}Nethawk visit photos | DigiNorth{% endblock %}
+{% block share_title %}DigiNorth members at Nethawk Solutions Limited{% endblock %}
+{% block content %}
+<section class="visit-gallery">
+<a class="text-link" href="{% url 'index' %}#nethawk-visit">{% icon "arrow-left" %}Community activities</a>
+<h1>A visit to Nethawk Solutions Limited</h1>
+<p>Six photographs from the DigiNorth visit.</p>
+<div class="gallery-grid">
+<figure><img loading="eager" src="{% static 'images/community-activities/nethawk-group.webp' %}" width="1080" height="810" alt="DigiNorth visitors gathered for a group portrait."><figcaption>DigiNorth visitors gathered for a group portrait.</figcaption></figure>
+<figure><img loading="lazy" src="{% static 'images/community-activities/nethawk-visitors.webp' %}" width="810" height="1080" alt="Visitors listening during the visit."><figcaption>Visitors listening during the visit.</figcaption></figure>
+<figure><img loading="lazy" src="{% static 'images/community-activities/nethawk-equipment.webp' %}" width="810" height="1080" alt="A group gathered beside equipment on the workbench."><figcaption>A group gathered beside equipment on the workbench.</figcaption></figure>
+<figure><img loading="lazy" src="{% static 'images/community-activities/nethawk-visit.webp' %}" width="810" height="1080" alt="Members looking at equipment and notes on the table."><figcaption>Members looking at equipment and notes on the table.</figcaption></figure>
+<figure><img loading="lazy" src="{% static 'images/community-activities/nethawk-group-detail.webp' %}" width="810" height="1080" alt="A closer view of the group portrait."><figcaption>A closer view of the group portrait.</figcaption></figure>
+<figure><img loading="lazy" src="{% static 'images/community-activities/nethawk-group-two.webp' %}" width="1080" height="810" alt="A second group photograph at Nethawk Solutions Limited."><figcaption>A second group photograph at Nethawk Solutions Limited.</figcaption></figure>
+</div>
+<a class="text-link" href="{% url 'index' %}#nethawk-visit">{% icon "arrow-left" %}Community activities</a>
+</section>{% endblock %}

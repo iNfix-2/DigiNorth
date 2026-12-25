@@ -1,0 +1,17 @@
+{% extends "member/page.html" %}{% load ui static member_shell %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'learn' as back %}{% include "member/crumb.html" with url=back label="Learn" %}
+  <section class="m-card"><div class="m-dhead"><h2>Ask for help</h2></div>
+    <form method="post" class="m-dinner">{% csrf_token %}
+      <p>Your question goes in Community, where every member can see and reply.{% if plan and mentors %} {{ mentors }} mentor{{ mentors|pluralize }} on {{ plan.track.name }} will also be told.{% endif %}</p>
+      {% if mentorship %}<p class="m-note m-row">{% icon "users-round" %}<span>Something only for your mentor? <a href="{% url 'learn-mentorship' mentorship.pk %}">Ask in your shared space</a> instead.</span></p>{% endif %}
+      <label class="m-field">Your question<textarea name="question" rows="5" maxlength="2800" required minlength="10" placeholder="What are you trying to do, what did you try, and what happened?"></textarea></label>
+      <button type="submit" class="m-btn wide">{% icon "circle-help" %}Post my question</button>
+    </form></section>
+  {% if asked %}<section class="m-card m-pad m-stacks" aria-labelledby="asked-title"><h2 id="asked-title">Your recent questions</h2>
+    <ul class="m-list">{% for row in asked %}<li><a class="m-rowlink" href="{% url 'community-post' row.post.pk %}"><span class="m-circle">{% icon "message-circle" %}</span><span><b>{{ row.post.body|truncatechars:90 }}</b><small>{{ row.created|since }} · {% if row.replies %}{{ row.replies }} repl{{ row.replies|pluralize:"y,ies" }}{% else %}No replies yet{% endif %}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

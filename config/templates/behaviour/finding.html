@@ -1,0 +1,13 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/behaviour.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'behaviour' %}?tab=register">{% icon "arrow-left" %}Research register</a>{% endblock %}
+{% block content %}
+<form method="post" class="panel form bh-finding">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}<div class="field{% if field.errors %} has-error{% endif %}">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="optional">(optional)</span>{% endif %}</label>
+    {{ field }}{% if field.help_text %}<small class="help">{{ field.help_text }}</small>{% endif %}
+    {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+  <p class="actions"><button class="button">Save</button><a class="button quiet" href="{% url 'behaviour' %}?tab=register">Cancel</a></p>
+</form>
+{% endblock %}

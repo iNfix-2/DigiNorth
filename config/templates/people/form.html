@@ -1,0 +1,3 @@
+{% extends "operations/form.html" %}{% load static ui %}
+{% block extra_assets %}{% if photo_form %}<script defer src="{% static 'js/people.js' %}"></script>{% endif %}{% endblock %}
+{% block form_top %}{% if photo_form %}<div class="photo-preview" data-photo-preview>{% if has_photo %}<img class="portrait" src="{% url 'people:own_photo' %}" alt="Your photo" width="128" height="128">{% else %}<span class="portrait" aria-hidden="true">{{ initials }}</span>{% endif %}</div>{% endif %}{% endblock %}

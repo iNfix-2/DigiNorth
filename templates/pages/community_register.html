@@ -1,0 +1,1673 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="{% static 'js/public-form-theme.js' %}"></script>
+    <script defer src="{% static 'js/public-form-motion.js' %}"></script>
+    <title>Join the DigiNorth Community</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    /* Premium Onboarding CSS */
+    :root {
+        --brand-blue: #0052FF;
+        --brand-blue-hover: #0043CC;
+        --brand-blue-light: #E5EDFF;
+        --navy-dark: #0A142F;
+        --navy-light: #1E293B;
+        --gray-50: #F8FAFC;
+        --gray-100: #F1F5F9;
+        --gray-200: #E2E8F0;
+        --gray-300: #CBD5E1;
+        --gray-400: #94A3B8;
+        --gray-500: #64748B;
+        --white: #FFFFFF;
+        --error: #EF4444;
+        --success: #10B981;
+        
+        --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        --shadow-lg: 0 20px 40px -15px rgba(0, 50, 150, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.04);
+        
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --radius-xl: 16px;
+        --radius-2xl: 24px;
+        
+        --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        background: #f2f7ff;
+        font-family: 'Outfit', sans-serif;
+        color: var(--navy-dark);
+        min-height: 100vh;
+        position: relative;
+        overflow-x: hidden;
+    }
+
+    /* Subtle DigiNorth Watermark Background */
+    .bg-watermark {
+        position: fixed;
+        right: -100px;
+        bottom: -50px;
+        width: 650px;
+        height: 650px;
+        opacity: 0.06;
+        pointer-events: none;
+        z-index: 0;
+        background-image: url("{% static 'images/digi.png' %}");
+        background-repeat: no-repeat;
+        background-size: contain;
+        background-position: center right;
+    }
+    
+    /* Clean Header */
+    .onboarding-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 2.5rem;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+    
+    .onboarding-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-decoration: none;
+        color: var(--navy-dark);
+        font-weight: 700;
+        font-size: 1.35rem;
+    }
+    
+    .onboarding-brand img {
+        height: 34px;
+    }
+
+    /* Page Layout */
+    .onboarding-page-container {
+        max-width: 1480px;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 4rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .onboarding-grid {
+        display: grid;
+        grid-template-columns: 400px minmax(0, 1fr);
+        gap: 2.5rem;
+        align-items: start;
+    }
+
+    @media (max-width: 1023px) {
+        .onboarding-grid {
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+    }
+
+    /* Desktop Identity Panel */
+    .desktop-identity-panel {
+        padding-top: 0.25rem;
+        position: relative;
+        position: sticky;
+        top: 98px;
+    }
+
+    @media (max-width: 1023px) {
+        .desktop-identity-panel {
+            display: none;
+        }
+    }
+
+    .identity-title {
+        font-size: 2.75rem;
+        font-weight: 800;
+        line-height: 1.15;
+        color: var(--navy-dark);
+        letter-spacing: -0.03em;
+        margin-bottom: 1.25rem;
+    }
+
+    .identity-eyebrow, .step-kicker, .field-kicker, .identity-runtime {
+        color: var(--brand-blue);
+        font: 600 0.72rem/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .identity-eyebrow { margin-bottom: 1rem; }
+
+    .identity-runtime {
+        display: inline-flex;
+        margin-top: 2rem;
+        padding: 0.55rem 0.7rem;
+        background: rgba(229, 237, 255, 0.7);
+        border: 1px solid rgba(0, 82, 255, 0.15);
+        border-radius: 6px;
+        color: #2451b8;
+        letter-spacing: 0.03em;
+        text-transform: none;
+    }
+
+    .desktop-identity-panel::after {
+        display: none;
+    }
+
+    .identity-divider {
+        width: 48px;
+        height: 4px;
+        background: var(--brand-blue);
+        border-radius: 2px;
+        margin-bottom: 1.5rem;
+    }
+
+    .identity-description {
+        font-size: 1.05rem;
+        line-height: 1.6;
+        color: var(--gray-500);
+        margin-bottom: 1.5rem;
+    }
+
+    .build-visual {
+        position: relative;
+        min-height: 300px;
+        margin: 0 -1rem 0.8rem;
+        display: grid;
+        place-items: center;
+        background: url("{% static 'images/diginorth-circuit-field.webp' %}") center/contain no-repeat;
+    }
+
+    .build-mark {
+        width: 148px;
+        height: 148px;
+        object-fit: contain;
+        filter: drop-shadow(0 18px 30px rgba(0, 82, 255, 0.18));
+        opacity: 0;
+        transform: translateY(8px) scale(0.94);
+        animation: mark-resolve 0.75s 0.45s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+
+    .build-node {
+        position: absolute;
+        padding: 0.42rem 0.52rem;
+        border: 1px solid rgba(0, 82, 255, 0.16);
+        border-radius: 5px;
+        background: rgba(255,255,255,.86);
+        color: #6f86aa;
+        font: 600 0.6rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+        opacity: 0;
+        animation: node-pulse 0.45s ease forwards;
+    }
+
+    .build-node--identity { top: 34px; left: 4px; animation-delay: .1s; }
+    .build-node--stack { top: 64px; right: 0; animation-delay: .25s; }
+    .build-node--network { bottom: 30px; left: 0; animation-delay: .4s; }
+    .build-node--community { bottom: 22px; right: 0; animation-delay: .55s; }
+
+    .system-sequence {
+        margin: -0.25rem auto 1.35rem;
+        max-width: 270px;
+        padding: 0.78rem 0.92rem;
+        border: 1px solid rgba(0, 82, 255, 0.16);
+        border-radius: 7px;
+        background: rgba(255,255,255,.76);
+        color: #64748b;
+        font: 500 0.68rem/1.72 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .system-sequence span { display: block; opacity: 0; animation: sequence-line .35s ease forwards; }
+    .system-sequence span:nth-child(1) { animation-delay: .65s; }
+    .system-sequence span:nth-child(2) { animation-delay: .82s; }
+    .system-sequence span:nth-child(3) { animation-delay: .99s; }
+    .system-sequence span:nth-child(4) { animation-delay: 1.16s; }
+    .system-sequence span:nth-child(5) { animation-delay: 1.33s; color: #059669; }
+
+    @keyframes mark-resolve { to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes node-pulse { 50% { opacity: 1; box-shadow: 0 0 0 5px rgba(0,82,255,.06); } 100% { opacity: .92; } }
+    @keyframes sequence-line { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+
+    .benefits-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .benefit-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.875rem 1rem;
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(8px);
+        border-radius: var(--radius-lg);
+        border: 1px solid rgba(226, 232, 240, 0.6);
+        transition: var(--transition);
+    }
+
+    .benefit-item:hover {
+        background: #ffffff;
+        box-shadow: var(--shadow-sm);
+        transform: translateY(-2px);
+    }
+
+    .benefit-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--brand-blue-light);
+        color: var(--brand-blue);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1.1rem;
+    }
+
+    .benefit-text {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--navy-light);
+    }
+
+    /* Main Registration Card */
+    .form-container {
+        background: var(--white);
+        border-radius: var(--radius-2xl);
+        padding: 3rem;
+        box-shadow: var(--shadow-lg);
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(226, 232, 240, 0.7);
+        scroll-margin-top: 100px;
+    }
+
+    @media (max-width: 640px) {
+        .form-container {
+            padding: 1.75rem 1.25rem;
+            border-radius: var(--radius-xl);
+        }
+    }
+
+    /* Progress Indicator */
+    .progress-wrapper {
+        margin-bottom: 2.75rem;
+        position: relative;
+        padding: 0 10px;
+    }
+
+    .progress-bar-bg {
+        height: 3px;
+        background-color: var(--gray-200);
+        border-radius: 2px;
+        position: absolute;
+        top: 15px;
+        left: 5%;
+        right: 5%;
+        z-index: 1;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background-color: var(--brand-blue);
+        border-radius: 2px;
+        width: 0%;
+        transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .progress-steps {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        z-index: 2;
+    }
+
+    .step-indicator {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        width: 78px;
+    }
+
+    .step-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background-color: var(--white);
+        border: 2px solid var(--gray-300);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font: 700 0.75rem/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: 0.04em;
+        font-weight: 700;
+        color: var(--gray-400);
+        transition: var(--transition);
+        box-shadow: 0 0 0 4px var(--white);
+    }
+
+    .step-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--gray-400);
+        text-align: center;
+        transition: var(--transition);
+        white-space: nowrap;
+    }
+
+    .step-number {
+        display: block;
+        color: var(--gray-400);
+        font: 600 0.64rem/1 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        letter-spacing: 0.08em;
+    }
+
+    .step-runtime {
+        margin: 0.8rem auto 0;
+        width: max-content;
+        max-width: 100%;
+        padding: 0.3rem 0.55rem;
+        border: 1px solid var(--brand-blue-light);
+        border-radius: 5px;
+        background: #f8fbff;
+        color: var(--brand-blue);
+        font: 600 0.66rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: .03em;
+    }
+
+    .step-indicator.active .step-circle {
+        border-color: var(--brand-blue);
+        background-color: var(--brand-blue);
+        color: var(--white);
+        box-shadow: 0 0 0 4px var(--brand-blue-light);
+    }
+    
+    .step-indicator.active .step-label {
+        color: var(--navy-dark);
+        font-weight: 700;
+    }
+
+    .step-indicator.completed .step-circle {
+        border-color: var(--brand-blue);
+        background-color: var(--brand-blue);
+        color: transparent;
+        position: relative;
+    }
+
+    .step-indicator.completed .step-circle::after {
+        content: "✓";
+        position: absolute;
+        color: white;
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+
+    .step-indicator.completed .step-label {
+        color: var(--brand-blue);
+        font-weight: 600;
+    }
+
+    /* Step Content & Smooth Transitions */
+    .step-content {
+        display: none;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .step-content.active {
+        display: block;
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        .build-mark, .build-node, .system-sequence span { opacity: 1; transform: none; }
+    }
+
+    .step-header {
+        margin-bottom: 2.25rem;
+        text-align: center;
+    }
+
+    .step-kicker { margin-bottom: 0.6rem; }
+
+    .step-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: var(--navy-dark);
+        letter-spacing: -0.02em;
+        scroll-margin-top: 104px;
+    }
+
+    .step-description {
+        color: var(--gray-500);
+        font-size: 0.95rem;
+        max-width: 500px;
+        margin: 0 auto;
+        line-height: 1.5;
+    }
+
+    /* Form Inputs */
+    .form-group {
+        margin-bottom: 1.75rem;
+    }
+    
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+    }
+
+    @media (max-width: 640px) {
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        color: var(--navy-dark);
+        font-size: 0.9375rem;
+    }
+
+    .field-kicker {
+        display: block;
+        margin-bottom: 0.38rem;
+        color: var(--gray-500);
+        font-size: 0.63rem;
+    }
+
+    .required::after {
+        content: " *";
+        color: var(--error);
+    }
+    
+    .optional-tag {
+        color: var(--gray-400);
+        font-weight: 400;
+        font-size: 0.8125rem;
+        margin-left: 0.35rem;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    select,
+    textarea {
+        width: 100%;
+        padding: 0.875rem 1rem;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-md);
+        font-family: inherit;
+        font-size: 0.9375rem;
+        color: var(--navy-dark);
+        background-color: #fbfdff;
+        transition: var(--transition);
+        outline: none;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    select:focus,
+    textarea:focus {
+        background-color: var(--white);
+        border-color: var(--brand-blue);
+        box-shadow: 0 0 0 4px var(--brand-blue-light);
+    }
+
+    textarea {
+        min-height: 110px;
+        resize: vertical;
+    }
+
+    /* Selection Cards (Radio / Checkbox) */
+    .selection-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 0.875rem;
+        margin-top: 0.5rem;
+    }
+
+    .selection-card {
+        display: flex;
+        align-items: center;
+        gap: 0.875rem;
+        padding: 0.875rem 1.125rem;
+        border: 1.5px solid var(--gray-200);
+        border-radius: var(--radius-md);
+        background-color: var(--white);
+        cursor: pointer;
+        transition: var(--transition);
+        user-select: none;
+    }
+
+    .selection-card:hover {
+        border-color: var(--gray-300);
+        background-color: var(--gray-50);
+    }
+
+    .selection-card.selected {
+        border-color: var(--brand-blue);
+        background-color: var(--brand-blue-light);
+    }
+
+    .technical-icon {
+        width: 18px;
+        height: 18px;
+        color: var(--gray-400);
+        flex: 0 0 18px;
+        stroke-width: 1.8;
+        transition: color 0.2s ease;
+    }
+
+    .selection-card.selected .technical-icon,
+    .selection-card:focus-within .technical-icon {
+        color: var(--brand-blue);
+    }
+
+    .selection-card input {
+        position: absolute;
+        opacity: 0;
+        cursor: pointer;
+        height: 0;
+        width: 0;
+    }
+
+    .custom-radio, .custom-checkbox {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid var(--gray-300);
+        background: var(--white);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: var(--transition);
+    }
+
+    .custom-checkbox {
+        border-radius: 6px;
+    }
+
+    .selection-card input:checked ~ .custom-radio {
+        border-color: var(--brand-blue);
+        background: var(--brand-blue);
+    }
+
+    .selection-card input:checked ~ .custom-radio::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--white);
+    }
+
+    .selection-card input:checked ~ .custom-checkbox {
+        border-color: var(--brand-blue);
+        background: var(--brand-blue);
+    }
+
+    .selection-card input:checked ~ .custom-checkbox::after {
+        content: "✓";
+        color: var(--white);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .selection-label {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--navy-dark);
+        line-height: 1.3;
+    }
+
+    /* Buttons & Actions */
+    .form-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 2.75rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--gray-100);
+    }
+
+    .btn {
+        padding: 0.875rem 1.75rem;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: var(--transition);
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        font-family: inherit;
+    }
+
+    .btn-primary {
+        background-color: var(--brand-blue);
+        color: var(--white);
+        box-shadow: 0 4px 14px rgba(0, 82, 255, 0.25);
+    }
+
+    .btn-primary:hover {
+        background-color: var(--brand-blue-hover);
+        box-shadow: 0 6px 20px rgba(0, 82, 255, 0.35);
+        transform: translateY(-1px);
+    }
+
+    .btn-outline {
+        background-color: var(--gray-100);
+        color: var(--gray-500);
+        border: 1px solid var(--gray-200);
+    }
+
+    .btn-outline:hover {
+        background-color: var(--gray-200);
+        color: var(--navy-dark);
+    }
+
+    .loader {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-radius: 50%;
+        border-top-color: var(--white);
+        animation: spin 0.8s linear infinite;
+        display: none;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Error state */
+    .has-error input, .has-error select, .has-error textarea {
+        border-color: var(--error);
+    }
+    .error-msg {
+        color: var(--error);
+        font-size: 0.8125rem;
+        margin-top: 0.35rem;
+        display: none;
+    }
+    .has-error .error-msg {
+        display: block;
+    }
+
+    .validation-summary {
+        display: none;
+        margin: 0 0 1.5rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid #fecaca;
+        border-left: 3px solid var(--error);
+        border-radius: var(--radius-md);
+        background: #fff7f7;
+        color: #991b1b;
+        font-size: 0.9rem;
+    }
+
+    .validation-summary.visible { display: block; }
+
+    /* Success Screen */
+    .success-screen {
+        display: none;
+        text-align: center;
+        padding: 2rem 0;
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    .success-logo {
+        height: 48px;
+        margin: 0 auto 1.5rem;
+        display: block;
+    }
+
+    .success-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background-color: #D1FAE5;
+        color: var(--success);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin: 0 auto 1.5rem;
+    }
+
+    .success-screen h2 {
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: var(--navy-dark);
+        margin-bottom: 0.75rem;
+        letter-spacing: -0.02em;
+    }
+
+    .success-screen p {
+        color: var(--gray-500);
+        font-size: 1.05rem;
+        max-width: 540px;
+        margin: 0 auto 2.5rem;
+        line-height: 1.6;
+    }
+
+    .feature-cards {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+        margin-bottom: 2.5rem;
+        text-align: left;
+    }
+
+    @media (max-width: 640px) {
+        .feature-cards {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .feature-card {
+        padding: 1.25rem;
+        border-radius: var(--radius-lg);
+        background: var(--gray-50);
+        border: 1px solid var(--gray-200);
+    }
+
+    .feature-card h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--navy-dark);
+        margin-bottom: 0.35rem;
+    }
+
+    .feature-card p {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+        margin: 0;
+    }
+
+    .footer-copyright {
+        margin-top: 3rem;
+        color: var(--gray-500);
+        font-size: 0.875rem;
+        text-align: left;
+    }
+
+    @media (max-width: 1023px) {
+        .footer-copyright {
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 540px) {
+        .onboarding-nav { padding: 1rem 1.15rem; }
+        .onboarding-brand { font-size: 1.1rem; }
+        .progress-wrapper { overflow: hidden; padding: 0; }
+        .progress-steps { gap: 0.35rem; }
+        .step-indicator { width: auto; min-width: 0; flex: 1; gap: 5px; }
+        .step-circle { width: 28px; height: 28px; }
+        .step-label { font-size: 0.55rem; max-width: 100%; white-space: normal; line-height: 1.15; }
+        .step-number { display: none; }
+        .progress-bar-bg { left: 8%; right: 8%; top: 13px; }
+        .form-actions { gap: 0.75rem; }
+        .btn { padding: 0.8rem 1rem; font-size: 0.86rem; }
+    }
+</style>
+<link rel="stylesheet" href="{% static 'css/public-form-theme.css' %}">
+</head>
+<body class="community-form-page">
+
+<a class="dn-skip-link" href="#main-content">Skip to registration</a>
+
+<div class="bg-watermark"></div>
+
+<nav class="onboarding-nav">
+    <a href="{% url 'pages:home' %}" class="onboarding-brand">
+        <img src="{% static 'images/digi.png' %}" alt="DigiNorth Logo">
+        <span>DigiNorth</span>
+    </a>
+    <div class="public-form-context" aria-label="Current form">
+        <strong>Community Registration</strong>
+        <small>Join the DigiNorth ecosystem</small>
+    </div>
+    <div class="dn-theme-control" data-theme-control role="group" aria-label="Appearance">
+        <span class="dn-sr-only">Appearance</span>
+        <button class="dn-theme-option" type="button" data-theme-option="system" aria-pressed="false">System</button>
+        <button class="dn-theme-option" type="button" data-theme-option="light" aria-pressed="false">Light</button>
+        <button class="dn-theme-option" type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
+    </div>
+</nav>
+
+<main class="onboarding-page-container" id="main-content" tabindex="-1">
+    <div class="onboarding-grid">
+        
+        <!-- LEFT SIDE: Desktop Identity Panel -->
+        <div class="desktop-identity-panel">
+            <p class="identity-eyebrow">DIGINORTH_COMMUNITY / 2026</p>
+            <div class="build-visual" data-dn-build="community" aria-hidden="true">
+                <span class="build-node build-node--identity">// identity<br>.capture()</span>
+                <span class="build-node build-node--stack">// stack<br>.detect()</span>
+                <img class="build-mark" src="{% static 'images/digi.png' %}" alt="">
+                <span class="build-node build-node--network">// network<br>.connect()</span>
+                <span class="build-node build-node--community">// community<br>.activate()</span>
+            </div>
+            <div class="system-sequence" aria-hidden="true">
+                <span>&gt; community.initialize()</span>
+                <span>&gt; identity.capture()</span>
+                <span>&gt; stack.detect()</span>
+                <span>&gt; network.connect()</span>
+                <span>&gt; ✓ system.ready</span>
+            </div>
+            <h1 class="identity-title">Connect. Build.<br><span style="color:var(--brand-blue)">Innovate.</span></h1>
+            <div class="identity-divider"></div>
+            <p class="identity-description">DigiNorth brings together innovators, developers, creators, and technology enthusiasts to collaborate, learn, and build the future—together.</p>
+
+            <div class="footer-copyright">
+                © {% now "Y" %} DigiNorth Festival. All rights reserved.
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: Registration Card -->
+        <div class="onboarding-main-card">
+            <div class="form-container">
+                <!-- Progress Indicator -->
+                <div class="progress-wrapper">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="progress-bar"></div>
+                    </div>
+                    <div class="progress-steps">
+                        <div class="step-indicator active" id="indicator-1">
+                            <div class="step-circle">01</div>
+                            <span class="step-number">PROFILE_01</span>
+                            <div class="step-label">Profile</div>
+                        </div>
+                        <div class="step-indicator" id="indicator-2">
+                            <div class="step-circle">02</div>
+                            <span class="step-number">STACK_02</span>
+                            <div class="step-label">Technology</div>
+                        </div>
+                        <div class="step-indicator" id="indicator-3">
+                            <div class="step-circle">03</div>
+                            <span class="step-number">GOALS_03</span>
+                            <div class="step-label">Goals</div>
+                        </div>
+                        <div class="step-indicator" id="indicator-4">
+                            <div class="step-circle">04</div>
+                            <span class="step-number">BUILD_04</span>
+                            <div class="step-label">Contribution</div>
+                        </div>
+                        <div class="step-indicator" id="indicator-5">
+                            <div class="step-circle">05</div>
+                            <span class="step-number">READY_05</span>
+                            <div class="step-label">Complete</div>
+                        </div>
+                    </div>
+                    <div class="step-runtime" id="community-system-state" data-dn-system-state="community" aria-live="polite">identity.capture()</div>
+                </div>
+
+                <form id="community-form" method="post" action="{% url 'pages:community_register' %}">
+                    {% csrf_token %}
+                    <div class="validation-summary" id="validation-summary" role="alert" aria-live="polite"></div>
+                    
+                    <!-- STEP 1: PROFILE -->
+                    <div class="step-content active" id="step-1">
+                        <div class="step-header">
+                            <p class="step-kicker">01 / PROFILE</p>
+                            <h2 class="step-title" tabindex="-1">Tell us about yourself</h2>
+                            <p class="step-description">Help us understand who you are and how we can connect you with the right people.</p>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="full_name">What is your full name?</label>
+                                <input type="text" id="full_name" name="full_name" required placeholder="e.g., Alex Morgan">
+                                <div class="error-msg">This field is required</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="preferred_name">What name would you like community members to call you? <span class="optional-tag">(Optional)</span></label>
+                                <input type="text" id="preferred_name" name="preferred_name" placeholder="e.g., AlexM">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="email">What email address should we use to contact you?</label>
+                                <input type="email" id="email" name="email" required placeholder="e.g., alex.morgan@example.com">
+                                <div class="error-msg">Please enter a valid email</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="location">Where are you currently based?</label>
+                                <input type="text" id="location" name="location" required placeholder="City, Country">
+                                <div class="error-msg">This field is required</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Please share your LinkedIn, GitHub, portfolio, or personal website. <span class="optional-tag">(Optional)</span></label>
+                            <div class="form-row" style="margin-top: 0.5rem;">
+                                <input type="text" name="links" placeholder="LinkedIn Profile URL">
+                                <input type="text" name="links" placeholder="GitHub Profile URL">
+                                <input type="text" name="links" placeholder="Portfolio or Website URL">
+                                <input type="text" name="links" placeholder="Personal Blog URL">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: TECHNOLOGY JOURNEY -->
+                    <div class="step-content" id="step-2">
+                        <div class="step-header">
+                            <p class="step-kicker">02 / STACK &amp; EXPERIENCE</p>
+                            <h2 class="step-title" tabindex="-1">Your Technology Journey</h2>
+                            <p class="step-description">Tell us about your skills, experience, and areas of interest.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">Which best describes you?</label>
+                            <div class="selection-grid">
+                                {% for option in user_types %}
+                                <label class="selection-card">
+                                    <input type="radio" name="participant_type" value="{{ option }}" required>
+                                    <span class="custom-radio"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">Which area or areas of technology are you involved in?</label>
+                            <div class="selection-grid">
+                                {% for option in tech_areas %}
+                                <label class="selection-card technical-selection" data-discipline="{{ option }}">
+                                    <input type="checkbox" name="tech_areas" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="tech_areas_error">Select at least one area</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="tech_stack">What technologies, tools, or programming languages do you currently use?</label>
+                            <textarea id="tech_stack" name="tools_languages" required placeholder="e.g., Python, JavaScript, React, Flutter, AWS, Docker, Figma..."></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="experience_level">How would you describe your current technical experience?</label>
+                                <select id="experience_level" name="tech_experience" required>
+                                    <option value="" disabled selected>Select your experience level</option>
+                                    <option value="Just getting started">Just getting started</option>
+                                    <option value="Beginner">Beginner</option>
+                                    <option value="Intermediate">Intermediate</option>
+                                    <option value="Advanced">Advanced</option>
+                                    <option value="Professional or expert">Professional or expert</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="years_experience">How long have you been learning or working in technology?</label>
+                                <select id="years_experience" name="years_in_tech" required>
+                                    <option value="" disabled selected>Select duration</option>
+                                    <option value="Less than 6 months">Less than 6 months</option>
+                                    <option value="6 months to 1 year">6 months to 1 year</option>
+                                    <option value="1–2 years">1–2 years</option>
+                                    <option value="3–5 years">3–5 years</option>
+                                    <option value="More than 5 years">More than 5 years</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="current_project">What project, product, or technical work are you currently working on? <span class="optional-tag">(Optional)</span></label>
+                                <textarea id="current_project" name="current_project" placeholder="Tell us what you are working on right now..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="proud_achievement">What is one project or achievement you are proud of? <span class="optional-tag">(Optional)</span></label>
+                                <textarea id="proud_achievement" name="proud_achievement" placeholder="Share a milestone or project you're proud of..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: GOALS AND INTERESTS -->
+                    <div class="step-content" id="step-3">
+                        <div class="step-header">
+                            <p class="step-kicker">03 / GOALS</p>
+                            <h2 class="step-title" tabindex="-1">What do you want from DigiNorth?</h2>
+                            <p class="step-description">Help us tailor the community experience to your specific goals.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">Why would you like to join this community?</label>
+                            <div class="selection-grid">
+                                {% for option in join_reasons %}
+                                <label class="selection-card">
+                                    <input type="checkbox" name="reasons_joining" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="reasons_joining_error">Select at least one reason</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="goals_6_12">What do you hope to gain from the community in the next 6–12 months?</label>
+                            <textarea id="goals_6_12" name="goals" required placeholder="Share your specific goals and expectations..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="topics_to_learn">What specific topics would you like to learn more about?</label>
+                            <textarea id="topics_to_learn" name="learning_topics" required placeholder="e.g., Advanced React patterns, Cloud architecture, UI animations..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">What type of activities would interest you most?</label>
+                            <div class="selection-grid">
+                                {% for option in interested_activities %}
+                                <label class="selection-card">
+                                    <input type="checkbox" name="activities" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="activities_error">Select at least one activity</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">Preferred learning format</label>
+                            <div class="selection-grid">
+                                {% for option in learning_formats %}
+                                <label class="selection-card">
+                                    <input type="checkbox" name="learning_format" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="learning_format_error">Select at least one format</div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: CONTRIBUTION -->
+                    <div class="step-content" id="step-4">
+                        <div class="step-header">
+                            <p class="step-kicker">04 / CONTRIBUTE</p>
+                            <h2 class="step-title" tabindex="-1">How would you like to contribute?</h2>
+                            <p class="step-description">A community thrives on the participation of its members.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">What can you contribute to the community?</label>
+                            <div class="selection-grid">
+                                {% for option in contributions %}
+                                <label class="selection-card">
+                                    <input type="checkbox" name="contributions" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="contributions_error">Select at least one option</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">Would you be interested in speaking, teaching, or hosting a session?</label>
+                            <div class="selection-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+                                <label class="selection-card">
+                                    <input type="radio" name="teaching_interest" value="Yes" required>
+                                    <span class="custom-radio"></span>
+                                    <span class="selection-label">Yes</span>
+                                </label>
+                                <label class="selection-card">
+                                    <input type="radio" name="teaching_interest" value="Maybe later">
+                                    <span class="custom-radio"></span>
+                                    <span class="selection-label">Maybe later</span>
+                                </label>
+                                <label class="selection-card">
+                                    <input type="radio" name="teaching_interest" value="No">
+                                    <span class="custom-radio"></span>
+                                    <span class="selection-label">No</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" id="speaking_topic_group" style="display: none;">
+                            <label for="speaking_topic" class="required">What topic could you speak or teach about?</label>
+                            <input type="text" id="speaking_topic" name="teaching_topic" placeholder="e.g., Intro to Machine Learning">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Are you currently looking for any of the following? <span class="optional-tag">(Optional)</span></label>
+                            <div class="selection-grid">
+                                {% for option in looking_for_options %}
+                                <label class="selection-card">
+                                    <input type="checkbox" name="opportunities" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: FINAL DETAILS (UPDATED) -->
+                    <div class="step-content" id="step-5">
+                        <div class="step-header">
+                            <p class="step-kicker">05 / READY TO JOIN</p>
+                            <h2 class="step-title" tabindex="-1">Final Details</h2>
+                            <p class="step-description">Help us personalize your experience and keep you updated on the latest community opportunities.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="valuable_expectations">What would make the DigiNorth Community genuinely valuable to you? <span class="optional-tag">(Optional)</span></label>
+                            <textarea id="valuable_expectations" name="valuable_expectations" placeholder="Tell us what a valuable community experience would look like for you..."></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="participation_frequency">How often would you like to participate? <span class="optional-tag">(Optional)</span></label>
+                                <select id="participation_frequency" name="participation_frequency">
+                                    <option value="">Select a frequency</option>
+                                    {% for option in frequencies %}
+                                    <option value="{{ option }}">{{ option }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="selection-card">
+                                    <input type="checkbox" name="announcement_consent">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">I would like to receive DigiNorth community announcements.</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Hackathon Interest Question -->
+                        <div class="form-group">
+                            <label class="required">Are you interested in participating in the DigiNorth Hackathon?</label>
+                            <div class="selection-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                                <label class="selection-card">
+                                    <input type="radio" name="hackathon_interest" value="Yes" required>
+                                    <span class="custom-radio"></span>
+                                    <span class="selection-label">Yes, I want to participate<br><small class="field-kicker">HACKATHON_INTEREST = TRUE</small></span>
+                                </label>
+                                <label class="selection-card">
+                                    <input type="radio" name="hackathon_interest" value="No">
+                                    <span class="custom-radio"></span>
+                                    <span class="selection-label">Community only<br><small class="field-kicker">HACKATHON_INTEREST = FALSE</small></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Conditional Hackathon Information -->
+                        <div class="form-group" id="hackathon_details_group" style="display: none;">
+                            <label class="required">What area would you like to participate in?</label>
+                            <div class="selection-grid">
+                                {% for option in hackathon_areas %}
+                                <label class="selection-card technical-selection" data-discipline="{{ option }}">
+                                    <input type="checkbox" name="hackathon_areas" value="{{ option }}">
+                                    <span class="custom-checkbox"></span>
+                                    <span class="selection-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="hackathon_areas_error">Select at least one area</div>
+
+                            <!-- Conditional "Other" input -->
+                            <div class="form-group" id="hackathon_other_group" style="display: none; margin-top: 1.25rem;">
+                                <label for="hackathon_area_other" class="required">Please specify</label>
+                                    <input type="text" id="hackathon_area_other" name="hackathon_other" placeholder="Other area...">
+                            </div>
+                        </div>
+
+                        <!-- Final Question -->
+                        <div class="form-group" style="margin-top: 2rem;">
+                            <label for="additional_info">Is there anything else you would like us to know? <span class="optional-tag">(Optional)</span></label>
+                            <textarea id="additional_info" name="additional_info" placeholder="Share anything else about yourself, your interests, or expectations..."></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="selection-card">
+                                <input type="checkbox" name="rules_agreement" required>
+                                <span class="custom-checkbox"></span>
+                                <span class="selection-label">I agree to the DigiNorth community rules.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-outline" id="btn-prev" style="visibility: hidden;">
+                            ← Back
+                        </button>
+                        <button type="button" class="btn btn-primary" id="btn-next">
+                            <span id="next-label">Continue to Technology →</span>
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="btn-submit" style="display: none;">
+                            <span class="btn-text">Join the DigiNorth Community →</span>
+                            <span class="loader"></span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Success Screen -->
+                <div class="success-screen" id="success-screen">
+                    <img src="{% static 'images/digi.png' %}" alt="DigiNorth Logo" class="success-logo">
+                    <div class="success-icon" aria-hidden="true">DN</div>
+                    <h2>Registration Successful</h2>
+                    <p class="success-runtime"><span>community.submit()</span><strong>Registration completed successfully</strong></p>
+                    <p>Your DigiNorth Community registration has been submitted successfully.</p>
+                    <div style="margin-top: 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+                        <a href="{% url 'pages:hackathon_submit' %}" class="btn btn-primary" id="btn-register-hackathon" style="font-size: 1.05rem; padding: 1rem 2.25rem;">
+                            Register for Hackathon →
+                        </a>
+                        <a href="{% url 'pages:home' %}" class="btn btn-outline" style="font-size: 0.9rem;">
+                            Return to Website
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const form = document.getElementById('community-form');
+        const formContainer = document.querySelector('.form-container');
+        const steps = document.querySelectorAll('.step-content');
+        const indicators = document.querySelectorAll('.step-indicator');
+        const progressBar = document.getElementById('progress-bar');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnSubmit = document.getElementById('btn-submit');
+        const nextLabel = document.getElementById('next-label');
+        const successScreen = document.getElementById('success-screen');
+        const validationSummary = document.getElementById('validation-summary');
+        const systemState = document.getElementById('community-system-state');
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const nextLabels = [
+            'Continue to Technology →',
+            'Continue to Goals →',
+            'Continue to Contribution →',
+            'Review & Complete →',
+        ];
+        const systemStates = ['identity.capture()', 'stack.detect()', 'path.define()', 'network.connect()', 'community.ready()'];
+        
+        let currentStep = 0;
+        const totalSteps = steps.length;
+
+        const speakingRadioYes = document.querySelector('input[name="teaching_interest"][value="Yes"]');
+        const speakingTopicGroup = document.getElementById('speaking_topic_group');
+        const speakingTopicInput = document.getElementById('speaking_topic');
+
+        document.querySelectorAll('input[name="teaching_interest"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (speakingRadioYes && speakingRadioYes.checked) {
+                    speakingTopicGroup.style.display = 'block';
+                    speakingTopicInput.required = true;
+                } else {
+                    speakingTopicGroup.style.display = 'none';
+                    speakingTopicInput.required = false;
+                    speakingTopicInput.value = '';
+                }
+            });
+        });
+
+        const hackathonYes = document.querySelector('input[name="hackathon_interest"][value="Yes"]');
+        const hackathonDetailsGroup = document.getElementById('hackathon_details_group');
+        const hackathonOtherGroup = document.getElementById('hackathon_other_group');
+        const hackathonOtherInput = document.getElementById('hackathon_area_other');
+        const hackathonOtherCheckbox = document.querySelector('input[name="hackathon_areas"][value="Other"]');
+
+        document.querySelectorAll('input[name="hackathon_interest"]').forEach(radio => {
+            radio.addEventListener('change', () => {
+                if (hackathonYes && hackathonYes.checked) {
+                    hackathonDetailsGroup.style.display = 'block';
+                } else {
+                    hackathonDetailsGroup.style.display = 'none';
+                    document.querySelectorAll('input[name="hackathon_areas"]').forEach(cb => cb.checked = false);
+                    hackathonOtherGroup.style.display = 'none';
+                    if (hackathonOtherInput) {
+                        hackathonOtherInput.required = false;
+                        hackathonOtherInput.value = '';
+                    }
+                    document.getElementById('hackathon_areas_error').style.display = 'none';
+                }
+            });
+        });
+
+        if (hackathonOtherCheckbox) {
+            document.querySelectorAll('input[name="hackathon_areas"]').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    if (hackathonOtherCheckbox.checked) {
+                        hackathonOtherGroup.style.display = 'block';
+                        hackathonOtherInput.required = true;
+                    } else {
+                        hackathonOtherGroup.style.display = 'none';
+                        hackathonOtherInput.required = false;
+                        hackathonOtherInput.value = '';
+                    }
+                });
+            });
+        }
+        
+        const disciplineIcon = (discipline) => {
+            const value = discipline.toLowerCase();
+            const paths = value.includes('software') ? '<path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/>' :
+                value.includes('web') && !value.includes('blockchain') ? '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' :
+                value.includes('mobile') ? '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>' :
+                value.includes('data analysis') ? '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>' :
+                value.includes('data science') ? '<ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5M5 12v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7"/>' :
+                value.includes('artificial') || value.includes('machine learning') ? '<path d="M9 3v3M15 3v3M6 9H3M6 15H3M21 9h-3M21 15h-3M9 21v-3M15 21v-3"/><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 12h6M12 9v6"/>' :
+                value.includes('cyber') ? '<path d="M12 3 4.5 6v5c0 4.7 3.2 8.2 7.5 10 4.3-1.8 7.5-5.3 7.5-10V6L12 3Z"/><path d="m9 12 2 2 4-4"/>' :
+                value.includes('cloud') ? '<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.5A3.5 3.5 0 0 0 7 18Z"/>' :
+                value.includes('devops') ? '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 6h4a4 4 0 0 1 4 4v6M6 8v10a4 4 0 0 0 4 4h4"/>' :
+                value.includes('network') ? '<circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="m7 11 10-5M7 13l10 5"/>' :
+                value.includes('ui/ux') ? '<path d="m14 4 6 6-9.5 9.5-5-5L14 4Z"/><path d="m12 6 6 6M4 20l4-4"/>' :
+                value.includes('product') ? '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>' :
+                value.includes('project') ? '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M3 9h18M12 13h5M12 17h3"/>' :
+                value.includes('quality') ? '<path d="M9 3h6l1 3h3v5l-3 1-2 5H9l-2-5-3-1V6h3l2-3Z"/><path d="m9.5 11.5 1.5 1.5 3.5-3.5"/>' :
+                value.includes('writing') ? '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h5"/>' :
+                value.includes('blockchain') ? '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/><path d="m10 10 4 4M14 10l-4 4"/>' :
+                value.includes('hardware') ? '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/>' :
+                value.includes('marketing') ? '<path d="M4 13h3l9 4V7l-9 4H4z"/><path d="M7 13v5a2 2 0 0 0 2 2h1"/><path d="M19 9a4 4 0 0 1 0 6"/>' :
+                '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>';
+            return `<svg class="technical-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+        };
+
+        document.querySelectorAll('.technical-selection').forEach(card => {
+            const input = card.querySelector('input');
+            input.insertAdjacentHTML('afterend', disciplineIcon(card.dataset.discipline));
+        });
+
+        document.querySelectorAll('.selection-card input').forEach(input => {
+            input.addEventListener('change', (e) => {
+                const card = e.target.closest('.selection-card');
+                
+                if (input.type === 'radio') {
+                    document.querySelectorAll(`input[name="${input.name}"]`).forEach(r => {
+                        r.closest('.selection-card').classList.remove('selected');
+                    });
+                    if (input.checked) card.classList.add('selected');
+                } else {
+                    if (input.checked) card.classList.add('selected');
+                    else card.classList.remove('selected');
+                }
+            });
+        });
+
+        const scrollToStepTop = (focusHeading = true) => {
+            const heading = steps[currentStep].querySelector('.step-title');
+            formContainer.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+            if (focusHeading && heading) {
+                window.setTimeout(() => heading.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+            }
+        };
+
+        const clearValidationSummary = () => {
+            validationSummary.textContent = '';
+            validationSummary.classList.remove('visible');
+        };
+
+        const showValidationFailure = (invalidFields) => {
+            const uniqueFields = [...new Set(invalidFields)];
+            const count = uniqueFields.length;
+            validationSummary.textContent = `Please review ${count} required field${count === 1 ? '' : 's'} before continuing.`;
+            validationSummary.classList.add('visible');
+            const first = uniqueFields[0];
+            if (!first) return;
+            const target = first.matches('.selection-grid') ? first : first;
+            target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+            window.setTimeout(() => target.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+        };
+
+        const updateUI = () => {
+            // Update steps
+            steps.forEach((step, index) => {
+                if (index === currentStep) {
+                    step.classList.add('active');
+                } else {
+                    step.classList.remove('active');
+                }
+            });
+
+            // Update indicators
+            indicators.forEach((indicator, index) => {
+                indicator.classList.remove('active', 'completed');
+                if (index < currentStep) {
+                    indicator.classList.add('completed');
+                } else if (index === currentStep) {
+                    indicator.classList.add('active');
+                }
+            });
+
+            // Update progress bar
+            const progress = (currentStep / (totalSteps - 1)) * 100;
+            progressBar.style.width = `${progress}%`;
+            systemState.textContent = systemStates[currentStep];
+            document.dispatchEvent(new CustomEvent('diginorth:form-step', { detail: { scope: 'community', step: currentStep } }));
+
+            // Update buttons
+            btnPrev.style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+            
+            if (currentStep === totalSteps - 1) {
+                btnNext.style.display = 'none';
+                btnSubmit.style.display = 'inline-flex';
+            } else {
+                btnNext.style.display = 'inline-flex';
+                btnSubmit.style.display = 'none';
+                nextLabel.textContent = nextLabels[currentStep];
+            }
+        };
+        
+        const validateCheckboxes = (name, errorId, invalidFields) => {
+            const checked = document.querySelectorAll(`input[name="${name}"]:checked`).length > 0;
+            const errorEl = document.getElementById(errorId);
+            const group = errorEl?.closest('.form-group');
+            if (errorEl) {
+                if (!checked) {
+                    errorEl.style.display = 'block';
+                    group?.classList.add('has-error');
+                    const grid = group?.querySelector('.selection-grid');
+                    if (grid) {
+                        grid.setAttribute('tabindex', '-1');
+                        invalidFields.push(grid);
+                    }
+                    return false;
+                }
+                errorEl.style.display = 'none';
+                group?.classList.remove('has-error');
+            }
+            return true;
+        };
+
+        const validateStep = (stepIndex) => {
+            const step = steps[stepIndex];
+            const inputs = step.querySelectorAll('input[required], select[required], textarea[required]');
+            let isValid = true;
+            const invalidFields = [];
+
+            inputs.forEach(input => {
+                if (!input.checkValidity()) {
+                    isValid = false;
+                    const group = input.closest('.form-group');
+                    group?.classList.add('has-error');
+                    let error = group?.querySelector('.error-msg');
+                    if (!error && group) {
+                        error = document.createElement('div');
+                        error.className = 'error-msg';
+                        group.appendChild(error);
+                    }
+                    if (error && !error.id) error.textContent = input.validationMessage || 'This field is required.';
+                    if (input.type === 'radio' || input.type === 'checkbox') {
+                        const grid = input.closest('.form-group')?.querySelector('.selection-grid');
+                        if (grid) {
+                            grid.setAttribute('tabindex', '-1');
+                            invalidFields.push(grid);
+                        }
+                    } else {
+                        invalidFields.push(input);
+                    }
+                } else {
+                    input.closest('.form-group')?.classList.remove('has-error');
+                }
+            });
+            
+            // Custom checkbox validation
+            if (stepIndex === 1) { // Step 2: Tech
+                if (!validateCheckboxes('tech_areas', 'tech_areas_error', invalidFields)) isValid = false;
+            } else if (stepIndex === 2) { // Step 3: Goals
+                if (!validateCheckboxes('reasons_joining', 'reasons_joining_error', invalidFields)) isValid = false;
+                if (!validateCheckboxes('activities', 'activities_error', invalidFields)) isValid = false;
+                if (!validateCheckboxes('learning_format', 'learning_format_error', invalidFields)) isValid = false;
+            } else if (stepIndex === 3) { // Step 4: Contribution
+                if (!validateCheckboxes('contributions', 'contributions_error', invalidFields)) isValid = false;
+            } else if (stepIndex === 4) { // Step 5: Final Details
+                if (hackathonYes && hackathonYes.checked) {
+                    if (!validateCheckboxes('hackathon_areas', 'hackathon_areas_error', invalidFields)) isValid = false;
+                }
+            }
+
+            if (!isValid) showValidationFailure(invalidFields);
+            else clearValidationSummary();
+            return isValid;
+        };
+
+        btnNext.addEventListener('click', () => {
+            if (validateStep(currentStep)) {
+                currentStep++;
+                updateUI();
+                scrollToStepTop();
+            }
+        });
+
+        btnPrev.addEventListener('click', () => {
+            if (currentStep > 0) {
+                currentStep--;
+                updateUI();
+                scrollToStepTop();
+            }
+        });
+        
+        document.querySelectorAll('input, select, textarea').forEach(input => {
+            input.addEventListener('input', () => {
+                input.closest('.form-group')?.classList.remove('has-error');
+                clearValidationSummary();
+            });
+            input.addEventListener('change', () => {
+                input.closest('.form-group')?.classList.remove('has-error');
+                clearValidationSummary();
+            });
+        });
+
+        const resetSubmitState = () => {
+            const btnText = btnSubmit.querySelector('.btn-text');
+            const loader = btnSubmit.querySelector('.loader');
+            btnSubmit.disabled = false;
+            if (btnText) btnText.textContent = 'Join the DigiNorth Community →';
+            if (loader) loader.style.display = 'none';
+        };
+
+        const showServerErrors = (payload) => {
+            const errors = payload?.errors || {};
+            const firstFieldName = Object.keys(errors).find(name => name !== '__all__');
+            const firstInput = firstFieldName ? form.querySelector(`[name="${firstFieldName}"]`) : null;
+            if (!firstInput) return false;
+            const owningStep = firstInput.closest('.step-content');
+            const stepIndex = [...steps].indexOf(owningStep);
+            if (stepIndex >= 0) {
+                currentStep = stepIndex;
+                updateUI();
+            }
+            const group = firstInput.closest('.form-group');
+            group?.classList.add('has-error');
+            let errorEl = group?.querySelector('.error-msg');
+            if (!errorEl && group) {
+                errorEl = document.createElement('div');
+                errorEl.className = 'error-msg';
+                group.appendChild(errorEl);
+            }
+            if (errorEl) errorEl.textContent = errors[firstFieldName][0];
+            const focusTarget = group?.querySelector('.selection-grid') || firstInput;
+            focusTarget.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+            window.setTimeout(() => focusTarget.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+            return true;
+        };
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            if (validateStep(currentStep)) {
+                // Show loading
+                btnSubmit.disabled = true;
+                const btnText = btnSubmit.querySelector('.btn-text');
+                const loader = btnSubmit.querySelector('.loader');
+                
+                if (btnText) btnText.textContent = 'Joining Community...';
+                if (loader) loader.style.display = 'inline-block';
+                
+                // Submit form via fetch
+                const formData = new FormData(form);
+                fetch(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(async response => {
+                    const payload = await response.json();
+                    if (response.ok && payload.success) {
+                        document.dispatchEvent(new CustomEvent('diginorth:form-success', { detail: { scope: 'community' } }));
+                        form.style.display = 'none';
+                        document.querySelector('.progress-wrapper').style.display = 'none';
+                        successScreen.style.display = 'block';
+                        successScreen.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                    } else {
+                        const error = new Error(payload.message || 'There was an error submitting your registration. Please try again.');
+                        error.payload = payload;
+                        throw error;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    validationSummary.textContent = error.message || 'There was an error submitting your registration. Please try again.';
+                    validationSummary.classList.add('visible');
+                    showServerErrors(error.payload);
+                    resetSubmitState();
+                });
+            } else {
+                resetSubmitState();
+            }
+        });
+
+        updateUI();
+    });
+</script>
+</body>
+</html>

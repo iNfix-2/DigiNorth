@@ -1,0 +1,4 @@
+<nav class="tabs" aria-label="Guidance sections">
+  <a href="{% url 'guide-manage' %}"{% if not kind %} aria-current="page"{% endif %}>How people use it</a>
+  {% for key, name, count in sections %}<a href="{% url 'guide-manage-list' key %}"{% if key == kind %} aria-current="page"{% endif %}>{{ name }}<span class="tab-count">{{ count }}</span></a>{% endfor %}
+</nav>

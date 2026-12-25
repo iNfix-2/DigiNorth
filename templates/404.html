@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Page not found — DigiNorth{% endblock %}
+{% block content %}
+<section class="success-console">
+  <div class="success-console__panel">
+    <p class="error-code">404</p>
+    <p class="eyebrow">Signal not found</p>
+    <h1>That page is outside the current network.</h1>
+    <p>The link may have moved, the record may have been archived, or the content may not be approved for public access.
+    </p>
+    <div class="button-row" style="justify-content:center"><a class="button button--light"
+        href="{% url 'pages:home' %}">Explore DigiNorth</a><a class="button button--secondary" style="color:white"
+        href="{% url 'pages:ecosystem' %}">Open the ecosystem</a></div>
+  </div>
+</section>
+{% endblock %}

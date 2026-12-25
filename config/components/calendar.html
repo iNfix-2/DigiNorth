@@ -1,0 +1,8 @@
+{% comment %}A month at a glance. Days with a meeting open that day's list.{% endcomment %}{% load ui %}<section class="panel">
+  <header class="panel-head calendar-head"><h2>{{ grid.title }}</h2><div>
+    <a class="icon-button" href="?tab={{ tab }}&amp;month={{ grid.previous }}" aria-label="Previous month">{% icon "chevron-left" %}</a>
+    <a class="icon-button" href="?tab={{ tab }}&amp;month={{ grid.next }}" aria-label="Next month">{% icon "chevron-right" %}</a></div></header>
+  <div class="panel-body"><table class="calendar"><thead><tr>{% for name in "Mon Tue Wed Thu Fri Sat Sun"|words %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for week in grid.weeks %}<tr>{% for date, meetings in week %}<td{% if date and date == grid.today %} class="is-today"{% endif %}>{% if meetings %}<a href="?tab=all&amp;month={{ grid.month }}&amp;day={{ date|date:'Y-m-d' }}"{% if date == day %} aria-current="date"{% endif %} title="{{ meetings|join:', ' }}" aria-label="{{ date|date:'j F' }}, {{ meetings|length }} meeting{{ meetings|length|pluralize }}">{{ date.day }}</a>{% elif date %}<span>{{ date.day }}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  <p class="panel-note">Choose a highlighted day to see its meetings.</p></div>
+</section>

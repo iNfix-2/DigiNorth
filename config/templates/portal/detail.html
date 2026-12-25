@@ -1,0 +1,27 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'portal-queue' %}?stage=submitted">{% icon "arrow-left" %}Back to applications</a>{% endblock %}
+{% block header_action %}<p class="head-meta">Application<span class="tag {{ status|tone }}">{{ status }}</span></p>
+<div class="actions">{% if app.invitation_id and app.invitation.status == "draft" %}<a class="button next" href="{% url 'invitations:edit' app.invitation_id %}">Finish and send their invitation{% icon "arrow-right" %}</a>{% else %}<a class="button quiet only-small" href="#decision">{% icon "clipboard-check" %}Go to the decision</a>{% endif %}
+  {% if app.portalattachment %}<a class="button quiet" href="{% url 'portal-attachment' app.pk %}">{% icon "download" %}Download their proposal</a>{% endif %}
+  {% if app.member_id %}<a class="button quiet" href="{% url 'people:member' app.member_id %}">{% icon "user-round" %}Open member page</a>{% endif %}
+  {% if intake %}<a class="button quiet" href="{% url 'registration-activity' intake.reference %}">{% icon "activity" %}See their activity</a>{% endif %}</div>{% endblock %}
+{% block content %}
+<div class="record-page">
+  <aside class="panel facts-panel" aria-label="Key facts">
+    <ul class="link-list"><li><a href="mailto:{{ app.email }}">{% icon "mail" %}<span>{{ app.email|readable }}</span></a></li>{% if app.phone %}<li><a href="tel:{{ app.phone }}">{% icon "phone" %}<span>{{ app.phone }}</span></a></li>{% endif %}</ul>
+    <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
+  </aside>
+  <div class="stack">
+    {% for title, rows, unanswered in sections %}<section class="panel"><header class="panel-head"><h2>{{ title }}</h2></header>
+      {% if rows %}<dl class="answers">{% for label, value in rows %}<div><dt>{{ label }}</dt><dd>{{ value|linebreaksbr }}</dd></div>{% endfor %}</dl>{% endif %}
+      {% if unanswered %}<details class="plain-details unanswered"><summary>{{ unanswered|length }} question{{ unanswered|pluralize }} not answered</summary><ul>{% for label in unanswered %}<li>{{ label }}</li>{% endfor %}</ul></details>{% endif %}</section>{% endfor %}
+    {% if work %}<section class="panel"><header class="panel-head"><h2>Work so far</h2><span class="panel-note">{{ work.assigned }} assigned tasks · {{ work.completed }} reviewed completions</span></header>{% include "operations/rows.html" with rows=work.rows none="No project work yet." %}</section>{% endif %}
+    <section class="panel"><header class="panel-head"><h2>History</h2></header><div class="panel-body">{% include "components/timeline.html" %}</div></section>
+  </div>
+  <form class="panel form side-form" id="decision" method="post">{% csrf_token %}<h2>Decision</h2>
+    {% if form.errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}Check the fields marked below, then try again.{% endif %}</div></div>{% endif %}
+    {% for field in fields %}{% include "components/field.html" %}{% endfor %}
+    {% if criteria %}<details class="more-fields"{% if criteria_open %} open{% endif %}><summary><span><strong>Assessment notes</strong><small>Optional, kept in the history</small></span>{% icon "chevron-down" %}</summary><div class="fields">{% for field in criteria %}{% include "components/field.html" with hide_optional=True %}{% endfor %}</div></details>{% endif %}
+    <div class="form-actions"><button class="button wide" type="submit">Save review</button>{% if others_waiting %}<button class="button quiet wide" type="submit" name="next" value="1">Save and open the next one</button>{% endif %}</div></form>
+</div>
+{% endblock %}

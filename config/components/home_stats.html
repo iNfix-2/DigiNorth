@@ -1,0 +1,3 @@
+<section class="stats" aria-label="Dashboard summary">
+  {% for label, value, description, icon, tone, url in metrics %}<a href="{{ url }}" title="{{ description }}"><strong>{{ value }}</strong><span>{{ label }}</span></a>{% endfor %}
+</section>

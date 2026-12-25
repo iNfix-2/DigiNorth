@@ -1,0 +1,138 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}DigiNorth — Building Northern Nigeria's Technology Ecosystem{% endblock %}
+{% block meta_description %}DigiNorth connects Community, Emerging Technologies Academy, BuildLab, projects, mentors, and opportunities across Northern Nigeria.{% endblock %}
+{% block extra_head %}<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>{% endblock %}
+{% block content %}
+<section class="digital-core-hero" aria-labelledby="digital-core-title">
+  <img class="digital-core-hero__photo" src="{% static 'images/optimized/community-hero.webp' %}" alt="DigiNorth community members gathered outdoors" width="1440" height="694" fetchpriority="high">
+  <div class="shell digital-core-hero__shell">
+    <div class="digital-core-hero__copy">
+      <div class="digital-core-hero__meta"><span>Northern Nigeria</span><span>Technology ecosystem</span></div>
+      <h1 id="digital-core-title">Building Northern Nigeria's <span>technology ecosystem.</span></h1>
+      <p class="lede">DigiNorth connects people to community, practical learning, multidisciplinary teams, real projects, mentors, and opportunities—so talent can move from curiosity to useful technology.</p>
+      <div class="digital-core-hero__actions">
+        <a class="button button--light" href="{% url 'pages:ecosystem' %}">Enter the ecosystem</a>
+        <a class="button button--secondary" href="{% url 'pages:community_register' %}">Join DigiNorth</a>
+      </div>
+      <p class="digital-core-hero__note">Community Season 01 · Learn. Connect. Build. Solve.</p>
+    </div>
+
+    <div class="digital-core" data-digital-core aria-label="Interactive DigiNorth ecosystem model">
+      <canvas class="digital-core__canvas" data-digital-core-canvas aria-hidden="true"></canvas>
+      <div class="digital-core__fallback" aria-hidden="true"></div>
+      <div class="digital-core__mark" aria-hidden="true"><img src="{% static 'images/digi.png' %}" width="96" height="96" alt=""></div>
+      <a class="digital-core__node digital-core__node--community" href="{% url 'pages:community' %}"><span><strong>Community</strong><small>Discover & connect</small></span></a>
+      <a class="digital-core__node digital-core__node--academy" href="{% url 'pages:academy' %}"><span><strong>Academy</strong><small>Learn & practise</small></span></a>
+      <a class="digital-core__node digital-core__node--buildlab" href="{% url 'pages:buildlab' %}"><span><strong>BuildLab</strong><small>Build & launch</small></span></a>
+      <div class="digital-core__telemetry" aria-hidden="true">
+        <span>System <b>Connected</b></span>
+        <span>Pathways <b>03 active</b></span>
+        <span>Cycle <b>Season 01</b></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="signal-strip" aria-label="DigiNorth ecosystem structure">
+  <div class="shell signal-strip__inner">
+    <div class="signal-strip__item"><strong>Community</strong><span>Belong, discover, collaborate.</span></div>
+    <div class="signal-strip__item"><strong>Academy</strong><span>Develop practical capability.</span></div>
+    <div class="signal-strip__item"><strong>BuildLab</strong><span>Turn problems into solutions.</span></div>
+    <div class="signal-strip__item"><strong>Outcome</strong><span>Talent, products, research, companies.</span></div>
+  </div>
+</section>
+
+{% if metrics %}<section class="metric-strip" aria-label="Verified ecosystem metrics">{% for metric in metrics %}<div class="metric"><strong>{{ metric.value }}</strong><span>{{ metric.label }}</span>{% if metric.description %}<small>{{ metric.description }}</small>{% endif %}</div>{% endfor %}</section>{% endif %}
+
+<section class="section">
+  <div class="shell mission-block">
+    <div class="mission-block__copy">
+      <p class="eyebrow">Human × technology</p>
+      <h2>Talent exists everywhere. <span>Opportunity should too.</span></h2>
+      <p class="lede">DigiNorth is creating an environment where beginners can find a starting point, learners can practise in public, builders can find serious collaborators, and communities can bring forward real problems worth solving.</p>
+      <div class="button-row"><a class="button button--secondary" href="{% url 'pages:about' %}">Why DigiNorth exists</a><a class="text-link" href="{% url 'pages:leadership' %}">Meet the team →</a></div>
+    </div>
+    <div class="mission-block__visual">
+      <img src="{% static 'images/optimized/community-moment.webp' %}" alt="DigiNorth community members collaborating" width="568" height="395" loading="lazy">
+      <span class="mission-block__signal">People before platforms</span>
+      <div class="mission-block__caption"><strong>Technology becomes meaningful when people can use it.</strong><span>Community, learning, teamwork, experimentation, and visible progress.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--night ecosystem-system">
+  <div class="shell">
+    <div class="section-head">
+      <div><p class="eyebrow">One connected system</p><h2>Three engines. One progression pathway.</h2><p>The parts are designed to strengthen one another rather than operate as isolated programmes.</p></div>
+      <a class="button button--secondary" style="color:white" href="{% url 'pages:ecosystem' %}">See the complete ecosystem</a>
+    </div>
+    <div class="ecosystem-panels" data-stagger>
+      <article class="ecosystem-panel" data-reveal="fade-up" data-stagger-item>
+        <img src="{% static 'images/optimized/community-hero.webp' %}" alt="DigiNorth community gathering" width="1440" height="694" loading="lazy">
+        <div class="ecosystem-panel__body"><span class="ecosystem-panel__index">01 · Community</span><h3>Find your people.</h3><p>Meet builders, share knowledge, discover opportunities, form teams, and contribute at the level you are ready for.</p><a class="text-link" href="{% url 'pages:community' %}">Enter Community →</a></div>
+      </article>
+      <article class="ecosystem-panel" data-reveal="fade-up" data-stagger-item>
+        <img src="{% static 'images/optimized/academy-practical.webp' %}" alt="People collaborating during a DigiNorth practical learning session" width="1082" height="738" loading="lazy">
+        <div class="ecosystem-panel__body"><span class="ecosystem-panel__index">02 · Academy</span><h3>Learn to build.</h3><p>Develop practical technology skills through project-based learning, consistent practice, feedback, and visible work.</p><a class="text-link" href="{% url 'pages:academy' %}">Enter Academy →</a></div>
+      </article>
+      <article class="ecosystem-panel" data-reveal="fade-up" data-stagger-item>
+        <img src="{% static 'images/optimized/buildlab-workbench.webp' %}" alt="A DigiNorth workbench with devices, notes, and prototyping materials" width="1082" height="738" loading="lazy">
+        <div class="ecosystem-panel__body"><span class="ecosystem-panel__index">03 · BuildLab</span><h3>Build what matters.</h3><p>Research real problems, validate assumptions, develop prototypes, test with users, and move strong projects toward launch.</p><a class="text-link" href="{% url 'pages:buildlab' %}">Enter BuildLab →</a></div>
+      </article>
+    </div>
+    <ol class="system-journey" aria-label="DigiNorth participant journey"><li>Discover</li><li>Learn</li><li>Join a team</li><li>Build</li><li>Demonstrate</li><li>Launch</li></ol>
+  </div>
+</section>
+
+<section class="section section--surface">
+  <div class="shell">
+    <div class="section-head"><div><p class="eyebrow">DigiNorth live</p><h2>Progress should be visible.</h2><p>Only verified public activity appears here. Operational and private information remains inside the staff workflow.</p></div><a class="button button--secondary" href="{% url 'pages:updates' %}">Inside DigiNorth</a></div>
+    <div class="live-grid">
+      <article class="live-panel live-panel--dark">
+        <span class="live-panel__label">Current cycle</span>
+        <h3>Community Season 01</h3>
+        <p>Friday builds connection, exposure, and alignment. Saturday turns learning and ideas into practical evidence.</p>
+        <ul class="live-list"><li><strong>Friday</strong><span>Community · learning · opportunities</span></li><li><strong>Saturday</strong><span>Starter Circle · BuildLab · demonstrations</span></li><li><strong>October</strong><span>Build for the North mini-hackathon</span></li></ul>
+      </article>
+      <article class="live-panel">
+        <span class="live-panel__label">Latest evidence</span>
+        <h3>What is moving now.</h3>
+        <ul class="live-list">
+          {% for update in recent_updates %}<li><strong>{{ update.title }}</strong><span>{{ update.get_category_display }}</span></li>{% empty %}<li><strong>Progress updates are being prepared.</strong><span>Verified updates will appear here.</span></li>{% endfor %}
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="shell">
+    <div class="challenge-panel">
+      <div class="challenge-panel__content">
+        <p class="eyebrow">October 2026 · BuildLab culmination</p>
+        <h2>Build for <span>the North.</span></h2>
+        <p class="lede">The DigiNorth mini-hackathon is designed as the final focused sprint of an evidence-based build cycle—not the first day teams think about their problem.</p>
+        <ol class="challenge-path"><li>Validate</li><li>Form team</li><li>Build</li><li>Test</li><li>Demonstrate</li><li>Incubate</li></ol>
+        <div class="button-row"><a class="button button--light" href="{% url 'pages:events' %}">Explore upcoming events</a><a class="button button--secondary" style="color:white" href="{% url 'pages:enquiry' 'mentor' %}">Become a mentor</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if featured_projects %}<section class="section section--surface"><div class="shell"><div class="section-head"><div><p class="eyebrow">BuildLab signal</p><h2>What the ecosystem is building.</h2></div><a class="button button--secondary" href="{% url 'pages:projects' %}">View all projects</a></div><div class="grid grid--3">{% for project in featured_projects %}{% include "partials/project_card.html" %}{% endfor %}</div></div></section>{% endif %}
+
+{% if latest_stories %}<section class="section section--surface"><div class="shell"><div class="section-head"><div><p class="eyebrow">From inside the ecosystem</p><h2>Stories, lessons, and field notes.</h2></div><a class="button button--secondary" href="{% url 'pages:stories' %}">Read all stories</a></div><div class="grid grid--3">{% for story in latest_stories %}{% include "partials/story_card.html" %}{% endfor %}</div></div></section>{% endif %}
+
+<section class="section">
+  <div class="shell powered-rail">
+    <div class="powered-rail__intro"><p class="eyebrow">Powered by</p><h2>Industry experience supporting ecosystem growth.</h2><p>DigiNorth remains the principal programme identity. Nethawk Solutions and Digi02 Tech Systems support the ecosystem as powering organisations.</p></div>
+    <div class="powered-logo"><img src="{% static 'images/Nethawk.png' %}" alt="Nethawk Solutions" width="1796" height="396" loading="lazy"></div>
+    <div class="powered-logo powered-logo--digi"><img src="{% static 'images/digi02.svg' %}" alt="Digi02 Tech Systems" width="320" height="96" loading="lazy"></div>
+  </div>
+</section>
+
+{% include "partials/people_home_preview.html" %}
+
+<section class="section section--night"><div class="shell"><div class="section-head"><div><p class="eyebrow">Find your way in</p><h2>The ecosystem needs learners, builders, mentors, and partners.</h2><p>Start with the pathway that matches what you can contribute now. You can progress as your capability and availability grow.</p></div></div><div class="grid grid--4"><a class="card pathway" href="{% url 'pages:community_register' %}"><h3>Explore</h3><p>New to technology or looking for a community.</p></a><a class="card pathway" href="{% url 'pages:enquiry' 'academy' %}"><h3>Learn</h3><p>Develop practical skills through the Academy.</p></a><a class="card pathway" href="{% url 'pages:enquiry' 'buildlab' %}"><h3>Build</h3><p>Join BuildLab and contribute to useful work.</p></a><a class="card pathway" href="{% url 'pages:enquiry' 'partner' %}"><h3>Enable</h3><p>Bring mentorship, problems, users, resources, or pilots.</p></a></div></div></section>
+{% endblock %}
+{% block extra_scripts %}<script type="module" src="{% static 'js/digital-core.js' %}"></script>{% endblock %}

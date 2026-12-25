@@ -1,0 +1,125 @@
+{% extends 'dashboard/command_base.html' %}
+{% load static %}
+{% block title %}Community Directory | Command Centre{% endblock %}
+
+{% block content %}
+<section class="vibe-page-hero community-directory-hero" aria-labelledby="community-title">
+    <div class="vibe-hero-grid">
+        <div>
+            <span class="vibe-eyebrow">Community / live directory</span>
+            <h1 id="community-title" class="vibe-page-title">Know who is in the DigiNorth ecosystem.</h1>
+            <p class="vibe-page-copy">Search registrations, understand member interests and locations, see who has entered the Hackathon, and move selected people directly into communication workflows.</p>
+            <div class="vibe-hero-actions">
+                <button type="button" class="btn-cmd btn-cmd-primary" data-command-search-open>Search all DigiNorth</button>
+                <a href="{% url 'pages:dashboard_command_communication' %}" class="btn-cmd btn-cmd-secondary">Open Communication</a>
+            </div>
+        </div>
+        <div class="vibe-hero-aside">
+            <span class="vibe-hero-aside-label">Registered members</span>
+            <strong class="vibe-hero-aside-value">{{ total_members }}</strong>
+            <span class="vibe-hero-aside-title">Live community records</span>
+            <span class="vibe-hero-aside-copy">The directory below uses the current Django registration database.</span>
+            <div class="community-growth-note"><span class="live-indicator-dot"></span>{{ new_this_week }} new registration{{ new_this_week|pluralize }} in the last 7 days</div>
+        </div>
+    </div>
+    <div class="vibe-stat-line" aria-label="Community summary">
+        <div><strong>{{ total_members }}</strong><span>Community records</span></div>
+        <div><strong>{{ hackathon_submitted_count }}</strong><span>Hackathon submissions</span></div>
+        <div><strong>{{ new_this_week }}</strong><span>New this week</span></div>
+        <div><strong>{{ items.paginator.count }}</strong><span>Matching current view</span></div>
+    </div>
+</section>
+
+<div class="vibe-search-dock">
+    <form method="get" class="vibe-search-form" aria-label="Filter community directory">
+        <div class="vibe-search-input">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="search" name="q" value="{{ filters.q }}" placeholder="Search name, email, location or tech area..." aria-label="Search community members">
+        </div>
+        <select name="tech_track" class="btn-cmd btn-cmd-secondary" onchange="this.form.submit()" aria-label="Filter by tech track">
+            <option value="">All tech tracks</option>
+            <option value="Climate / Sustainability" {% if filters.tech_track == 'Climate / Sustainability' %}selected{% endif %}>Climate / Sustainability</option>
+            <option value="Healthcare" {% if filters.tech_track == 'Healthcare' %}selected{% endif %}>Healthcare</option>
+            <option value="Fintech" {% if filters.tech_track == 'Fintech' %}selected{% endif %}>Fintech</option>
+            <option value="Cybersecurity" {% if filters.tech_track == 'Cybersecurity' %}selected{% endif %}>Cybersecurity</option>
+            <option value="Social Impact" {% if filters.tech_track == 'Social Impact' %}selected{% endif %}>Social Impact</option>
+        </select>
+        <select name="status" class="btn-cmd btn-cmd-secondary" onchange="this.form.submit()" aria-label="Filter by hackathon status">
+            <option value="">All Hackathon statuses</option>
+            <option value="submitted" {% if filters.status == 'submitted' %}selected{% endif %}>Submitted</option>
+            <option value="under_review" {% if filters.status == 'under_review' %}selected{% endif %}>Under Review</option>
+            <option value="shortlisted" {% if filters.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+            <option value="finalist" {% if filters.status == 'finalist' %}selected{% endif %}>Finalist</option>
+            <option value="winner" {% if filters.status == 'winner' %}selected{% endif %}>Winner</option>
+            <option value="not_registered" {% if filters.status == 'not_registered' %}selected{% endif %}>No Submission</option>
+        </select>
+        <div class="vibe-search-actions">
+            <button type="submit" class="btn-cmd btn-cmd-primary">Apply</button>
+            {% if filters.q or filters.status or filters.tech_track %}<a href="{% url 'pages:dashboard_command_community' %}" class="btn-cmd btn-cmd-secondary">Reset</a>{% endif %}
+        </div>
+    </form>
+</div>
+
+<section class="vibe-panel community-directory-shell" aria-labelledby="directory-heading">
+    <form id="community-email-selection" method="post" action="{% url 'pages:dashboard_email_composer_prefill' %}" data-loading-form style="display:none;">
+        {% csrf_token %}<input type="hidden" name="source" value="community">
+    </form>
+
+    <div class="community-table-topline">
+        <div>
+            <div id="directory-heading" class="community-table-count">Community directory · {{ items.paginator.count }} record{{ items.paginator.count|pluralize }}</div>
+            <div class="community-table-hint">Open any row for profile details. Select multiple records to prepare a targeted email.</div>
+        </div>
+        <div class="vibe-search-actions">
+            <button type="submit" form="community-email-selection" class="btn-cmd btn-cmd-secondary" id="community-email-selected" disabled>Email selected · <span id="community-selected-count-num">0</span></button>
+            <a href="{% url 'pages:dashboard_command_export_csv' export_type='community' %}" class="btn-cmd btn-cmd-secondary">Export CSV</a>
+        </div>
+    </div>
+
+    <div class="table-shell">
+        <table class="cmd-table">
+            <thead><tr><th style="width:36px"><input type="checkbox" id="community-select-all" aria-label="Select all on this page"></th><th>Member</th><th>Email</th><th>Location</th><th>Tech track</th><th>Hackathon</th><th>Registered</th><th></th></tr></thead>
+            <tbody>
+            {% for item in items %}
+                <tr style="cursor:pointer" onclick="openDrawer('{{ item.id }}','{{ item.full_name|escapejs }}','{{ item.email|escapejs }}','{{ item.location|escapejs }}','{{ item.created_at|date:'M d, Y' }}','{{ item.tech_areas|escapejs }}','{% if item.hackathon_sub %}{{ item.hackathon_sub.get_status_display|escapejs }}{% else %}No Submission{% endif %}','{% if item.hackathon_sub %}{{ item.hackathon_sub.id }}{% endif %}','{{ item.goals|escapejs }}','DN-COMM-{% if item.id < 1000 %}000{% endif %}{{ item.id }}','{% if item.hackathon_sub %}{{ item.hackathon_sub.created_at|date:'M d, Y' }}{% endif %}')">
+                    <td><input type="checkbox" class="community-select" name="selected_ids" value="{{ item.pk }}" form="community-email-selection" onclick="event.stopPropagation()" aria-label="Select {{ item.full_name }}"></td>
+                    <td><div style="display:flex;align-items:center;gap:12px"><div class="sidebar-user-avatar" style="width:38px;height:38px;font-size:12px">{{ item.full_name.0|upper }}</div><div><strong style="color:var(--text-dark)">{{ item.full_name }}</strong><div class="field-help">DN-COMM-{% if item.id < 1000 %}000{% endif %}{{ item.id }}</div></div></div></td>
+                    <td><span style="font-family:var(--font-mono);font-size:11px">{{ item.email }}</span></td>
+                    <td>{{ item.location|default:"—" }}</td>
+                    <td>{% if item.tech_areas %}<span class="badge badge-purple command-chip" title="{{ item.tech_areas }}">{{ item.tech_areas }}</span>{% else %}<span class="badge badge-gray">Not specified</span>{% endif %}</td>
+                    <td>{% if item.hackathon_sub %}{% if item.hackathon_sub.status == 'winner' %}<span class="badge badge-green">Winner</span>{% elif item.hackathon_sub.status == 'finalist' %}<span class="badge badge-purple">Finalist</span>{% elif item.hackathon_sub.status == 'shortlisted' %}<span class="badge badge-blue">Shortlisted</span>{% elif item.hackathon_sub.status == 'under_review' %}<span class="badge badge-amber">Under Review</span>{% elif item.hackathon_sub.status == 'rejected' %}<span class="badge badge-red">Rejected</span>{% else %}<span class="badge badge-gray">Submitted</span>{% endif %}{% else %}<span class="badge badge-gray">No Submission</span>{% endif %}</td>
+                    <td style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)">{{ item.created_at|date:"M d, Y" }}</td>
+                    <td><button type="button" class="icon-btn" onclick="event.stopPropagation();openDrawer('{{ item.id }}','{{ item.full_name|escapejs }}','{{ item.email|escapejs }}','{{ item.location|escapejs }}','{{ item.created_at|date:'M d, Y' }}','{{ item.tech_areas|escapejs }}','{% if item.hackathon_sub %}{{ item.hackathon_sub.get_status_display|escapejs }}{% else %}No Submission{% endif %}','{% if item.hackathon_sub %}{{ item.hackathon_sub.id }}{% endif %}','{{ item.goals|escapejs }}','DN-COMM-{% if item.id < 1000 %}000{% endif %}{{ item.id }}','{% if item.hackathon_sub %}{{ item.hackathon_sub.created_at|date:'M d, Y' }}{% endif %}')" aria-label="Open {{ item.full_name }} profile">→</button></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8"><div class="empty-state"><h3>No community members match this view</h3><p>Change the search or filters to inspect other registrations.</p></div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="command-pagination"><span>{% if items.paginator.count %}Showing {{ items.start_index }}–{{ items.end_index }} of {{ items.paginator.count }} members{% else %}0 members{% endif %}</span>{% if items.paginator.num_pages > 1 %}<nav aria-label="Community member pages">{% if items.has_previous %}<a class="btn-cmd btn-cmd-secondary" href="?page={{ items.previous_page_number }}&q={{ filters.q|urlencode }}&tech_track={{ filters.tech_track|urlencode }}&status={{ filters.status|urlencode }}">Previous</a>{% endif %}{% for page in items.paginator.page_range %}<a class="btn-cmd {% if page == items.number %}btn-cmd-primary{% else %}btn-cmd-secondary{% endif %}" href="?page={{ page }}&q={{ filters.q|urlencode }}&tech_track={{ filters.tech_track|urlencode }}&status={{ filters.status|urlencode }}">{{ page }}</a>{% endfor %}{% if items.has_next %}<a class="btn-cmd btn-cmd-secondary" href="?page={{ items.next_page_number }}&q={{ filters.q|urlencode }}&tech_track={{ filters.tech_track|urlencode }}&status={{ filters.status|urlencode }}">Next</a>{% endif %}</nav>{% endif %}</div>
+</section>
+
+<div class="slide-over" id="memberDrawer" style="position:fixed;top:0;right:-500px;width:min(500px,100vw);bottom:0;background:var(--bg-card);border-left:1px solid var(--border-color);box-shadow:var(--shadow-card);z-index:1000;transition:right 250ms ease;display:flex;flex-direction:column">
+    <div style="padding:28px;border-bottom:1px solid var(--border-color);display:flex;align-items:flex-start;justify-content:space-between;gap:18px">
+        <div style="display:flex;align-items:center;gap:16px;min-width:0"><div class="sidebar-user-avatar" style="width:54px;height:54px;font-size:18px" id="dr-avatar">DN</div><div style="min-width:0"><div style="font-size:22px;font-weight:800;color:var(--text-dark)" id="dr-name"></div><div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);margin-top:4px;overflow-wrap:anywhere" id="dr-email"></div></div></div>
+        <button type="button" onclick="closeDrawer()" class="icon-btn" aria-label="Close profile">×</button>
+    </div>
+    <div style="padding:28px;flex:1;overflow-y:auto;display:grid;gap:26px;align-content:start">
+        <section><span class="vibe-panel-kicker">Member context</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px"><div><div class="field-help">Location</div><strong id="dr-location" style="color:var(--text-dark)"></strong></div><div><div class="field-help">Registered</div><strong id="dr-date" style="color:var(--text-dark)"></strong></div></div></section>
+        <section><span class="vibe-panel-kicker">Tech interests</span><div style="margin-top:10px"><span class="badge badge-purple" id="dr-tech"></span></div></section>
+        <section><span class="vibe-panel-kicker">Goals</span><p id="dr-goals" style="font-size:13px;color:var(--text-body);line-height:1.75;margin:10px 0 0"></p></section>
+        <section><span class="vibe-panel-kicker">Hackathon status</span><div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px;padding:16px;border:1px solid var(--dn-vibe-line);border-radius:14px"><div><span class="badge badge-blue" id="dr-hackathon-status"></span><div class="field-help" id="dr-submission-date" style="margin-top:7px"></div></div><a id="dr-submission-link" href="#" class="btn-cmd btn-cmd-primary">View submission</a></div></section>
+        <section style="border-top:1px solid var(--dn-vibe-line);padding-top:20px"><span class="vibe-panel-kicker">Member ID</span><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:7px"><strong id="dr-member-id" style="font-family:var(--font-mono);color:var(--text-dark)"></strong><button type="button" class="btn-cmd btn-cmd-secondary" onclick="navigator.clipboard.writeText(document.getElementById('dr-member-id').textContent)">Copy</button></div></section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const all=document.getElementById('community-select-all'),boxes=[...document.querySelectorAll('.community-select')],count=document.getElementById('community-selected-count-num'),button=document.getElementById('community-email-selected');const sync=()=>{const n=boxes.filter(b=>b.checked).length;if(count)count.textContent=n;if(button)button.disabled=!n;if(all)all.checked=n===boxes.length&&n>0};all?.addEventListener('change',()=>{boxes.forEach(b=>b.checked=all.checked);sync()});boxes.forEach(b=>b.addEventListener('change',sync));sync()});
+function openDrawer(id,name,email,location,date,tech,hStatus,subId,goals,memberId,submissionDate){const drawer=document.getElementById('memberDrawer');drawer.style.right='0';document.getElementById('dr-name').textContent=name;document.getElementById('dr-avatar').textContent=(name||'?').split(/\s+/).slice(0,2).map(x=>x.charAt(0)).join('').toUpperCase();document.getElementById('dr-email').textContent=email;document.getElementById('dr-location').textContent=location||'Not provided';document.getElementById('dr-date').textContent=date||'—';document.getElementById('dr-tech').textContent=tech||'Not specified';document.getElementById('dr-goals').textContent=goals||'No goals were provided with this registration.';document.getElementById('dr-hackathon-status').textContent=hStatus;document.getElementById('dr-member-id').textContent=memberId||('DN-COMM-'+String(id).padStart(7,'0'));const subLink=document.getElementById('dr-submission-link'),subDate=document.getElementById('dr-submission-date');if(subId){subLink.href="{% url 'pages:dashboard_command_hackathon' %}?sub_id="+subId;subLink.style.display='inline-flex';subDate.textContent=submissionDate?'Submitted '+submissionDate:'Submission record available'}else{subLink.style.display='none';subDate.textContent='No Hackathon submission linked'}}
+function closeDrawer(){document.getElementById('memberDrawer').style.right='-500px'}
+</script>
+{% endblock %}

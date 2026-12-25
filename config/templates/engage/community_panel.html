@@ -1,0 +1,16 @@
+{% load ui engage %}{% challenge_now workspace as now %}{% community_week workspace as week %}<section class="panel community-home" data-tour="community-home" aria-labelledby="community-home-title">
+  <header class="panel-head"><h2 id="community-home-title">This week at DigiNorth</h2><a href="{% url 'community-feed' %}">Open the feed</a></header>
+  {% if now %}<div class="home-challenge{% if now.entered %} is-done{% endif %}">
+    <span class="home-challenge-icon">{% icon "flag" %}</span>
+    <div><p class="eyebrow">This week's challenge · {{ now.item.points }} points</p>
+      <p class="home-challenge-title"><a href="{% url 'challenge' now.item.pk %}">{{ now.item.title }}</a></p>
+      <p class="panel-note">{% if now.entered %}You're in.{% if now.streak > 1 %} {{ now.streak }} weeks in a row!{% endif %}{% else %}Take part by {{ now.item|closes }}.{% endif %}
+        {% if now.count %}{{ now.count }} {% if now.count == 1 %}person has{% else %}people have{% endif %} taken part.{% endif %}</p></div>
+    {% if now.entered %}<a class="button quiet small" href="{% url 'challenge' now.item.pk %}">See entries</a>{% else %}<a class="button small" href="{% url 'challenge' now.item.pk %}">Take part</a>{% endif %}
+  </div>{% endif %}
+  {% if week.events %}<ul class="week-list">{% for e in week.events %}<li>{% icon e.icon %}<span>{% if e.link %}<a href="{{ e.link }}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}<small>{{ e.when|when }}</small></span></li>{% endfor %}</ul>
+  {% else %}<p class="empty is-guided">{% icon "message-square" %}<span>It's quiet so far this week. Be the first to say hello: tell people what you're learning or want to build.</span></p>{% endif %}
+  <footer class="community-home-foot"><span class="panel-note">{{ week.active }} {% if week.active == 1 %}person{% else %}people{% endif %} visited this week</span>
+    <a class="button quiet small" href="{% url 'community-feed' %}#post-body">{% icon "message-square" %}Share an update</a>
+    <a class="button quiet small" href="{% url 'members' %}">{% icon "users" %}Who's here</a></footer>
+</section>

@@ -1,0 +1,6 @@
+config/templates/behaviour
+config/behaviour/templatetags
+config/behaviour/migrations
+config/behaviour/management/commands
+config/behaviour/management
+config/behaviour

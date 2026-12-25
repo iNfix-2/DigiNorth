@@ -1,0 +1,9 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'work-draft' task.pk as back %}{% include "member/crumb.html" with url=back label="My draft" %}
+  <section class="m-card"><div class="m-dhead"><h2>Ask for feedback</h2></div>
+    {% if to == "peer" %}{% include "member/parts/ask_form.html" with kind="peer" people=peers %}{% else %}{% include "member/parts/ask_form.html" with kind="facilitator" people=facilitators %}{% endif %}</section>
+</div>
+{% endblock %}

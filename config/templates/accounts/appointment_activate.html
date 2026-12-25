@@ -1,0 +1,27 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}Activate appointment{% endblock %}
+{% block content %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Activate {{ appointment.assignment.get_role_display }} workspace</h1>
+    <p>Choose a new password to activate this appointment. It replaces the one you use now.</p>
+  </header>
+  {% if form.non_field_errors %}
+    <div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="password">
+          {{ field }}
+          <button type="button" data-show-password aria-controls="{{ field.id_for_label }}" hidden>Show</button>
+        </div>
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    {% include "components/password_rules.html" %}
+    <button class="button next wide" type="submit">Confirm password and activate</button>
+  </form>
+{% endblock %}

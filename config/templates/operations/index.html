@@ -1,0 +1,39 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block photo %}{% include "components/head_photo.html" with name=module %}{% endblock %}
+{% block header_action %}{% include "components/create.html" %}{% if module == "innovation" %}<div class="actions"><a class="button quiet" href="{% url 'open-projects' %}">{% icon "users-round" %}Projects to join</a></div>{% endif %}{% endblock %}
+{% block content %}
+{% include "components/stats.html" %}
+<div class="{% if beside %}grid is-list{% else %}stack{% endif %}">
+  <section class="panel" aria-label="{{ heading }} records">
+    {% include "components/tabs.html" %}
+    {% if module == "innovation" and heading == "Assigned projects" %}<p class="panel-body">Open a project to see your next step, find assigned work or share a progress update.</p>{% endif %}
+    <form class="filters" method="get" role="search">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <div class="filter-line">
+        <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="160" value="{{ search }}" aria-label="Search {{ heading }}" placeholder="Search {{ heading|lower }}"></div>
+        {% if statuses %}<select name="status" aria-label="Status"><option value="">All statuses</option>
+          {% for value, label in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>{% endif %}
+        <button class="button quiet" type="submit">Search</button>
+      </div>
+      {% if work_filters %}<details class="more-filters"{% if more_filters or work_filters.errors %} open{% endif %}><summary>{% icon "sliders-horizontal" %}More filters{% if more_filters %} ({{ more_filters }} on){% endif %}</summary>
+        <div class="filter-fields">{% for field in work_filters %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+      </details>{% endif %}
+    </form>
+    {% if filtering %}<p class="filter-note">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}{% if day %} on {{ day|date:"l j F Y" }}{% endif %}<a href="?tab={{ tab }}">Clear filters</a></p>{% endif %}
+    {% if filtering %}{% include "operations/rows.html" with none="Nothing matches. Try fewer filters or a different word." link=None %}
+    {% else %}{% include "operations/rows.html" with none=nothing link=nothing_link why=nothing_why %}{% endif %}
+    {% include "components/pager.html" with pager_label="Record pages" %}
+  </section>
+  {% if beside %}<div class="stack">
+    {% if side.calendar %}{% include "components/calendar.html" with grid=side.calendar %}
+    {% elif side.photo %}<section class="panel photo-card"><img src="{% static 'images/site/workbench-560.webp' %}" width="560" height="519" alt="DigiNorth members gathered around equipment on a workbench" loading="lazy">
+      <div class="panel-body"><h2>{{ side.title }}</h2><p class="panel-note">Photos from the DigiNorth visit to Nethawk Solutions Limited.</p><a class="text-link" href="{% url 'nethawk-gallery' %}">See all the photos{% icon "arrow-right" %}</a></div></section>
+    {% elif side.meter or side.bars %}<section class="panel"><header class="panel-head"><h2>{{ side.title }}</h2></header><div class="panel-body">
+      {% if side.meter %}{% with label=side.meter.0 value=side.meter.1 note=side.meter.2 %}{% include "components/meter.html" %}{% endwith %}
+      {% else %}{% include "components/bars.html" with chart=side.bars heading=side.title %}{% endif %}</div></section>{% endif %}
+    {% if side.trend %}<section class="panel"><header class="panel-head"><h2>Work completed by week</h2></header><div class="panel-body">{% include "components/columns.html" with chart=side.trend unit="tasks" heading="Work completed by week" %}</div></section>{% endif %}
+    {% if side.links %}<section class="panel"><header class="panel-head"><h2>{{ side.link_title }}</h2></header>{% include "operations/rows.html" with rows=side.links quiet=True link=None %}</section>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

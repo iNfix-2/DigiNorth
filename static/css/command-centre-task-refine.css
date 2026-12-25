@@ -1,0 +1,441 @@
+/* DigiNorth Command Centre — task-first refinement pass
+   Overview remains expressive; operational pages prioritize the work itself. */
+
+:root {
+  --dn-task-line: color-mix(in srgb, var(--border-color) 64%, transparent);
+  --dn-task-surface: color-mix(in srgb, var(--bg-card) 94%, transparent);
+  --dn-task-soft: color-mix(in srgb, var(--bg-card-raised) 76%, transparent);
+}
+
+/* Make the decorative circuit layer atmosphere, not content. */
+.command-centre-body:not(.page-overview) .circuit-bg {
+  opacity: .075 !important;
+  filter: saturate(.45) contrast(.9) !important;
+}
+.page-overview .circuit-bg { opacity: .10 !important; }
+
+/* Keep the global shell calm and let the page content carry hierarchy. */
+.command-centre-body:not(.page-overview) .cmd-body {
+  padding-top: 28px !important;
+}
+
+/* ---------------------------------------------------------
+   OPERATIONAL PAGE OPENING — compact masthead, not landing hero
+   --------------------------------------------------------- */
+.command-centre-body:not(.page-overview) .vibe-page-hero {
+  padding: 30px 34px 26px !important;
+  margin-bottom: 22px !important;
+  border-radius: 20px !important;
+  box-shadow: 0 16px 48px rgba(1,12,31,.16) !important;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(79,140,255,.10), transparent 24%),
+    linear-gradient(135deg, color-mix(in srgb,var(--bg-card) 97%,transparent), color-mix(in srgb,var(--bg-card-raised) 82%,transparent)) !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(230px, .42fr) !important;
+  gap: 34px !important;
+  align-items: center !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-eyebrow {
+  margin-bottom: 10px !important;
+  font-size: 9px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-page-title {
+  max-width: 720px !important;
+  font-size: clamp(34px, 3.1vw, 44px) !important;
+  line-height: 1.02 !important;
+  letter-spacing: -.035em !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-page-copy {
+  max-width: 700px !important;
+  margin-top: 12px !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-actions {
+  margin-top: 18px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-actions .btn-cmd {
+  min-height: 40px !important;
+  padding-inline: 16px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-aside {
+  padding-left: 26px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-aside-value {
+  font-size: clamp(44px, 4.6vw, 62px) !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-aside-title {
+  margin-top: 10px !important;
+  font-size: 14px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-hero-aside-copy {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-stat-line {
+  margin-top: 22px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-stat-line > div {
+  padding-top: 14px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-stat-line strong {
+  font-size: 22px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-stat-line span {
+  margin-top: 5px !important;
+  font-size: 8px !important;
+}
+
+/* Search/filter dock should read as a toolbar, not another hero card. */
+.command-centre-body:not(.page-overview) .vibe-search-dock {
+  margin: -34px 24px 24px !important;
+  padding: 10px !important;
+  border-radius: 15px !important;
+  box-shadow: 0 12px 36px rgba(1,12,31,.16) !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-search-input,
+.command-centre-body:not(.page-overview) .vibe-search-form select,
+.command-centre-body:not(.page-overview) .vibe-search-form .btn-cmd {
+  min-height: 44px !important;
+  height: 44px !important;
+}
+
+.command-centre-body:not(.page-overview) .vibe-search-input input {
+  height: 42px !important;
+}
+
+/* ---------------------------------------------------------
+   OVERVIEW — retain the expressive command-centre identity
+   --------------------------------------------------------- */
+.page-overview .console-hero {
+  padding-top: 44px !important;
+}
+.page-overview .console-hero-copy {
+  max-width: 720px !important;
+  font-size: 14px !important;
+}
+.page-overview .command-search-trigger--hero {
+  min-height: 64px !important;
+  border-color: rgba(79,140,255,.26) !important;
+  background: rgba(5,18,36,.50) !important;
+}
+.page-overview .command-search-trigger--hero:focus-visible,
+.page-overview .command-search-trigger--hero:hover {
+  border-color: rgba(79,140,255,.52) !important;
+  box-shadow: 0 0 0 3px rgba(79,140,255,.07) !important;
+}
+.page-overview .overview-focus-grid {
+  margin-top: 22px !important;
+}
+
+/* ---------------------------------------------------------
+   COMMUNITY — directory first
+   --------------------------------------------------------- */
+.page-community .community-directory-hero .vibe-hero-grid {
+  grid-template-columns: minmax(0,1fr) 230px !important;
+}
+.page-community .community-directory-hero .vibe-hero-aside {
+  justify-content: center !important;
+}
+.page-community .community-growth-note {
+  margin-top: 10px !important;
+  font-size: 11px !important;
+}
+.page-community .community-directory-shell {
+  margin-top: 0 !important;
+}
+.page-community .community-table-topline {
+  padding: 17px 20px !important;
+}
+.page-community .cmd-table th {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+.page-community .cmd-table td {
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+.page-community .cmd-table tbody tr:hover {
+  background: rgba(79,140,255,.055) !important;
+}
+
+/* ---------------------------------------------------------
+   HACKATHON — approvals queue/workbench first
+   --------------------------------------------------------- */
+.page-hackathon .hackathon-vibe-hero {
+  padding-bottom: 22px !important;
+}
+.page-hackathon .hackathon-vibe-hero .vibe-hero-grid {
+  grid-template-columns: minmax(0,1fr) 225px !important;
+}
+.page-hackathon .hackathon-vibe-hero .vibe-hero-aside-value {
+  font-size: 60px !important;
+}
+.page-hackathon .hackathon-stage-line {
+  margin-top: 20px !important;
+}
+.page-hackathon .hackathon-stage-line > div {
+  padding-top: 13px !important;
+}
+.page-hackathon .hackathon-stage-line strong {
+  font-size: 21px !important;
+}
+.page-hackathon .hackathon-workbench {
+  margin-top: 8px !important;
+  min-height: 640px !important;
+}
+.page-hackathon .hackathon-list-row {
+  min-height: 68px !important;
+}
+.page-hackathon .hackathon-detail-pane {
+  top: 78px !important;
+  max-height: calc(100vh - 96px) !important;
+}
+.page-hackathon .hackathon-detail-header {
+  padding: 22px 24px !important;
+}
+.page-hackathon .hackathon-detail-body {
+  padding: 24px !important;
+  gap: 22px !important;
+}
+.page-hackathon .hackathon-action-footer {
+  padding: 16px 22px !important;
+}
+
+/* ---------------------------------------------------------
+   JUDGING — leaderboard first
+   --------------------------------------------------------- */
+.page-judging .judging-vibe-hero {
+  padding-top: 28px !important;
+  padding-bottom: 24px !important;
+}
+.page-judging .judging-vibe-hero .vibe-hero-grid {
+  grid-template-columns: minmax(0,1fr) minmax(360px,.55fr) !important;
+}
+.page-judging .judging-vibe-hero .vibe-page-title {
+  font-size: clamp(34px,2.8vw,42px) !important;
+}
+.page-judging .judging-vibe-hero .vibe-hero-aside {
+  grid-template-columns: repeat(4,1fr) !important;
+  gap: 8px !important;
+}
+.page-judging .judging-score-block {
+  padding: 16px 14px !important;
+  border-radius: 13px !important;
+}
+.page-judging .judging-score-block strong {
+  font-size: 30px !important;
+}
+.page-judging .judging-score-block span {
+  margin-top: 6px !important;
+  font-size: 9px !important;
+}
+.page-judging .judging-toolbar {
+  padding: 10px !important;
+}
+.page-judging .judging-table th {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+.page-judging .judging-table td {
+  padding-top: 15px !important;
+  padding-bottom: 15px !important;
+}
+.page-judging .total-score {
+  font-size: 21px !important;
+}
+
+/* ---------------------------------------------------------
+   ANALYTICS — insight board, not marketing hero
+   --------------------------------------------------------- */
+.page-analytics .analytics-vibe-hero {
+  padding: 26px 30px 22px !important;
+}
+.page-analytics .analytics-vibe-hero .vibe-hero-grid {
+  grid-template-columns: minmax(0,1fr) minmax(380px,.62fr) !important;
+  gap: 28px !important;
+}
+.page-analytics .analytics-vibe-hero .vibe-page-title {
+  max-width: 620px !important;
+  font-size: clamp(32px,2.7vw,40px) !important;
+}
+.page-analytics .analytics-vibe-hero .vibe-page-copy {
+  max-width: 620px !important;
+}
+.page-analytics .analytics-vibe-hero .vibe-hero-actions {
+  margin-top: 14px !important;
+}
+.page-analytics .analytics-vibe-hero .vibe-hero-aside {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+.page-analytics .analytics-insight-callout {
+  padding: 16px !important;
+  border-radius: 13px !important;
+}
+.page-analytics .analytics-insight-callout strong {
+  margin-top: 7px !important;
+  font-size: 15px !important;
+}
+.page-analytics .vibe-stat-line {
+  margin-top: 18px !important;
+}
+.page-analytics .analytics-pipeline {
+  margin-top: 6px !important;
+  margin-bottom: 18px !important;
+}
+.page-analytics .analytics-pipeline .cmd-card-header {
+  padding: 18px 20px !important;
+}
+.page-analytics .pipeline-strip {
+  gap: 0 !important;
+}
+.page-analytics .pipeline-step {
+  min-width: 0 !important;
+  padding: 16px 14px !important;
+}
+.page-analytics .pipeline-step .step-count {
+  font-size: 25px !important;
+}
+.page-analytics .analytics-insight-grid {
+  gap: 18px !important;
+}
+.page-analytics .analytics-records-card {
+  margin-top: 18px !important;
+}
+
+/* ---------------------------------------------------------
+   COMMUNICATION — composer first, fit the workflow together
+   --------------------------------------------------------- */
+.page-communication .communication-vibe-hero {
+  padding: 26px 30px 22px !important;
+}
+.page-communication .communication-vibe-hero .vibe-hero-grid {
+  grid-template-columns: minmax(0,1fr) minmax(280px,.4fr) !important;
+  gap: 28px !important;
+}
+.page-communication .communication-vibe-hero .vibe-page-title {
+  max-width: 660px !important;
+  font-size: clamp(32px,2.8vw,42px) !important;
+}
+.page-communication .communication-vibe-hero .vibe-page-copy {
+  max-width: 660px !important;
+}
+.page-communication .communication-usage-strip {
+  margin-top: 18px !important;
+}
+.page-communication .communication-usage-strip > div {
+  padding-top: 12px !important;
+}
+.page-communication .communication-usage-strip strong {
+  font-size: 19px !important;
+}
+.page-communication .communication-usage-strip span {
+  font-size: 9px !important;
+}
+.page-communication .composer-layout {
+  grid-template-columns: minmax(0,1fr) 300px !important;
+  gap: 16px !important;
+}
+.page-communication .composer-section {
+  padding: 18px !important;
+}
+.page-communication .recipient-mode-grid {
+  grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+  gap: 9px !important;
+}
+.page-communication .recipient-mode-card {
+  min-height: 92px !important;
+  padding: 14px !important;
+}
+.page-communication .recipient-mode-card svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+.page-communication .recipient-mode-label {
+  margin-top: 10px !important;
+  font-size: 12px !important;
+}
+.page-communication .recipient-mode-desc {
+  margin-top: 4px !important;
+  font-size: 9px !important;
+  line-height: 1.35 !important;
+}
+.page-communication .composer-fields {
+  gap: 12px !important;
+}
+.page-communication .input-field {
+  min-height: 44px !important;
+}
+.page-communication textarea.input-field {
+  min-height: 132px !important;
+}
+.page-communication .composer-side {
+  top: 78px !important;
+}
+.page-communication .composer-side .composer-section,
+.page-communication .delivery-summary {
+  padding: 16px !important;
+}
+.page-communication .composer-actions {
+  gap: 8px !important;
+}
+.page-communication .composer-actions .btn-cmd {
+  min-height: 44px !important;
+}
+.page-communication .audit-grid {
+  margin-top: 18px !important;
+}
+
+/* ---------------------------------------------------------
+   Responsive safeguards
+   --------------------------------------------------------- */
+@media (max-width: 1280px) {
+  .page-communication .recipient-mode-grid { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+  .page-judging .judging-vibe-hero .vibe-hero-aside { grid-template-columns: repeat(2,1fr) !important; }
+}
+
+@media (max-width: 1080px) {
+  .command-centre-body:not(.page-overview) .vibe-hero-grid,
+  .page-community .community-directory-hero .vibe-hero-grid,
+  .page-hackathon .hackathon-vibe-hero .vibe-hero-grid,
+  .page-judging .judging-vibe-hero .vibe-hero-grid,
+  .page-analytics .analytics-vibe-hero .vibe-hero-grid,
+  .page-communication .communication-vibe-hero .vibe-hero-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .command-centre-body:not(.page-overview) .vibe-hero-aside {
+    border-left: 0 !important;
+    border-top: 1px solid var(--dn-task-line) !important;
+    padding: 18px 0 0 !important;
+  }
+  .page-communication .composer-layout { grid-template-columns: 1fr !important; }
+  .page-communication .composer-side { position:static !important; }
+}
+
+@media (max-width: 760px) {
+  .command-centre-body:not(.page-overview) .vibe-page-hero { padding: 24px 20px 22px !important; }
+  .command-centre-body:not(.page-overview) .vibe-page-title { font-size: 32px !important; }
+  .command-centre-body:not(.page-overview) .vibe-search-dock { margin:-22px 12px 20px !important; }
+  .page-communication .recipient-mode-grid,
+  .page-judging .judging-vibe-hero .vibe-hero-aside { grid-template-columns: 1fr 1fr !important; }
+}

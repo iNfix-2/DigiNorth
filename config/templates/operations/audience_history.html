@@ -1,0 +1,42 @@
+{% extends "operations/campaign_shell.html" %}{% load ui %}
+{% block report_title %}<span class="crm-title-person"><span class="avatar" aria-hidden="true">{{ contact.name|initials }}</span>{{ contact.name }}</span>{% endblock %}
+{% block intro %}<p class="crm-head-facts"><span>{{ contact.email|readable }}</span><span class="crm-tags">{% include "operations/crm_stage.html" %}{% if contact.opted_out %}<span class="tag bad">Opted out of invitations</span>{% endif %}</span></p>{% endblock %}
+{% block header_action %}<div class="actions"><a class="button" href="{% url 'workspace-mail' %}?compose=new&amp;to={{ contact.email|urlencode }}">{% icon "square-pen" %}Write an email</a><a class="button quiet" href="{% url 'workspace-mail' %}?tool=contacts&amp;edit={{ contact.pk }}#edit">{% icon "pencil" %}Edit name or email</a></div>{% endblock %}
+{% block workspace %}
+<div class="grid crm-person-page">
+  <section class="panel" aria-labelledby="activity-title">
+    <header class="panel-head"><h2 id="activity-title">Activity</h2>{% if page.paginator.count %}<span class="panel-count">Newest first</span>{% endif %}</header>
+    <div class="panel-body timeline-body">
+      {% if history %}{% include "components/timeline.html" %}{% else %}<p class="empty">{% icon "activity" %}<span>Nothing has happened yet. Activity appears here once DigiNorth writes to {{ contact.name|default:"this person" }}.</span></p>{% endif %}
+    </div>
+    {% include "components/pager.html" with query="" pager_label="Activity pages" %}
+  </section>
+  <div class="stack">
+    <section class="panel facts-panel" aria-labelledby="facts-title">
+      <header class="panel-head"><h2 id="facts-title">How they found DigiNorth</h2></header>
+      <dl class="facts is-ruled">{% with a=contact.acquisition %}
+        <div><dt>Source</dt><dd>{% if a %}{{ a.source }}{% else %}<span class="is-empty">Added by hand</span>{% endif %}</dd></div>
+        <div><dt>First campaign</dt><dd>{% if first_campaign %}<a href="{% url 'campaign-detail' first_campaign.campaign_id %}">{{ first_campaign.campaign.mail.subject }}</a>{% else %}<span class="is-empty">Not invited yet</span>{% endif %}</dd></div>
+        {% if took is not None %}<div><dt>Registered</dt><dd>{% if took == 0 %}The same day as the first invitation{% else %}{{ took }} day{{ took|pluralize }} after the first invitation{% endif %}</dd></div>{% endif %}
+        {% if a %}<div><dt>Added</dt><dd>{{ a.imported_at|date:"j M Y" }}</dd></div>{% endif %}
+        {% if a.phone %}<div><dt>Phone</dt><dd><a href="tel:{{ a.phone }}">{{ a.phone }}</a></dd></div>{% endif %}
+        {% if a.institution %}<div><dt>Institution</dt><dd>{{ a.institution }}</dd></div>{% endif %}
+        {% if a.location %}<div><dt>Location</dt><dd>{{ a.location }}</dd></div>{% endif %}
+        {% if a.interest %}<div><dt>Interest</dt><dd>{{ a.interest }}</dd></div>{% endif %}
+        {% if intake %}<div><dt>Account</dt><dd>{% if intake.identity_id %}Created{% else %}Registration started, account not activated yet{% endif %}{% if intake.application_id %}<small class="crm-sub">Application {{ intake.application.reference }}</small>{% endif %}</dd></div>{% endif %}
+      {% endwith %}</dl>
+    </section>
+    <section class="panel" aria-labelledby="campaigns-title">
+      <header class="panel-head"><h2 id="campaigns-title">Campaigns</h2>{% if campaigns %}<span class="panel-count">{{ campaigns|length }}</span>{% endif %}</header>
+      {% if campaigns %}<ul class="records crm-campaign-list">{% for r in campaigns %}<li><a href="{% url 'campaign-detail' r.campaign_id %}">
+        <span class="record-icon">{% icon "megaphone" %}</span>
+        <span class="record-main"><strong>{{ r.campaign.mail.subject }}</strong>
+          <span class="record-facts"><span class="tag {{ r.delivery.get_status_display|tone }}">{{ r.delivery.get_status_display }}</span>
+            {% if r.registered %}<span>{% icon "check" %}Registered {{ r.registered|date:"j M" }}</span>{% elif r.clicked %}<span>{% icon "arrow-up-right" %}Clicked {{ r.clicked|date:"j M" }}</span>{% endif %}
+            {% if r.reminder %}<span>{% icon "repeat-2" %}Follow-up {{ r.reminder.get_status_display|lower }}</span>{% endif %}</span></span>
+        {% icon "chevron-right" %}</a></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "megaphone" %}<span>Not in any campaign yet.</span></p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

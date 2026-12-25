@@ -1,0 +1,7 @@
+{% load ui %}<form method="post" action="{% url 'work-draft-ask' task.pk %}" class="m-dinner">{% csrf_token %}
+  <p class="m-small">Only the extract and question below will be shared. The rest of your draft stays private.</p>
+  <label class="m-field">Recipient<select name="recipient">{% for person in people %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }} · {% if kind == "peer" %}Peer{% else %}Facilitator{% endif %}</option>{% endfor %}<option value=""{% if not people %} selected{% endif %}>Find someone for me</option></select></label>
+  <label class="m-field">Extract to share<textarea name="extract" rows="4" maxlength="1500" required>{{ extract }}</textarea></label>
+  <label class="m-field">Your question<input name="question" type="text" maxlength="300" required placeholder="What would you like to know?"></label>
+  <button type="submit" class="m-btn wide">Send request</button>
+</form>

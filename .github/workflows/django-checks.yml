@@ -1,0 +1,49 @@
+name: Django checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - agent/diginorth-blue-digital-core
+      - feature/member-hub
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DJANGO_DEBUG: "1"
+      DJANGO_TIME_ZONE: Africa/Lagos
+      DIGINORTH_DATABASE_BACKEND: sqlite
+      DIGINORTH_SQLITE_PATH: ci.sqlite3
+      DIGINORTH_ASSISTANT: "off"
+      DB_ENGINE: sqlite
+      DEBUG: "True"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Check frontend JavaScript syntax
+        run: node --check static/js/site.js && node --check static/js/motion.js && node --check static/js/digital-core.js && node --check static/js/system-pages.js && node --check static/js/member-hub.js
+
+      - name: Run Django system checks
+        run: touch ci.sqlite3 && python manage.py check
+
+      - name: Check for missing migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run test suite
+        run: python manage.py test config

@@ -1,0 +1,25 @@
+<div class="system-visual" data-system-visual>
+  <div class="system-visual__plane system-visual__plane--back"></div>
+  <div class="system-visual__plane system-visual__plane--front"></div>
+  <div class="system-visual__orbit system-visual__orbit--one"></div>
+  <div class="system-visual__orbit system-visual__orbit--two"></div>
+  <div class="system-visual__orbit system-visual__orbit--three"></div>
+  <div class="system-visual__beam system-visual__beam--one"></div>
+  <div class="system-visual__beam system-visual__beam--two"></div>
+  
+  <button type="button" class="system-visual__core" data-system-core aria-label="DigiNorth interactive core" data-default-code="{{ visual_code|default:'DN // SYSTEM' }}" data-default-title="{{ visual_title|default:'DigiNorth' }}" data-default-state="{{ visual_state|default:'CONNECTED' }}">
+    <span>{{ visual_code|default:"DN // SYSTEM" }}</span>
+    <strong>{{ visual_title|default:"DigiNorth" }}</strong>
+    <small>{{ visual_state|default:"CONNECTED" }}</small>
+  </button>
+  
+  <button type="button" class="system-visual__node system-visual__node--one" data-node-index="1" aria-label="Select {{ visual_node_one|default:'Discover' }}">{{ visual_node_one|default:"Discover" }}</button>
+  <button type="button" class="system-visual__node system-visual__node--two" data-node-index="2" aria-label="Select {{ visual_node_two|default:'Build' }}">{{ visual_node_two|default:"Build" }}</button>
+  <button type="button" class="system-visual__node system-visual__node--three" data-node-index="3" aria-label="Select {{ visual_node_three|default:'Launch' }}">{{ visual_node_three|default:"Launch" }}</button>
+  
+  <div class="system-visual__readout">
+    <span>NETWORK <b>ACTIVE</b></span>
+    <span>REGION <b>NORTHERN NIGERIA</b></span>
+    <span>MODE <b>{{ visual_mode|default:"ECOSYSTEM" }}</b></span>
+  </div>
+</div>

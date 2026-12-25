@@ -1,0 +1,547 @@
+import uuid
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import Http404
+from django.utils import timezone
+
+from config.behaviour.features import feature
+from config.behaviour.record import once
+from config.dashboard.member_home import pick
+from config.engage import community, drafts, first_step, points, models as e
+from config.learning import services as s, models as l
+from config.operations import models as m, policies as p, services as ops
+from config.people import onboarding, views
+from config.people.models import Requirement, RequirementCompletion
+from config.people.onboarding_views import record
+from .api import check, Problem, schema
+from config.people import actions, forms, models as people
+from config.accounts.models import EmailIdentity
+
+
+def work(request, ws, pk, op, write):
+    d = request.POST
+    task = drafts.my_task(ws, pk)
+    task = p.locked_records(ws, "task").get(pk=task.pk)
+    draft = drafts.open_draft(ws, task)
+    step = e.FirstStep.objects.filter(workspace=ws, task=task).first()
+    if not write:
+        feedback = drafts.latest_feedback(task)
+        if op == "feedback":
+            return {
+                "recipients": [
+                    [r.pk, drafts.name_of(r)]
+                    for r in drafts.peers(task, ws) + drafts.facilitators(task, ws)
+                ],
+                "requests": list(
+                    draft.feedback_requests.exclude(state="withdrawn").values(
+                        "id", "question", "reply"
+                    )
+                ),
+                "version": draft.version,
+            }
+        return {
+            "id": pk,
+            "title": task.title,
+            "instructions": task.instructions,
+            "due": task.due,
+            "reviewer": drafts.name_of(task.reviewer),
+            "status": task.status,
+            "writable": task.status in drafts.WRITABLE,
+            "feedback": feedback.feedback if feedback else "",
+            "version": draft.version,
+            "data": draft.data,
+            "parts": drafts.steps_of(draft),
+            "progress": drafts.progress(draft),
+            "preview": drafts.as_submission(draft),
+            "canShare": bool(step and step.audience == "private" and not step.post_id),
+            "post": step.post_id if step else None,
+        }
+    check(task.status in drafts.WRITABLE)
+    check(
+        draft.version == int(d["version"]),
+        "The website or another phone has a newer draft.",
+    )
+    if op == "save":
+        data = drafts.clean(draft, d)
+        first = first_step.can_offer(ws)
+        if (
+            first
+            and first.pk == pk
+            and data.get("who", "").strip()
+            and data.get("why", "").strip()
+        ):
+            e.FirstStep.objects.create(workspace=ws, task=task, audience="private")
+            once(
+                "first_step",
+                ws,
+                "task",
+                pk,
+                key=f"first_step:{ws.pk}",
+                detail="private",
+            )
+        saved, current = drafts.save(draft, data, draft.version)
+        check(saved)
+        return {"id": pk, "version": current.version}
+    if op == "share":
+        check(
+            step
+            and not step.post_id
+            and step.audience == "private"
+            and d.get("confirm") == "yes"
+        )
+        locked = e.Draft.objects.select_for_update().get(pk=draft.pk)
+        check(locked.version == draft.version)
+        words = [locked.data.get(k, "").strip() for k in ("who", "why")]
+        check(all(words), "Complete both answers.", 422)
+        post = first_step.share(ws, step, *words)
+        check(post, "Please wait before sharing again.", 429)
+        once(
+            "first_step_shared_later",
+            ws,
+            "post",
+            post.pk,
+            key=f"first_step_shared_later:{ws.pk}",
+        )
+        return {"id": post.pk}
+    if op == "feedback":
+        extract, question = d["extract"].strip(), d["question"].strip()
+        check(
+            0 < len(extract) <= 1500 and 0 < len(question) <= 300,
+            "Check your extract and question.",
+            422,
+        )
+        choices = drafts.peers(task, ws) + drafts.facilitators(task, ws)
+        recipient = next((r for r in choices if r.pk == int(d["recipient"])), None)
+        if not recipient:
+            raise PermissionDenied
+        check(
+            not draft.feedback_requests.filter(
+                state="requested", recipient=recipient, question=question
+            ).exists()
+        )
+        item = e.FeedbackRequest.objects.create(
+            draft=draft,
+            extract=extract,
+            question=question,
+            recipient=recipient,
+            history=[{"to": recipient.pk, "at": timezone.now().isoformat()}],
+        )
+        drafts.notify_request(item, task, ws)
+        return {"id": item.pk}
+    if op == "submit":
+        locked = e.Draft.objects.select_for_update().get(pk=draft.pk)
+        check(locked.version == draft.version and d.get("confirm") == "yes")
+        done, total = drafts.progress(locked)
+        check(done == total, "Finish every section before handing in.", 422)
+        values = {**drafts.as_submission(locked), "evidence": []}
+        ops.transact(
+            ws,
+            uuid.UUID(request.headers["Idempotency-Key"]),
+            "task_submit",
+            lambda actor: ops.submit(actor, pk, values),
+        )
+        locked.handed_in = task.submissions.order_by("-version").first().version
+        locked.save(update_fields=["handed_in"])
+        return {"id": pk}
+    raise Http404
+
+
+def learning(ws, d, op, write):
+    if not feature("learning"):
+        raise PermissionDenied
+    state = s.state(ws)
+    plan, match = state["plan"], state["mentorship"]
+    if not write:
+        return {
+            "tracks": list(s.tracks().values("id", "name")),
+            "levels": l.Level.choices,
+            "plan": {
+                "track": plan.track_id,
+                "name": plan.track.name,
+                "level": plan.level,
+                "goal": plan.goal,
+                "hours": plan.hours,
+            }
+            if plan
+            else None,
+            "waiting": state["waiting"].pk if state["waiting"] else None,
+            "profile": state["profile"].status if state["profile"] else "",
+            "match": match.pk if match else None,
+            "finished": state["finished"],
+            "steps": [
+                {
+                    "id": x.pk,
+                    "title": x.title,
+                    "why": x.why,
+                    "practice": x.practice,
+                    "resource": x.resource,
+                    "url": x.url,
+                    "done": bool(x.mine),
+                }
+                for x in state["steps"]
+            ],
+        }
+    if op == "plan":
+        check(
+            d["level"] in l.Level.values and 0 < int(d["hours"]) <= 168,
+            "Check your weekly hours and level.",
+            422,
+        )
+        s.save_plan(
+            ws,
+            s.tracks().get(pk=d["track"]),
+            d["level"],
+            d.get("goal"),
+            int(d["hours"]),
+        )
+    elif op == "complete":
+        step = next((x for x in state["steps"] if x.pk == int(d["step"])), None)
+        check(step, "This step is unavailable.", 404)
+        share = d.get("share") == "yes"
+        check(not share or (match and str(match.pk) == d.get("match")))
+        s.finish_step(
+            ws, step, note=d.get("note", ""), knew=d.get("knew") == "yes", share=share
+        )
+    elif op == "ask":
+        s.ask_for_mentor(
+            ws,
+            goal=d["goal"],
+            track=plan.track if plan else None,
+            topic=d.get("topic"),
+            when=d["when"],
+        )
+    elif op == "withdraw":
+        s.withdraw(
+            ws,
+            l.MentorshipRequest.objects.select_for_update().get(
+                learner=ws, pk=d["request"]
+            ),
+        )
+    elif op == "pause":
+        s.pause(ws, d["paused"] == "yes")
+    elif op == "invite":
+        l.MentorProfile.objects.select_for_update().get(member=ws, status="invited")
+        s.answer_invite(
+            ws,
+            d["accept"] == "yes",
+            other_topics=d.get("topics"),
+            about=d.get("about"),
+            capacity=d.get("capacity"),
+            availability=d.get("availability"),
+        )
+    else:
+        raise Http404
+    return {}
+
+
+def mentoring(ws, d, pk, op, write):
+    if not feature("learning"):
+        raise PermissionDenied
+    rows = l.Mentorship.objects.filter(
+        Q(mentor=ws, status__in=["proposed", "active"]) | Q(learner=ws, status="active")
+    )
+    if not write and not pk:
+        return {
+            "items": [
+                {
+                    "id": x.pk,
+                    "name": s.name_of(s.other(x, ws)),
+                    "mentor": x.mentor_id == ws.pk,
+                    "goal": x.request.goal,
+                    "status": x.status,
+                    "meeting": x.next_meeting,
+                }
+                for x in rows
+            ]
+        }
+    x = rows.select_for_update().get(pk=pk)
+    if not write:
+        return {
+            "name": s.name_of(s.other(x, ws)),
+            "goal": x.request.goal,
+            "status": x.status,
+            "meeting": x.next_meeting,
+            "where": x.next_where,
+            "entries": [
+                {
+                    "id": a.pk,
+                    "mine": a.author_id == ws.pk,
+                    "kind": a.kind,
+                    "body": a.body,
+                    "created": a.created,
+                }
+                for a in reversed(list(x.entries.order_by("-pk")[:80]))
+            ],
+        }
+    if op == "answer":
+        check(d["decision"] in ("accept", "decline"), "Choose a decision.", 422)
+        s.answer_match(ws, x, d["decision"] == "accept", d.get("reason"))
+    elif op == "entry":
+        check(
+            d["kind"] in ("note", "question", "plan", "checkin"),
+            "Choose an entry type.",
+            422,
+        )
+        return {"id": s.add_entry(ws, x, d["kind"], d["body"]).pk}
+    elif op == "meeting":
+        when = datetime.strptime(d["when"], "%Y-%m-%dT%H:%M").replace(
+            tzinfo=ZoneInfo("Africa/Lagos")
+        )
+        check(when > timezone.now(), "Choose a future time.", 422)
+        s.set_meeting(ws, x, when, d.get("where"))
+    elif op == "end" and x.status == "active":
+        s.end(ws, x, d.get("reason"))
+    else:
+        raise Http404
+    return {}
+
+
+def posts(request, ws, pk, op, write):
+    d = request.POST
+    rows = points.posts_for(ws).select_related("author__identity__user").defer("image")
+    if not write:
+        before = request.GET.get("before")
+        if before:
+            rows = rows.filter(pk__lt=int(before))
+        if pk:
+            rows = [rows.get(pk=pk)]
+        else:
+            rows = rows.order_by("-pk")[:15]
+        return {
+            "items": [
+                {
+                    "id": x.pk,
+                    "author": points.name_of(x.author),
+                    "body": x.body,
+                    "created": x.created,
+                    "mine": x.author_id == ws.pk,
+                    "kind": x.kind,
+                    "cheers": x.cheers.count(),
+                    "cheered": x.cheers.filter(member=ws).exists(),
+                    "count": x.comments.filter(hidden=None).count(),
+                    "comments": [
+                        {"author": points.name_of(c.author), "body": c.body, "id": c.pk}
+                        for c in x.comments.filter(hidden=None).select_related(
+                            "author__identity__user"
+                        )[:100]
+                    ]
+                    if pk
+                    else [],
+                    "showcase": x.contribution_id
+                    if hasattr(x, "contribution_id")
+                    else getattr(getattr(x, "contribution", None), "pk", None),
+                }
+                for x in rows
+            ]
+        }
+    if not pk:
+        check(d.get("kind") in ("question", "update"), "Choose a post type.", 422)
+        post = community.create_post(request, ws)
+        check(post, "Check your post or wait before posting again.", 422)
+        return {"id": post.pk}
+    post = rows.get(pk=pk)
+    if op == "reply":
+        body = d["body"].strip()
+        check(0 < len(body) <= 1500, "Write a reply up to 1,500 characters.", 422)
+        check(
+            e.Comment.objects.filter(
+                author=ws, created__gte=timezone.now() - timedelta(hours=1)
+            ).count()
+            < community.COMMENTS_PER_HOUR,
+            "Please wait before replying again.",
+            429,
+        )
+        return {"id": community.add_reply(post, ws, body).pk}
+    if op == "cheer":
+        if d.get("on") == "yes":
+            e.Cheer.objects.get_or_create(post=post, member=ws)
+        else:
+            e.Cheer.objects.filter(post=post, member=ws).delete()
+        return {}
+    raise Http404
+
+
+def dispatch(request, ws, resource, write):
+    d = request.POST
+    route, _, rest = resource.partition("/")
+    key, _, op = rest.partition("/")
+    notices = m.Notice.objects.filter(workspace=ws)
+    if route == "profile":
+        identity = EmailIdentity.objects.select_for_update().get(pk=ws.identity_id)
+        profile = views.profile_for(ws)
+        form = forms.ProfileForm(
+            d if write else None,
+            instance=profile,
+            initial={
+                "first_name": identity.user.first_name,
+                "last_name": identity.user.last_name,
+            },
+        )
+        if not write:
+            return {"fields": schema(form)}
+        if not form.is_valid():
+            raise Problem(422, "Check your details.", fields=form.errors)
+        profile, _ = people.Profile.objects.get_or_create(identity=identity)
+        actions.save_profile(ws, identity, profile, form.cleaned_data)
+        return {}
+    if route == "learning":
+        return learning(ws, d, key, write)
+    pk = int(key or 0)
+    if route == "feedback":
+        rows = e.FeedbackRequest.objects.filter(recipient=ws, state="requested")
+        if not write:
+            return {"items": list(rows.values("id", "extract", "question")[:40])}
+        item = rows.select_for_update().get(pk=pk)
+        check(
+            d.get("op", "reply") == "reply" and 0 < len(d["reply"].strip()) <= 1500,
+            "Write a reply.",
+            422,
+        )
+        drafts.reply(request, pk)
+        item.refresh_from_db()
+        check(item.state == "replied")
+        return {"id": pk}
+    if route == "work" and pk:
+        return work(request, ws, pk, op, write)
+    if route == "mentorships":
+        return mentoring(ws, d, pk, op, write)
+    if route == "posts":
+        return posts(request, ws, pk, op, write)
+    if route == "home" or route == "onboarding":
+        member = views.memberships(ws).get(identity=ws.identity)
+        info = onboarding.onboarding(member, views.profile_for(ws), ws.scope, actor=ws)
+        if not write:
+            next_action = pick(ws, info)
+            if next_action and next_action["kind"] == "first-share":
+                first = first_step.can_offer(ws)
+                if first:
+                    next_action["destination"] = f"draft:{first.pk}:0"
+            return {
+                "action": next_action,
+                "steps": info["steps"],
+                "unread": notices.filter(read=None).count(),
+            }
+        step = next(
+            (x for x in info["steps"] if x["id"] == pk and x["can_complete"]), None
+        )
+        check(
+            step
+            and step["source"]
+            in (Requirement.Source.GUIDELINES, Requirement.Source.ORIENTATION)
+            and int(d["version"]) == step["version"]
+            and d.get("confirm") == "yes"
+        )
+        RequirementCompletion.objects.update_or_create(
+            member=member,
+            requirement_id=pk,
+            defaults={
+                "actor": ws,
+                "version": step["version"],
+                "completed_at": timezone.now(),
+            },
+        )
+        record(
+            ws,
+            "onboarding_completed",
+            member.pk,
+            current={"requirement": pk, "version": step["version"]},
+        )
+        return {}
+    if route == "work" and not write:
+        return {
+            "items": list(
+                p.records(ws, "task")
+                .filter(assignee=ws)
+                .exclude(status="draft")
+                .order_by("due", "pk")
+                .values("id", "title", "status", "due")[:50]
+            )
+        }
+    if route == "notices":
+        if write:
+            notice = notices.get(pk=pk)
+            notices.filter(pk=pk, read=None).update(read=timezone.now())
+            return {"id": notice.pk}
+        items = []
+        for notice in notices.order_by("-created")[:50]:
+            destination = ""
+            if notice.event_key.startswith("studio:"):
+                from .models import Revision
+
+                v = Revision.objects.filter(pk=notice.target).first()
+                if v:
+                    destination = (
+                        "reviews"
+                        if v.work.studio.reviewer_id == ws.pk
+                        else f"studio:{v.work.studio.project_id}"
+                    )
+            elif "feedback:" in notice.event_key:
+                destination = "feedback"
+            items.append(
+                {
+                    "id": notice.pk,
+                    "title": notice.title,
+                    "link": notice.link,
+                    "target": notice.target,
+                    "kind": notice.kind,
+                    "created": notice.created,
+                    "read": notice.read,
+                    "destination": destination,
+                }
+            )
+        return {"items": items}
+    if route == "ideas":
+        if not write:
+            return {
+                "items": list(
+                    m.Idea.objects.filter(created_by=ws, scope=ws.scope).values(
+                        "id", "title", "problem", "solution", "status"
+                    )
+                )
+            }
+        item = m.Idea(
+            scope=ws.scope,
+            demo=ws.identity.development_only,
+            created_by=ws,
+            title=d["title"],
+            problem=d["problem"],
+            solution=d["solution"],
+        )
+        item.full_clean()
+        item.save()
+        return {"id": item.pk}
+    if route == "events":
+        rows = p.records(ws, "meeting").filter(
+            status="scheduled", cancelled=False, starts__gt=timezone.now()
+        )
+        if not write:
+            return {
+                "items": [
+                    {
+                        "id": x.pk,
+                        "title": x.title,
+                        "starts": x.starts,
+                        "location": x.location,
+                        "registered": x.registrations.filter(
+                            participant=ws, confirmed=True
+                        ).exists(),
+                    }
+                    for x in rows.order_by("starts")[:30]
+                ]
+            }
+        event = p.locked_records(ws, "meeting").get(pk=rows.get(pk=pk).pk)
+        yes = d["attend"] == "yes"
+        m.Registration.objects.update_or_create(
+            meeting=event,
+            participant=ws,
+            defaults={
+                "response": "accepted" if yes else "declined",
+                "confirmed": yes,
+                "responded": timezone.now(),
+            },
+        )
+        return {"id": pk}
+    raise Http404

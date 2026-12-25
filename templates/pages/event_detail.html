@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} — DigiNorth Events{% endblock %}
+{% block extra_head %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Event","name":"{{ event.title|escapejs }}","description":"{{ event.summary|escapejs }}"{% if event.start_date %},"startDate":"{{ event.start_date|date:'Y-m-d' }}"{% endif %},"eventAttendanceMode":"https://schema.org/{% if event.format == 'online' %}OnlineEventAttendanceMode{% elif event.format == 'hybrid' %}MixedEventAttendanceMode{% else %}OfflineEventAttendanceMode{% endif %}","eventStatus":"https://schema.org/EventScheduled"}</script>{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--event-detail">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'pages:events' %}">Events</a><span>/</span><span aria-current="page">{{ event.title }}</span></nav>
+      <p class="system-hero__kicker">{{ event.event_type|default:"DigiNorth event" }}</p>
+      <h1>{{ event.title }}</h1>
+      <p class="lede">{{ event.summary }}</p>
+      <div class="system-hero__actions">{% if event.registration_is_open %}<a class="button button--light" href="{% url 'pages:event_register' event.slug %}">Register for this event</a>{% endif %}<a class="button button--secondary" href="{% url 'pages:events' %}">All events</a></div>
+      <div class="system-hero__meta"><span>{{ event.date_label }}</span><span>{{ event.get_format_display }}</span>{% if event.city or event.state %}<span>{{ event.city }}{% if event.city and event.state %}, {% endif %}{{ event.state }}</span>{% endif %}</div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // EVENT" visual_title=event.title visual_node_one=event.date_label visual_node_two=event.get_format_display visual_node_three=event.event_type visual_mode="PROGRAMME" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Event summary"><div class="shell system-band__grid"><div class="system-band__item"><span>Date</span><strong>{{ event.date_label }}</strong><small>{% if event.date_is_tba %}Exact date remains to be announced.{% else %}Published event timing.{% endif %}</small></div><div class="system-band__item"><span>Format</span><strong>{{ event.get_format_display }}</strong><small>Configured delivery format.</small></div><div class="system-band__item"><span>Location</span><strong>{% if event.location %}{{ event.location }}{% elif event.city or event.state %}{{ event.city }}{% if event.city and event.state %}, {% endif %}{{ event.state }}{% else %}To be confirmed{% endif %}</strong><small>Only approved venue information is shown.</small></div><div class="system-band__item"><span>Registration</span><strong>{% if event.registration_is_open %}Open{% else %}Not currently open{% endif %}</strong><small>Capacity and registration-window rules apply.</small></div></div></section>
+
+<section class="system-section">
+  <div class="shell control-layout">
+    <article class="control-copy">
+      {% if event.cover_image %}<div class="system-media control-block"><img src="{{ event.cover_image.url }}" alt="{{ event.image_alt|default:event.title }}" loading="lazy"><div class="system-media__readout"><span>EVENT VISUAL</span><strong>{{ event.title }}</strong></div></div>{% elif event.cover_image_url %}<div class="system-media control-block"><img src="{{ event.cover_image_url }}" alt="{{ event.image_alt|default:event.title }}" loading="lazy"><div class="system-media__readout"><span>EVENT VISUAL</span><strong>{{ event.title }}</strong></div></div>{% endif %}
+      <section><p class="eyebrow">Mission brief</p><h2>About this event</h2>{% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% else %}<p>{{ event.summary }}</p>{% endif %}</section>
+      {% for section in event.sections.all %}{% if section.is_published %}<section><p class="eyebrow">{{ section.get_section_type_display }}</p><h2>{{ section.heading }}</h2>{{ section.body|linebreaks }}</section>{% endif %}{% endfor %}
+    </article>
+    <aside class="control-aside">
+      <section class="control-card control-card--dark"><p class="eyebrow">Event control</p><h2>Confirmed details</h2><ul class="data-list"><li><span>Date</span><strong>{{ event.date_label }}</strong></li><li><span>Format</span><strong>{{ event.get_format_display }}</strong></li>{% if event.location %}<li><span>Venue</span><strong>{{ event.location }}</strong></li>{% endif %}{% if event.city or event.state %}<li><span>Location</span><strong>{{ event.city }}{% if event.city and event.state %}, {% endif %}{{ event.state }}</strong></li>{% endif %}{% if event.capacity %}<li><span>Capacity</span><strong>{{ event.capacity }}</strong></li>{% endif %}<li><span>Waitlist</span><strong>{% if event.allow_waitlist %}Available when required{% else %}Not enabled{% endif %}</strong></li></ul></section>
+      <section class="control-card"><p class="eyebrow">Registration status</p>{% if event.registration_is_open %}<h2>Registration is open.</h2><p>Submit your information through the event-specific registration workflow.</p><a class="button" href="{% url 'pages:event_register' event.slug %}">Register now</a>{% else %}<h2>Registration is not currently open.</h2><p class="alert">Return to this page for approved registration information.</p>{% endif %}</section>
+    </aside>
+  </div>
+</section>
+{% endblock %}

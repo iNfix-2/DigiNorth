@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en" class="bi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Behavioural Intelligence · DigiNorth</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex, nofollow">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="icon" href="{% static 'images/diginorth-logo.png' %}">
+<link rel="stylesheet" href="{% static 'behaviour/bi.css' %}">
+</head>
+<body>
+<div id="app"><div class="bi-boot"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="38" height="38"><span>Loading Behavioural Intelligence…</span></div></div><div id="ask-container" hidden></div><dialog id="sheet" aria-labelledby="sheetTitle"></dialog><div id="pop"></div><div id="toast" role="status"></div>
+<noscript>Behavioural Intelligence needs JavaScript. <a href="{% url 'behaviour' %}">Open the Behaviour reports</a> instead.</noscript>
+{{ boot|json_script:"bi-boot" }}
+<script>window.BI_LOGO="{% static 'images/diginorth-logo.png' %}";</script>
+<script src="{% static 'behaviour/bi-icons.js' %}"></script>
+<script src="{% static 'behaviour/bi-assistant.js' %}"></script>
+<script src="{% static 'behaviour/bi.js' %}"></script>
+</body>
+</html>

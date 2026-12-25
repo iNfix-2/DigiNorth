@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}DigiNorth encountered a system error{% endblock %}
+{% block content %}
+<section class="success-console">
+  <div class="success-console__panel">
+    <p class="error-code">500</p>
+    <p class="eyebrow">System interruption</p>
+    <h1>The platform could not complete that operation.</h1>
+    <p>No action is required on the current page. Return to DigiNorth and try the operation again later.</p>
+    <div class="button-row" style="justify-content:center"><a class="button button--light" href="{% url 'pages:home' %}">Return to DigiNorth</a>{% if request.user.is_staff %}<a class="button button--secondary" style="color:white" href="{% url 'pages:dashboard_home' %}">Open dashboard</a>{% endif %}</div>
+  </div>
+</section>
+{% endblock %}

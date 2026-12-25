@@ -1,0 +1,51 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/community.css' %}"><link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block header_action %}<p class="actions">{% if preview %}<a class="button quiet" href="{% url 'portfolio' %}">{% icon "pencil" %}Back to editing</a>{% else %}<a class="button quiet" href="?preview=1">{% icon "eye" %}Preview as a member</a>{% endif %}</p>{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="stack">
+    {% if preview %}<p class="message note">{% icon "eye" %}<span>This is what other members see on your member card. Private entries and anything from your drafts or feedback never show.</span></p>{% endif %}
+    {% if adding %}<form method="post" class="panel form" id="add">{% csrf_token %}<input type="hidden" name="op" value="add"><input type="hidden" name="source" value="{{ adding.source }}"><input type="hidden" name="source_id" value="{{ adding.id }}">
+      <header class="panel-head"><h2>Add to my portfolio</h2></header>
+      <div class="panel-body"><div class="fields">{% for field in adding.form %}{% include "components/field.html" %}{% endfor %}</div>
+        <p class="panel-note">{% icon "lock" %}It starts private. Edit the words first if you like.</p>
+        <button type="submit" class="button">{% icon "plus" %}Add</button></div></form>{% endif %}
+
+    <section class="panel">
+      <header class="panel-head"><h2>{% if preview %}Shared entries{% else %}My entries{% endif %}</h2><span class="panel-note">{{ entries|length }}</span></header>
+      {% if entries %}<ul class="rows">{% for entry in entries %}<li class="portfolio-entry" id="entry-{{ entry.pk }}">
+        <div class="portfolio-entry-head"><strong>{{ entry.title }}</strong>
+          <span class="tag {% if entry.verified == 'self' %}calm{% else %}good{% endif %}">{% if entry.verified == "self" %}Self-reported{% else %}{% icon "badge-check" %}{{ entry.get_verified_display }}{% if entry.verified_by %}: {{ entry.verified_by.identity.user.get_full_name }}{% endif %}{% endif %}</span></div>
+        {% if entry.summary %}<p>{{ entry.summary }}</p>{% endif %}
+        <p class="panel-note">{{ entry.happened|date:"j M Y" }}{% if entry.role %} · {{ entry.role }}{% endif %}{% if entry.outcome %} · {{ entry.outcome|truncatechars:120 }}{% endif %}</p>
+        {% if not preview %}<div class="portfolio-tools">
+          <span class="tag {% if entry.visibility == 'members' %}info{% else %}calm{% endif %}">{% if entry.visibility == "members" %}{% icon "users" %}Members can see it{% else %}{% icon "lock" %}Only me{% endif %}</span>
+          {% if entry.visibility == "members" %}<form method="post">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><button class="text-link" name="op" value="hide">Hide</button></form>
+          {% else %}<form method="post" class="portfolio-share">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><label class="choice"><input type="checkbox" name="confirm" value="1" required><span>Members may see this</span></label><button class="button quiet small" name="op" value="share">Share</button></form>{% endif %}
+          <details class="portfolio-edit"><summary class="text-link">Correct</summary><form method="post" class="form">{% csrf_token %}<input type="hidden" name="op" value="edit"><input type="hidden" name="entry" value="{{ entry.pk }}">
+            <div class="field"><label for="t{{ entry.pk }}">What you did</label><input id="t{{ entry.pk }}" name="title" maxlength="160" value="{{ entry.title }}" required></div>
+            <div class="field"><label for="s{{ entry.pk }}">In a sentence or two</label><textarea id="s{{ entry.pk }}" name="summary" rows="2" maxlength="1000">{{ entry.summary }}</textarea></div>
+            <div class="field"><label for="r{{ entry.pk }}">Your role</label><input id="r{{ entry.pk }}" name="role" maxlength="120" value="{{ entry.role }}"></div>
+            <div class="field"><label for="h{{ entry.pk }}">When</label><input id="h{{ entry.pk }}" name="happened" type="date" value="{{ entry.happened|date:'Y-m-d' }}" required></div>
+            <div class="field"><label for="o{{ entry.pk }}">What came of it</label><input id="o{{ entry.pk }}" name="outcome" maxlength="300" value="{{ entry.outcome }}"></div>
+            <button class="button quiet small">Save</button></form></details>
+          <form method="post">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><button class="text-link" name="op" value="withdraw" data-confirm="Remove this entry?">Remove</button></form>
+        </div>{% endif %}
+      </li>{% endfor %}</ul>
+      {% else %}<p class="empty is-guided">{% icon "award" %}<span>{% if preview %}Nothing shared yet.{% else %}Nothing here yet. When your work is approved or a team uses your idea, you can add it in one tap.{% endif %}</span></p>{% endif %}
+    </section>
+    {% if not preview %}<details class="panel portfolio-self"><summary class="panel-head"><h2>Add something yourself</h2><span class="text-link">{% icon "plus" %}Add</span></summary>
+      <form method="post" class="panel-body form">{% csrf_token %}<input type="hidden" name="op" value="add"><input type="hidden" name="source" value="self">
+        <div class="fields">{% for field in blank %}{% include "components/field.html" %}{% endfor %}</div>
+        <p class="panel-note">Things you add yourself are labelled “Self-reported”.</p><button type="submit" class="button quiet">{% icon "plus" %}Add</button></form></details>{% endif %}
+  </div>
+  <aside class="stack">
+    <section class="panel"><header class="panel-head"><h2>About me</h2><a href="{% url 'people:action' 'profile' 0 %}">Edit</a></header>
+      <div class="panel-body">{% if profile.biography %}<p>{{ profile.biography|truncatechars:300 }}</p>{% else %}<p class="panel-note">Add a short bio so people know what you're about.</p>{% endif %}
+        {% if skills %}<p class="eyebrow">Skills</p><p class="person-skills">{% for s in skills %}<span>{{ s }}</span>{% endfor %}</p>{% endif %}
+        {% if projects %}<p class="eyebrow">Current projects</p><p>{% for project in projects %}{{ project.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div></section>
+    {% if suggestions %}<section class="panel"><header class="panel-head"><h2>Ready to add</h2></header>
+      <ul class="link-list home-explore">{% for item in suggestions %}<li><a href="?add={{ item.source }}&amp;id={{ item.id }}#add">{% icon "plus" %}<span><strong>{{ item.title }}</strong><small>{{ item.why|truncatechars:80 }}</small></span></a></li>{% endfor %}</ul></section>{% endif %}
+  </aside>
+</div>
+{% endblock %}

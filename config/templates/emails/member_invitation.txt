@@ -1,0 +1,31 @@
+﻿Dear {{ invitation.first_name|default:"future member" }},
+
+We are pleased to officially invite you to become a member of the DigiNorth Ecosystem.
+
+DigiNorth provides a collaborative environment for innovation, technology, professional development, knowledge sharing and community growth.
+
+As a member, you will be able to participate in programs, collaborate on projects, access opportunities, receive important updates and connect with other members of the ecosystem.
+{% if invitation.message %}
+A message from DigiNorth Management:
+{{ invitation.message }}
+{% endif %}
+To get started, please accept your invitation and activate your account using the link below.
+
+Accept Invitation & Activate Account
+{{ accept_url }}
+
+If the link does not open, copy and paste the full URL above into your browser.
+
+You will be directed to the account activation page, where you can create your password and gain access to your personalised DigiNorth dashboard.
+
+This invitation is unique to you and expires after {{ expiry_hours }} hours.
+Please do not share or forward this invitation link.
+
+We look forward to welcoming you into the DigiNorth community.
+
+Warm regards,
+
+DigiNorth Management
+DigiNorth Ecosystem
+
+If you were not expecting this invitation, you may safely disregard this email.

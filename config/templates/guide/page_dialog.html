@@ -1,0 +1,15 @@
+{% load ui %}{% if frame.strip %}<dialog class="page-guide-pop" id="page-guide" data-page-guide="{{ frame.key }}"{% if not frame.folded %} data-auto{% endif %} aria-labelledby="page-guide-title">
+  <div class="page-guide-card">
+    <header class="page-guide-head"><span class="page-guide-mark">{% icon "compass" %}</span>
+      <div><p class="page-guide-kicker">About this page</p><h2 id="page-guide-title">{{ heading|default:"This page" }}</h2></div>
+      <button type="button" class="icon-button" data-page-guide-close aria-label="Close">{% icon "x" %}</button></header>
+    <p class="page-guide-purpose">{{ frame.purpose }}</p>
+    {% if frame.can_do %}<div class="page-guide-can"><h3>What you can do here</h3><ul>{% for line in frame.can_do %}<li>{{ line }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if frame.guide.next_label and frame.guide.next_url or frame.has_tour %}<div class="page-guide-next">
+      {% if frame.guide.next_label and frame.guide.next_url %}<a class="button small" href="{{ frame.guide.next_url }}">{{ frame.guide.next_label }}{% icon "arrow-right" %}</a>{% endif %}
+      {% if frame.has_tour %}<button type="button" class="button quiet small" data-guide-tour data-page-guide-close>{% icon "compass" %}Tour this page</button>{% endif %}</div>{% endif %}
+    <footer class="page-guide-foot">
+      {% if frame.once %}<span class="page-guide-once">Opens by itself once. Find it again under About this page.</span>{% else %}<button type="button" class="text-button" data-page-guide-never{% if frame.folded %} hidden{% endif %}>Don't show again</button>{% endif %}
+      <button type="button" class="button small" data-page-guide-close>Got it</button></footer>
+  </div>
+</dialog>{% endif %}

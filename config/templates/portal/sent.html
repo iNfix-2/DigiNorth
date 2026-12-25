@@ -1,0 +1,10 @@
+{% extends "portal/base.html" %}{% load ui %}
+{% block title %}Check your email | DigiNorth{% endblock %}
+{% block content %}<section class="receipt">
+<span class="receipt-icon">{% icon "mail-open" %}</span>
+<h1>Check your email</h1>
+<p>Your account link has been requested. Open it to create your password and finish your application. If it is not in your inbox, look in your spam folder.</p>
+<h2>No email yet?</h2>
+<p>You can <a href="{% url 'portal-home' %}">request another link</a> from the application page.</p>
+<p>Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+</section>{% endblock %}

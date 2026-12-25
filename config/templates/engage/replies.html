@@ -1,0 +1,114 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block header_action %}{% if can.manage %}<p class="actions"><a class="button quiet" href="{% url 'behaviour' %}">{% icon "chart-no-axes-column-increasing" %}Behaviour</a></p>{% endif %}{% endblock %}
+{% block content %}
+<section class="panel">
+  <nav class="tabs" aria-label="First replies">
+    <a href="?tab=queue"{% if tab == "queue" %} aria-current="page"{% endif %}>Waiting for a reply</a>
+    <a href="?tab=rota"{% if tab == "rota" %} aria-current="page"{% endif %}>Who answers</a>
+    <a href="?tab=report"{% if tab == "report" %} aria-current="page"{% endif %}>How fast</a>
+  </nav>
+
+  <div class="bh-body">
+  <div class="reply-coverage{% if coverage.all %} is-covered{% endif %}" role="status">
+    {% if coverage.all %}{% icon "circle-check" %}<p><strong>Every day of the next {{ coverage.days|length }} has an agreed primary and backup.</strong>
+      {% if promise_on %}Members are told someone usually replies within a day.{% else %}The promise to members is off; management can turn it on under Behaviour, Switches.{% endif %}</p>
+    {% else %}{% icon "triangle-alert" %}<p><strong>{% if coverage.no_primary %}{{ coverage.no_primary }} of the next {{ coverage.days|length }} days have nobody agreed to answer{% if coverage.no_backup %}, and {{ coverage.no_backup }} have no agreed backup{% endif %}.{% else %}{{ coverage.no_backup }} of the next {{ coverage.days|length }} days have no agreed backup.{% endif %}</strong>
+      Members are not told how soon they'll get a reply until every day is covered.</p>{% endif %}
+  </div>
+
+  {% if tab == "queue" %}
+    <p class="panel-note">Members' posts from the last 14 days that nobody else has replied to yet, oldest first. A reply means someone opened the post and wrote one in Community: nothing here replies for you. After 12 hours the backup on duty is added; after 24 hours the post is overdue.{% if not notify_on %} Responders are not sent a notice yet (switch reply_notify is off).{% endif %}</p>
+    {% if items %}<ul class="rows reply-rows">{% for item in items %}<li class="reply-row is-{{ item.state }}">
+      <div class="reply-main">
+        <p class="reply-head"><strong>{{ item.author.identity.user.get_full_name|default:item.author.identity.email }}</strong>
+          {% if item.first %}<span class="tag info">First post</span>{% endif %}
+          {% if item.state == "overdue" %}<span class="tag bad">Waiting {{ item.hours }} h</span>{% elif item.state == "escalated" %}<span class="tag warn">Waiting {{ item.hours }} h</span>{% else %}<span class="tag calm">Waiting {% if item.hours %}{{ item.hours }} h{% else %}under an hour{% endif %}</span>{% endif %}
+          <small>{{ item.post.get_kind_display }} · {{ item.post.created|when }}</small></p>
+        <p class="reply-excerpt">{{ item.excerpt }}</p>
+        <p class="reply-who"><small>{% if item.owner %}Answering: <b>{{ item.owner.identity.user.get_full_name|default:item.owner.identity.email }}</b>{% if item.manual and item.manual.responder_id == item.owner.pk %} (handed by {{ item.manual.by.identity.user.get_full_name|default:"a manager" }}){% else %} (on the rota today){% endif %}{% else %}<b>Nobody assigned</b>{% endif %}
+          {% if item.helpers %} · Backup: {% for person in item.helpers %}{{ person.identity.user.get_full_name|default:person.identity.email }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</small>
+          {% if item.note %}<small class="reply-note">{{ item.note }}</small>{% endif %}</p>
+      </div>
+      <div class="reply-side"><a class="button small" href="{{ item.url }}">Open the post{% icon "arrow-right" %}</a>
+        {% if can.assign %}<details class="followup-log"><summary class="text-link">Hand to someone</summary>
+          <form method="post" class="form">{% csrf_token %}<input type="hidden" name="do" value="assign"><input type="hidden" name="post" value="{{ item.post.pk }}">
+            <div class="field"><label for="to{{ item.post.pk }}">Who answers</label><select id="to{{ item.post.pk }}" name="responder">
+              <option value="">Whoever the rota has on duty</option>
+              <optgroup label="Staff">{% for person in staff %}<option value="{{ person.pk }}"{% if item.manual.responder_id == person.pk %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</optgroup>
+              <optgroup label="Members">{% for person in peers %}{% if person.pk != item.author.pk %}<option value="{{ person.pk }}"{% if item.manual.responder_id == person.pk %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endif %}{% endfor %}</optgroup></select></div>
+            <div class="field"><label for="why{{ item.post.pk }}">Why <span class="optional">(optional)</span></label><input id="why{{ item.post.pk }}" name="reason" maxlength="160"></div>
+            <button class="button small">Save</button></form></details>{% endif %}</div>
+    </li>{% endfor %}</ul>
+    {% else %}<p class="empty">{% icon "circle-check" %}<span>Every member's post from the last 14 days has a reply from someone else.</span></p>{% endif %}
+
+  {% elif tab == "rota" %}
+    <p class="panel-note">Someone covers a day only once they have said yes: mark them Agreed then. Proposed and Asked rows are plans and are shown in grey. A row with no cohort covers posts from every member.</p>
+    <div class="table-wrap"><table class="table reply-days"><caption class="visually-hidden">Who covers each of the next {{ coverage.days|length }} days</caption>
+      <thead><tr><th scope="col">Day</th><th scope="col">Primary (agreed)</th><th scope="col">Backup (agreed)</th><th scope="col">Planned, not agreed</th><th scope="col">Covered</th></tr></thead>
+      <tbody>{% for day in coverage.days %}<tr><th scope="row" data-label="Day">{{ day.day|date:"D j M" }}</th>
+        <td data-label="Primary">{% for p in day.primary %}{{ p.identity.user.get_full_name|default:p.identity.email }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Nobody</span>{% endfor %}</td>
+        <td data-label="Backup">{% for p in day.backup %}{{ p.identity.user.get_full_name|default:p.identity.email }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Nobody</span>{% endfor %}</td>
+        <td data-label="Planned" class="muted">{% for p in day.planned %}{{ p.identity.user.get_full_name|default:p.identity.email }}{% if not forloop.last %}, {% endif %}{% empty %}–{% endfor %}</td>
+        <td data-label="Covered">{% if day.covered %}<span class="tag good">Yes</span>{% else %}<span class="tag warn">No</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+
+    <h2 class="section-title">Rota</h2>
+    {% if rows %}<ul class="rows reply-rota">{% for row in rows %}<li class="is-{{ row.status }}">
+      <div class="reply-main"><p><strong>{{ row.person.identity.user.get_full_name|default:row.person.identity.email }}</strong> · {{ row.get_kind_display }} · {% if row.cohort %}{{ row.cohort }}{% else %}All members{% endif %}</p>
+        <small>{% for n, d in weekdays %}{% if n|stringformat:"d" in row.weekdays %}{{ d }} {% endif %}{% endfor %}· from {{ row.starts|date:"j M" }}{% if row.ends %} to {{ row.ends|date:"j M" }}{% endif %}{% if row.note %} · {{ row.note }}{% endif %}</small></div>
+      <div class="reply-side"><span class="tag {% if row.status == 'confirmed' %}good{% elif row.status == 'declined' or row.status == 'ended' %}calm{% else %}warn{% endif %}">{{ row.get_status_display }}</span>
+        {% if can.manage %}<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="do" value="status"><input type="hidden" name="row" value="{{ row.pk }}">
+          <label class="visually-hidden" for="st{{ row.pk }}">Status</label><select id="st{{ row.pk }}" name="status">{% for value, label in statuses %}<option value="{{ value }}"{% if value == row.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <button class="button quiet small">Change</button></form>{% endif %}</div></li>{% endfor %}</ul>
+    {% else %}<p class="empty">{% icon "users-round" %}<span>Nobody is on the rota yet.</span></p>{% endif %}
+
+    {% if can.manage %}<details class="panel-body reply-add"{% if not rows %} open{% endif %}><summary class="button quiet">{% icon "plus" %}Propose someone</summary>
+      <form method="post" class="form">{% csrf_token %}<input type="hidden" name="do" value="add">
+        <div class="field"><label for="rp-person">Person</label><select id="rp-person" name="person" required><option value="">Choose…</option>
+          <optgroup label="Staff">{% for person in staff %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }} ({{ person.get_role_display }})</option>{% endfor %}</optgroup>
+          <optgroup label="Members">{% for person in peers %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</optgroup></select></div>
+        <div class="field"><label for="rp-kind">As</label><select id="rp-kind" name="kind">{% for value, label in kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="rp-cohort">Posts from</label><select id="rp-cohort" name="cohort"><option value="">All members</option>{% for cohort in cohorts %}<option value="{{ cohort.pk }}">{{ cohort }}</option>{% endfor %}</select></div>
+        <fieldset class="field"><legend>Days of the week</legend><div class="reply-weekdays">{% for n, d in weekdays %}<label class="choice"><input type="checkbox" name="weekdays" value="{{ n }}" checked><span>{{ d }}</span></label>{% endfor %}</div></fieldset>
+        <div class="field"><label for="rp-starts">First day</label><input id="rp-starts" type="date" name="starts" value="{{ today|date:'Y-m-d' }}" required></div>
+        <div class="field"><label for="rp-ends">Last day <span class="optional">(optional)</span></label><input id="rp-ends" type="date" name="ends"></div>
+        <div class="field"><label for="rp-note">Note <span class="optional">(optional)</span></label><input id="rp-note" name="note" maxlength="300"></div>
+        <p class="panel-note">They start as "Proposed, not asked yet". Nobody is told anything by this form.</p>
+        <button class="button">Add to the rota as proposed</button></form></details>{% endif %}
+
+    <h2 class="section-title">Away</h2>
+    {% if away %}<ul class="rows">{% for row in away %}<li><div class="reply-main"><strong>{{ row.person.identity.user.get_full_name|default:row.person.identity.email }}</strong> <small>{{ row.starts|date:"j M" }} to {{ row.ends|date:"j M" }}{% if row.note %} · {{ row.note }}{% endif %}</small></div>
+      {% if can.assign %}<form method="post" class="reply-side">{% csrf_token %}<input type="hidden" name="do" value="end-away"><input type="hidden" name="row" value="{{ row.pk }}"><button class="button quiet small">They're back</button></form>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="panel-note">Nobody is marked away.</p>{% endif %}
+    {% if can.assign %}<details class="panel-body reply-add"><summary class="button quiet">{% icon "calendar-days" %}Mark someone away</summary>
+      <form method="post" class="form">{% csrf_token %}<input type="hidden" name="do" value="away">
+        <div class="field"><label for="aw-person">Person</label><select id="aw-person" name="person" required><option value="">Choose…</option>
+          {% for person in staff %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}
+          {% for person in peers %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="aw-starts">First day away</label><input id="aw-starts" type="date" name="starts" required></div>
+        <div class="field"><label for="aw-ends">Last day away</label><input id="aw-ends" type="date" name="ends" required></div>
+        <div class="field"><label for="aw-note">Note <span class="optional">(optional)</span></label><input id="aw-note" name="note" maxlength="200"></div>
+        <button class="button">Save</button></form></details>{% endif %}
+
+  {% else %}
+    <form method="get" class="filter-line"><input type="hidden" name="tab" value="report">
+      <div class="field"><label for="rp-days">Posts made in the last</label><select id="rp-days" name="days"><option value="7"{% if days == 7 %} selected{% endif %}>7 days</option><option value="14"{% if days == 14 %} selected{% endif %}>14 days</option><option value="30"{% if days == 30 %} selected{% endif %}>30 days</option></select></div>
+      <div class="filter-buttons"><button class="button">Show</button></div></form>
+    <p class="panel-note">Members' posts only. "Within a day" counts only posts at least 24 hours old, so a post made this morning isn't counted as a miss.</p>
+    <dl class="reply-figures">
+      <div><dt>Posts by members</dt><dd>{{ report.posts }}</dd></div>
+      <div><dt>Got a reply from someone else</dt><dd>{{ report.replied }}</dd></div>
+      <div><dt>Median time to first reply</dt><dd>{% if report.median_hours is not None %}{{ report.median_hours }} h{% else %}–{% endif %}</dd></div>
+      <div><dt>Replied within a day</dt><dd>{{ report.within }} of {{ report.old_enough }}</dd></div>
+      <div><dt>First posts replied within a day</dt><dd>{{ report.first_within }} of {{ report.first_old_enough }}</dd></div>
+      <div><dt>Still unanswered after a day</dt><dd>{{ report.unanswered_old }}</dd></div>
+      <div><dt>First replies by staff</dt><dd>{{ report.by_staff }}</dd></div>
+      <div><dt>First replies by members</dt><dd>{{ report.by_member }}</dd></div>
+    </dl>
+    {% if report.responders %}<h2 class="section-title">Who gave first replies</h2>
+      <ul class="rows">{% for name, count in report.responders %}<li><span>{{ name }}</span><b>{{ count }}</b></li>{% endfor %}</ul>{% endif %}
+  {% endif %}
+  </div>
+</section>
+{% endblock %}

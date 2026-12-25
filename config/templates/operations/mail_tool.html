@@ -1,0 +1,21 @@
+{% extends "operations/mail_workspace.html" %}{% load ui %}
+{% block mail_content %}
+<div class="grid is-list">
+  <div class="stack">
+  <section class="panel">{% include "operations/mail_tabs.html" %}
+    {% if tool == "folders" or tool == "rules" %}<p class="filter-note"><a href="{% url 'workspace-mail' %}">{% icon "arrow-left" %}Back to the inbox</a></p>{% endif %}
+    {% if grid %}<div class="panel-head calendar-head"><h2>{{ grid.title }}</h2><div><a class="icon-button" href="?tool=calendar&amp;month={{ grid.previous }}" aria-label="Previous month">{% icon "chevron-left" %}</a><a class="icon-button" href="?tool=calendar&amp;month={{ grid.next }}" aria-label="Next month">{% icon "chevron-right" %}</a></div></div>
+    <div class="panel-body"><table class="calendar is-large"><thead><tr>{% for name in "Mon Tue Wed Thu Fri Sat Sun"|words %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for week in grid.weeks %}<tr>{% for day, inside, events in week %}<td class="{% if not inside %}is-outside{% endif %}{% if day == grid.today %} is-today{% endif %}{% if events %} has-events{% endif %}"><b>{{ day.day }}</b>{% for event in events %}<a href="?tool=calendar&amp;edit={{ event.pk }}#edit">{{ event.title }}</a>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    <header class="panel-head"><h2>Coming up</h2></header>{% endif %}
+    {% if rows %}{% include "operations/mail_entries.html" %}{% else %}<p class="empty">{% icon "inbox" %}<span>{{ nothing }}</span></p>{% endif %}
+  </section>
+  {% if past %}<details class="panel more-fields"><summary><span><strong>Past appointments</strong></span>{% icon "chevron-down" %}</summary>{% include "operations/mail_entries.html" with rows=past %}</details>{% endif %}
+  </div>
+  <section class="panel" id="edit"><header class="panel-head"><h2>{% if entry %}Edit this {{ noun }}{% else %}Add a{% if noun == "appointment" %}n{% endif %} {{ noun }}{% endif %}</h2></header><div class="panel-body">
+    {% if needs_folder %}<p class="panel-note">A rule needs a folder to put the mail in.</p><a class="button" href="?tool=folders">Make a folder first</a>
+    {% else %}<form class="tool-form" method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% include "components/field.html" %}{% endfor %}
+      <button class="button wide" type="submit">{% if entry %}Save changes{% else %}Add {{ noun }}{% endif %}</button>{% if entry %}<a class="button quiet wide" href="?tool={{ tool }}">Cancel</a>{% endif %}</form>
+    {% if entry %}<form method="post" data-confirm="Remove this {{ noun }}?{% if warning %} {{ warning }}{% endif %}">{% csrf_token %}{% if warning %}<p class="panel-note">If you remove it: {{ warning|lower }}</p>{% endif %}<button class="button danger wide" name="action" value="remove">{% icon "trash-2" %}Remove {{ noun }}</button></form>{% endif %}{% endif %}</div></section>
+</div>
+{% endblock %}

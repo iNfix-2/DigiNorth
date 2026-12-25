@@ -1,0 +1,25 @@
+{% extends "member/page.html" %}{% load ui engage %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  <div class="m-pair">{% url 'community-feed' as back %}{% include "member/crumb.html" with url=back label="Community" %}{% include "member/about.html" %}</div>
+  <section class="m-card m-pad m-flow" aria-labelledby="challenge-title">
+    <div><span class="m-tag gold">{% icon "trophy" %}Weekly challenge</span></div>
+    <h1 id="challenge-title" class="m-qtitle">{{ item.title }}</h1>
+    <p class="m-copy">{{ item.brief }}</p>
+    <p class="m-subtle">{{ item.points }} points · {% if upcoming %}Starts {{ item.starts|date:"j M Y" }}{% elif open %}Closes {{ item|closes }}{% else %}Closed {{ item|closes }}{% endif %} · {{ entries|length }} {% if entries|length == 1 %}entry{% else %}entries{% endif %}</p>
+    {% if mine %}<p class="m-okay m-row">{% icon "circle-check" %}<span>You've taken part. <a href="#post-{{ mine.pk }}">View my entry</a>.</span></p>
+    {% elif open %}<form method="post" enctype="multipart/form-data" action="{{ request.path }}" class="m-flow" data-composer>{% csrf_token %}
+      <label class="m-field">Your entry<textarea id="post-body" name="body" rows="3" maxlength="3000" required placeholder="I’m interested in…"></textarea></label>
+      <p class="m-small m-muted">Visible to members in Community. Your private draft stays separate.</p>
+      <button type="submit" class="m-btn wide">Share my entry</button></form>
+    {% elif upcoming %}<p class="m-note">This challenge hasn't started, so only the DigiNorth team can see it.</p>
+    {% else %}<p class="m-note">This challenge has closed. <a href="{% url 'challenges' %}">See what's on now</a>.</p>{% endif %}
+    {% if can_moderate %}<a class="m-link" href="{% url 'challenge-edit' item.pk %}">{% icon "pencil" %}Edit</a>{% endif %}
+  </section>
+  {% if waiting %}<section class="m-card m-pad m-flow"><span class="m-tag">{% icon "messages-square" %}Help another member</span>
+    <p><b>{{ waiting.author.identity.user.first_name|default:"A member" }}</b> hasn't had a reply yet: “{{ waiting.body|truncatechars:140 }}”</p>
+    <div class="m-actions"><a class="m-btn soft" href="{% url 'community-post' waiting.pk %}#reply-{{ waiting.pk }}">Reply</a></div></section>{% endif %}
+  {% for post in entries %}{% include "member/parts/post.html" %}{% endfor %}
+</div>
+{% endblock %}

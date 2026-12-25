@@ -1,0 +1,8 @@
+{% extends "operations/campaign_shell.html" %}{% load ui %}
+{% block workspace %}
+<section class="panel" aria-labelledby="funnel-title">
+  <header class="panel-head"><h2 id="funnel-title">Delivery</h2></header>
+  <div class="panel-body">{% include "operations/campaign_metrics.html" %}</div>
+</section>
+{% include "operations/campaign_people.html" %}
+{% endblock %}

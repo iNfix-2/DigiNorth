@@ -1,0 +1,25 @@
+{% extends "operations/campaign_shell.html" %}{% load ui %}
+{% block intro %}<p class="crm-head-facts"><span>Started {{ campaign.mail.created|date:"j M Y, H:i" }}</span><span>{{ invited }} {% if invited == 1 %}person{% else %}people{% endif %} invited</span>{% if waiting %}<span class="tag info">{{ waiting }} still sending</span>{% endif %}</p>{% endblock %}
+{% block workspace %}
+<div class="grid crm-campaign">
+  <section class="panel" aria-labelledby="funnel-title">
+    <header class="panel-head"><h2 id="funnel-title">From invitation to member</h2></header>
+    <div class="panel-body">{% include "operations/campaign_metrics.html" %}
+      <p class="panel-note">Choose a step to see the people in it. Some mail servers never confirm delivery, so Delivered can be lower than Clicked.</p></div>
+  </section>
+  <div class="stack">
+    <section class="panel" aria-labelledby="follow-title">
+      <header class="panel-head"><h2 id="follow-title">Follow-up</h2>{% if campaign.delay_days %}<span class="tag info">On</span>{% else %}<span class="tag calm">Off</span>{% endif %}</header>
+      <div class="panel-body">{% if campaign.delay_days %}
+        <p>One follow-up goes {{ campaign.delay_days }} day{{ campaign.delay_days|pluralize }} after delivery to people who have not registered by then.</p>
+        <form method="post" data-confirm="Stop follow-ups for this campaign? Follow-ups already sent are not affected.">{% csrf_token %}<button class="button quiet danger-text" name="action" value="stop">{% icon "circle-x" %}Stop follow-ups</button></form>
+      {% else %}<p class="panel-note">{% if campaign.reminder_mail %}Follow-ups were stopped. People who already got one are listed under Follow-up sent.{% else %}This campaign has no follow-up. To write to people again, save a step as an audience.{% endif %}</p>{% endif %}</div>
+    </section>
+    <details class="panel more-fields crm-letter">
+      <summary>{% icon "mail-open" %}<span><strong>The invitation</strong><small>{{ campaign.mail.subject|truncatechars:70 }}</small></span>{% icon "chevron-down" %}</summary>
+      <div class="crm-letter-body">{{ campaign.mail.body|linebreaks }}{% if campaign.reminder_mail %}<h3>Follow-up</h3>{{ campaign.reminder_mail.body|linebreaks }}{% endif %}</div>
+    </details>
+  </div>
+</div>
+{% include "operations/campaign_people.html" with recipients=True %}
+{% endblock %}

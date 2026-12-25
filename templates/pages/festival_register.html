@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}DigiNorth Festival Registration{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--join" style="background: linear-gradient(135deg, #001f3f 0%, #003c78 100%);">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <p class="system-hero__kicker">DIGINORTH FESTIVAL 2026 // LIVE EVENT</p>
+      <h1>Northern Nigeria's <em>biggest hackathon & tech festival.</em></h1>
+      <p class="lede">Join thousands of builders, creators, and innovators. Register for the festival, show your skills, and apply to pitch or compete in the hackathon.</p>
+      <div class="system-hero__actions">
+        <a class="button button--light" href="#registration-form">Register for Festival</a>
+        <a class="button button--secondary" href="{% url 'pages:events' %}">Explore Events</a>
+      </div>
+      <div class="system-hero__meta">
+        <span>5000+ Attendees</span>
+        <span>Hackathon Pitches</span>
+        <span>Tech Exhibition</span>
+        <span>Ecosystem Networking</span>
+      </div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // FEST26" visual_title="Festival Intake" visual_node_one="Register" visual_node_two="Hackathon" visual_node_three="Celebrate" visual_mode="FESTIVAL" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Festival features">
+  <div class="shell system-band__grid">
+    <div class="system-band__item">
+      <span>Hackathon</span>
+      <strong>Build & Innovate</strong>
+      <small>Form teams, solve regional problems, and win cash prizes.</small>
+    </div>
+    <div class="system-band__item">
+      <span>Exhibition</span>
+      <strong>Tech Showcase</strong>
+      <small>Interact with innovative products developed by local talents.</small>
+    </div>
+    <div class="system-band__item">
+      <span>Conference</span>
+      <strong>Keynote & Panels</strong>
+      <small>Learn from industry experts and ecosystem leaders.</small>
+    </div>
+    <div class="system-band__item">
+      <span>Network</span>
+      <strong>Meet Partners</strong>
+      <small>Connect with investors, mentors, and prospective employers.</small>
+    </div>
+  </div>
+</section>
+
+<section class="form-stage" id="registration-form">
+  <div class="shell form-stage__grid">
+    <aside class="form-stage__intro">
+      <p class="eyebrow">DN // REGISTRATION INFO</p>
+      <h2>Secure your seat at the festival.</h2>
+      <p>Fill in your details accurately to register. Selection for the hackathon is competitive and will be notified via email.</p>
+      <ul>
+        <li>Use a functional email address to receive updates and hackathon links.</li>
+        <li>Indicate your tech skill or area of experience clearly.</li>
+        <li>Choose **Yes** if you want to compete in the main Hackathon event.</li>
+        <li>Use valid Nigerian location details for state and city.</li>
+      </ul>
+      <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(255, 255, 255, 0.05); border-radius: var(--radius-sm); border: 1px solid rgba(255, 255, 255, 0.1);">
+        <h4 style="color: var(--color-light); margin-bottom: 0.5rem; font-family: 'Space Grotesk', sans-serif;">Interested in the Hackathon?</h4>
+        <p style="font-size: 0.9rem; margin-bottom: 0;">If you choose **Yes**, our team will review your details and send you an official approval email containing a custom registration link to participate in the hackathon challenge.</p>
+      </div>
+    </aside>
+    
+    <div class="form-console">
+      <p class="eyebrow">DigiNorth Festival Intake</p>
+      <h1>Join the Festival.</h1>
+      <p>Fields marked with an asterisk (*) are required. Make sure to complete the hackathon interest section below.</p>
+      
+      <form method="post">
+        {% csrf_token %}
+        {% include "partials/form.html" %}
+        <div class="form-console__foot">
+          <small>Your contact details and locations are stored securely and will not be shared publicly.</small>
+          <button class="button" type="submit">Submit Festival Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+{{ nigeria_locations|json_script:"nigeria-locations" }}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const d = document.getElementById('nigeria-locations');
+    const s = document.getElementById('id_state');
+    const c = document.getElementById('id_city');
+    if (!d || !s || !c) return;
+    
+    const locations = JSON.parse(d.textContent);
+    const oldState = s.value;
+    const oldCity = c.value;
+    
+    s.replaceChildren(new Option('Select a Nigerian state', ''));
+    Object.keys(locations).forEach(v => {
+      s.add(new Option(v, v, false, v === oldState));
+    });
+    
+    const update = () => {
+      const cities = locations[s.value] || [];
+      c.replaceChildren(new Option(cities.length ? 'Select a city' : 'Select a state first', ''));
+      cities.forEach(v => {
+        c.add(new Option(v, v, false, v === oldCity));
+      });
+      c.disabled = !cities.length;
+    };
+    
+    s.addEventListener('change', update);
+    update();
+  });
+</script>
+{% endblock %}

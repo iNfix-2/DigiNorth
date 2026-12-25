@@ -1,0 +1,82 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Member sign in — DigiNorth Hub</title>
+  <meta name="theme-color" content="#0B1220">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/member-hub-auth.css' %}">
+</head>
+<body class="hub-auth-page">
+  <main class="hub-auth-shell">
+    <section class="hub-auth-brand" aria-labelledby="hub-auth-brand-title">
+      <div class="hub-auth-brand__top">
+        <a class="hub-auth-logo" href="{% url 'pages:home' %}" aria-label="DigiNorth public website">
+          <img src="{% static 'images/digi.png' %}" width="46" height="46" alt="">
+          <span>Digi<span>North</span></span>
+        </a>
+        <span class="hub-auth-system">DN // MEMBER HUB</span>
+      </div>
+
+      <div class="hub-auth-brand__copy">
+        <p class="hub-auth-kicker">YOUR DIGINORTH</p>
+        <h1 id="hub-auth-brand-title">Connect. Build.<br>Move work forward.</h1>
+        <p>Enter the private DigiNorth workspace for accepted community members, projects, conversations, events and opportunities.</p>
+      </div>
+
+      <div class="hub-auth-brand__footer">
+        <span>COMMUNITY</span>
+        <span>PROJECTS</span>
+        <span>PROGRESS</span>
+      </div>
+    </section>
+
+    <section class="hub-auth-panel" aria-labelledby="hub-login-title">
+      <div class="hub-auth-panel__inner">
+        <div class="hub-auth-heading">
+          <span class="hub-auth-kicker">MEMBER ACCESS</span>
+          <h2 id="hub-login-title">Sign in to DigiNorth Hub.</h2>
+          <p>Use the email address or username connected to your DigiNorth account.</p>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="hub-auth-error" role="alert">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" class="hub-auth-form" novalidate>
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          <div class="hub-auth-field{% if form.identifier.errors %} has-error{% endif %}">
+            <label for="{{ form.identifier.id_for_label }}">Email or username</label>
+            {{ form.identifier }}
+            {% for error in form.identifier.errors %}<small>{{ error }}</small>{% endfor %}
+          </div>
+
+          <div class="hub-auth-field{% if form.password.errors %} has-error{% endif %}">
+            <label for="{{ form.password.id_for_label }}">Password</label>
+            {{ form.password }}
+            {% for error in form.password.errors %}<small>{{ error }}</small>{% endfor %}
+          </div>
+
+          <button class="hub-auth-submit" type="submit">
+            Enter DigiNorth Hub
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="hub-auth-meta">
+          <p>Membership access is available to approved DigiNorth community members.</p>
+          <a href="{% url 'pages:join' %}">Not a member yet? Apply to join →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

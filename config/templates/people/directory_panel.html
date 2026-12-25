@@ -1,0 +1,24 @@
+{% load ui %}{% include "components/tabs.html" with tabs_label="People records" %}
+<form class="filters" method="get" role="search">
+  <input type="hidden" name="tab" value="{{ tab }}">{% if request.GET.group %}<input type="hidden" name="group" value="{{ request.GET.group }}">{% endif %}
+  <div class="filter-line">
+    <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="160" value="{{ request.GET.q }}" aria-label="Search {{ tab_name|lower }}" placeholder="{% if tab == 'members' %}Name, email or member ID{% elif tab == 'cases' or tab == 'followups' %}Subject or member{% else %}Name{% endif %}"></div>
+    <select name="status" aria-label="Status"><option value="">All statuses</option>{% for value, name in statuses %}<option value="{{ value }}"{% if request.GET.status == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    <button class="button quiet" type="submit">Search</button>
+  </div>
+  {% if tab == "members" or programs and tab == "assigned" or programs and tab == "applications" %}<details class="more-filters"{% if more_filters %} open{% endif %}><summary>{% icon "sliders-horizontal" %}More filters{% if more_filters %} ({{ more_filters }} on){% endif %}</summary>
+    <div class="filter-fields">
+      <div class="field"><label for="f-program">Program</label><select id="f-program" name="program"><option value="">Any program</option>{% for program in programs %}<option value="{{ program.pk }}"{% if request.GET.program == program.pk|stringformat:"s" %} selected{% endif %}>{{ program }}</option>{% endfor %}</select></div>
+      {% if tab == "members" %}<div class="field"><label for="f-ambassador">Ambassador</label><select id="f-ambassador" name="ambassador"><option value="">Anyone</option><option value="unassigned"{% if request.GET.ambassador == "unassigned" %} selected{% endif %}>No ambassador yet</option>
+        {% for person in ambassadors %}<option value="{{ person.pk }}"{% if request.GET.ambassador == person.pk|stringformat:"s" %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-onboarding">Onboarding</label><select id="f-onboarding" name="onboarding"><option value="">Any stage</option>{% for state in onboarding_statuses %}<option{% if request.GET.onboarding == state %} selected{% endif %}>{{ state }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-role">Also has the role</label><select id="f-role" name="role"><option value="">Any role</option>{% for value, name in role_choices %}<option value="{{ value }}"{% if request.GET.role == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-from">Joined from</label><input id="f-from" type="date" name="joined_from" value="{{ request.GET.joined_from }}"></div>
+      <div class="field"><label for="f-to">Joined up to</label><input id="f-to" type="date" name="joined_to" value="{{ request.GET.joined_to }}"></div>
+      <div class="field"><label for="f-sort">Order</label><select id="f-sort" name="sort"><option value="">Newest first</option><option value="name"{% if request.GET.sort == "name" %} selected{% endif %}>By name</option></select></div>{% endif %}
+    </div></details>{% endif %}
+</form>
+{% if filtering or can_export or can_appoint %}<p class="filter-note">{{ page.paginator.count }} {% if filtering %}result{{ page.paginator.count|pluralize }}<a href="?tab={{ tab }}">Clear filters</a>{% else %}in this list{% endif %}
+  <span class="note-links">{% if can_appoint %}<a href="{% url 'people:action' 'appoint' 0 %}">{% icon "plus" %}New appointment</a>{% endif %}{% if can_export and page.paginator.count %}<a href="?{{ export_query }}">{% icon "download" %}Download as CSV</a>{% endif %}</span></p>{% endif %}
+{% if filtering %}{% include "operations/rows.html" with none="Nobody and nothing matches. Try fewer filters or a different word." link=None %}{% else %}{% include "operations/rows.html" with link=None %}{% endif %}
+{% include "components/pager.html" with pager_label="Record pages" %}

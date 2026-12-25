@@ -1,0 +1,7 @@
+{% load ui %}{% if page.paginator.count %}<details class="disclosure crm-save"><summary class="button quiet small">{% icon "users-round" %}Save as audience{% icon "chevron-down" %}</summary>
+<form method="post" class="dropdown crm-save-form">{% csrf_token %}
+  <label for="save-name">Name this group of {{ page.paginator.count }} {% if page.paginator.count == 1 %}person{% else %}people{% endif %}</label>
+  <input id="save-name" name="name" maxlength="160" required value="{{ label }}{% if campaign %} · {{ campaign.mail.subject|truncatechars:60 }}{% endif %}">
+  <small class="hint">Saved audiences keep these exact people, so you can write to them again later.</small>
+  <button class="button small" name="action" value="save">Save audience</button>
+</form></details>{% endif %}

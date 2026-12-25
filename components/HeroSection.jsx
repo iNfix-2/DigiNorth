@@ -169,14 +169,14 @@ export default function HeroSection({ onOpenRegister }) {
 
           {/* Action CTA Buttons */}
           <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-4">
-            <button
-              onClick={onOpenRegister}
+            <a
+              href="/hackathon/submit/"
               onMouseEnter={registerBtn.startScramble}
-              className="button-enchanced is-primary !py-3.5 sm:!py-4 !px-8 sm:!px-10 text-sm sm:text-base font-bold shadow-2xl"
+              className="button-enchanced is-primary !py-3.5 sm:!py-4 !px-8 sm:!px-10 text-sm sm:text-base font-bold shadow-2xl inline-flex items-center"
             >
               <span>{registerBtn.displayText}</span>
               <ArrowRight className="ml-2 h-4 w-4" />
-            </button>
+            </a>
 
             <a
               href="#pillars"

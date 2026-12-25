@@ -1,0 +1,55 @@
+{% extends "operations/campaign_shell.html" %}{% load ui guide %}
+{% block header_action %}<div class="actions"><a class="button" href="?import=1#import">{% icon "upload" %}Import contacts</a><a class="button quiet" href="{% url 'workspace-mail' %}?tool=contacts#edit">{% icon "user-round-plus" %}Add one person</a></div>{% endblock %}
+{% block workspace %}
+{% include "components/stats.html" with metrics=stats %}
+
+<details class="panel more-fields crm-import" id="import"{% if show_import %} open{% endif %}>
+  <summary>{% icon "upload" %}<span><strong>Import contacts from a file</strong><small>CSV or Excel. People already here keep their source and history.</small></span>{% icon "chevron-down" %}</summary>
+  <div class="crm-import-body">
+    <form method="post" enctype="multipart/form-data" class="tool-form" action="{% url 'mail-crm' %}">{% csrf_token %}
+      {% if error %}<p class="message problem" role="alert">{% icon "circle-alert" %}<span>{{ error }}</span></p>{% endif %}
+      <div class="field"><label for="import-source">Where these contacts came from</label>
+        <input id="import-source" name="source" maxlength="160" required list="known-sources" value="{{ source_typed }}" aria-describedby="import-source-hint" placeholder="For example AFIT Outreach">
+        <small class="hint" id="import-source-hint">Used to group people and to see which outreach brings members in.</small>
+        <datalist id="known-sources">{% for name, total in sources %}<option value="{{ name }}">{% endfor %}</datalist></div>
+      <div class="field"><label for="import-file">Contact file</label><input id="import-file" type="file" name="file" accept=".csv,.xlsx" required aria-describedby="import-file-hint">
+        <small class="hint" id="import-file-hint">UTF-8 CSV or Excel .xlsx, up to 10 MB and 50,000 rows.</small></div>
+      <button class="button" type="submit">{% icon "upload" %}Import contacts</button>
+    </form>
+    <div class="crm-import-help">
+      <h3>What the file needs</h3>
+      <p>A first row of column headings, with one column called <b>email</b>.</p>
+      <p>These columns are read if present: <b>name</b>, <b>phone</b>, <b>institution</b>, <b>location</b> and <b>interest</b>. Other columns are ignored.</p>
+      <p>The same address twice in a file counts once. Importing never signs anyone up for newsletters.</p>
+    </div>
+  </div>
+</details>
+
+<section class="panel" aria-labelledby="people-title">
+  <header class="panel-head"><h2 id="people-title">{{ stage_label|default:"Everyone" }}</h2>{% if page.paginator.count %}<span class="panel-count">{{ page.paginator.count }} {% if page.paginator.count == 1 %}person{% else %}people{% endif %}</span>{% endif %}</header>
+  <form class="filters" method="get" role="search">
+    <div class="filter-line">
+      <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="160" value="{{ query }}" aria-label="Search contacts" placeholder="Name, email, source or institution"></div>
+      <select name="source" aria-label="Source"><option value="">All sources</option>{% for name, total in sources %}<option value="{{ name }}"{% if name == source %} selected{% endif %}>{{ name }} ({{ total }})</option>{% endfor %}</select>
+      <select name="stage" aria-label="Stage"><option value="">Every stage</option>{% for key, label in stages %}<option value="{{ key }}"{% if key == stage %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="button quiet" type="submit">Search</button>
+    </div>
+  </form>
+  {% if filtering %}<p class="filter-note">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}<a href="{% url 'mail-crm' %}">Clear filters</a></p>{% endif %}
+  {% if page.object_list %}
+  <div class="table-wrap"><table class="table crm-table">
+    <thead><tr><th scope="col">Name</th><th scope="col">Source</th><th scope="col">Institution</th><th scope="col">Interest</th><th scope="col">{% term "stage" "Stage" %}</th><th scope="col">Added</th></tr></thead>
+    <tbody>{% for c in page %}<tr>
+      <th scope="row" data-label="Name"><span class="crm-person"><span class="avatar" aria-hidden="true">{{ c.name|initials }}</span><span><a href="{% url 'mail-crm-history' c.pk %}">{{ c.name }}</a><small>{{ c.email|readable }}</small></span></span></th>
+      <td data-label="Source">{% if c.acquisition %}{{ c.acquisition.source }}{% else %}<span class="crm-none">Added by hand</span>{% endif %}</td>
+      <td data-label="Institution">{% if c.acquisition.institution or c.acquisition.location %}<span>{{ c.acquisition.institution|default:"" }}{% if c.acquisition.location %}<small>{{ c.acquisition.location }}</small>{% endif %}</span>{% else %}<span class="crm-none">Not given</span>{% endif %}</td>
+      <td data-label="Interest">{% if c.acquisition.interest %}{{ c.acquisition.interest }}{% else %}<span class="crm-none">Not given</span>{% endif %}</td>
+      <td data-label="Stage"><span class="crm-tags">{% include "operations/crm_stage.html" with stage=c.stage %}{% if c.opted_out %}<span class="tag bad">Opted out</span>{% endif %}</span></td>
+      <td data-label="Added">{% if c.acquisition %}<time datetime="{{ c.acquisition.imported_at|date:'c' }}">{{ c.acquisition.imported_at|date:"j M Y" }}</time>{% else %}<span class="crm-none">Not recorded</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% elif filtering %}<p class="empty">{% icon "search" %}<span>Nobody matches. Try fewer filters or a different word.</span></p>
+  {% else %}<p class="empty">{% icon "users" %}<span>No contacts yet. Import a CSV or Excel file above to add your list.</span></p>{% endif %}
+  {% include "components/pager.html" with query=filter_query pager_label="Contact pages" %}
+</section>
+{% endblock %}

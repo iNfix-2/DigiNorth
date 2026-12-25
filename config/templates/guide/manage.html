@@ -1,0 +1,40 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block content %}
+<section class="panel">{% include "guide/manage_nav.html" %}
+  <div class="panel-body guide-overview">
+    <p class="panel-note">The last 90 days. {{ welcomed }} {% if welcomed == 1 %}person has{% else %}people have{% endif %} seen the welcome message.</p>
+  </div>
+</section>
+{% include "components/stats.html" with metrics=stats %}
+<div class="grid">
+  <div class="stack">
+    <section class="panel" aria-labelledby="tour-title">
+      <header class="panel-head"><h2 id="tour-title">Where people leave the welcome tour</h2></header>
+      <div class="panel-body">{% if tour_steps %}
+        <table class="table"><thead><tr><th scope="col">Stop</th><th scope="col">People who reached it</th><th scope="col">Skipped here</th></tr></thead>
+          <tbody>{% for row in tour_steps %}<tr><th scope="row" data-label="Stop">{{ row.step|add:1 }}</th><td data-label="Reached">{{ row.people }}</td>
+            <td data-label="Skipped">{% for gone in skipped %}{% if gone.step == row.step %}{{ gone.people }}{% endif %}{% endfor %}</td></tr>{% endfor %}</tbody></table>
+        <p class="panel-note">A big drop between two stops means that stop needs clearer words. Edit it under Tours.</p>
+      {% else %}<p class="empty">{% icon "compass" %}<span>Nobody has taken the tour yet.</span></p>{% endif %}</div>
+    </section>
+    <section class="panel" aria-labelledby="problems-title">
+      <header class="panel-head"><h2 id="problems-title">Problem reports</h2><a href="{% url 'workspace-mail' %}">Reply in Mail</a></header>
+      {% if problems %}<ul class="records">{% for row in problems %}<li><div><span class="record-icon">{% icon "circle-alert" %}</span><span class="record-main"><strong>{{ row.detail }}</strong>
+        <span class="record-facts"><span>{{ row.identity.user.get_full_name|default:row.identity.email }}</span><span>{{ row.role|capfirst }}</span>{% if row.page %}<span>On {{ row.page }}</span>{% endif %}<span>{{ row.created|when }}</span></span></span></div></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "circle-check" %}<span>No problem reports. Each one also arrives in the shared inbox.</span></p>{% endif %}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel" aria-labelledby="unanswered-title">
+      <header class="panel-head"><h2 id="unanswered-title">Questions with no answer</h2><a href="{% url 'guide-manage-edit' 'articles' 0 %}">Write an article</a></header>
+      {% if unanswered %}<ul class="records">{% for row in unanswered %}<li><div><span class="record-main"><strong>{{ row.detail }}</strong><span class="record-facts"><span>Asked {{ row.times }} time{{ row.times|pluralize }}</span></span></span></div></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "circle-check" %}<span>Every search found an answer.</span></p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="asked-title">
+      <header class="panel-head"><h2 id="asked-title">Most asked</h2></header>
+      {% if asked %}<ul class="records">{% for row in asked %}<li><div><span class="record-main"><strong>{{ row.detail }}</strong><span class="record-facts"><span>{{ row.times }} time{{ row.times|pluralize }}</span></span></span></div></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "search" %}<span>No help searches yet.</span></p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

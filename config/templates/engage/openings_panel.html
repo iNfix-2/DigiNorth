@@ -1,0 +1,5 @@
+{% load ui engage %}{% projects_to_join workspace as openings %}{% if openings %}<section class="panel">
+  <header class="panel-head"><h2>Projects looking for people</h2><a href="{% url 'open-projects' %}">See all</a></header>
+  <ul class="records">{% for opening in openings %}<li><a href="{% url 'open-projects' %}"><span class="record-icon">{% icon "folder-kanban" %}</span><span class="record-main"><strong>{{ opening.project.title }}</strong>
+    <span class="record-facts"><span>{{ opening.project.stage.name }}</span>{% if opening.looking_for %}<span>Looking for {{ opening.looking_for|truncatechars:60 }}</span>{% endif %}</span></span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul>
+</section>{% endif %}
