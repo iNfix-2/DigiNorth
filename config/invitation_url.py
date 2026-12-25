@@ -33,7 +33,7 @@ def public_origin(value, *, debug):
 
 
 class RedactInvitationURL:
-    pattern = re.compile(r"(/invitations/accept/)[^\s\"']+")
+    pattern = re.compile(r"(/(?:invitations/accept|join/account|login/(?:link|reset))/)[^\s\"']+")
 
     def filter(self, record):
         message = record.getMessage()

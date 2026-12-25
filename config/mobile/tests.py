@@ -441,6 +441,16 @@ class Mobile(TestCase):
             self.api(self.a, path, {"question": q.pk, "text": "late"}, 409)
             self.api(self.a, "ideas/arbitrary-data", {"title": "x"}, 404)
 
+    def test_account_links_are_redacted_in_request_logs(self):
+        import logging
+        from config.invitation_url import RedactInvitationURL
+        for path in ("login/link", "join/account", "invitations/accept", "login/reset/user"):
+            record = logging.LogRecord("django.request", logging.WARNING, "", 0,
+                                       "Bad request %s", (f"/{path}/private-token/?query=private",), None)
+            self.assertTrue(RedactInvitationURL().filter(record))
+            self.assertNotIn("private", record.getMessage())
+            self.assertIn("[redacted]", record.getMessage())
+
     def test_release_link_associations(self):
         import os
 
@@ -454,6 +464,7 @@ class Mobile(TestCase):
             os.environ,
             ANDROID_RELEASE_SHA256=":".join(["AB"] * 32),
             APPLE_APP_PREFIX="TEST123456",
+            DIGINORTH_LINK_VARIANT="production",
         ):
             self.assertEqual(
                 c.get(android).json()[0]["target"]["package_name"],
@@ -463,6 +474,14 @@ class Mobile(TestCase):
                 c.get(apple).json()["applinks"]["details"][0]["appID"],
                 "TEST123456.net.diginorth.mobile",
             )
+
+            with patch.dict(os.environ, DIGINORTH_LINK_VARIANT="preview"):
+                with self.settings(PUBLIC_BASE_URL="https://testserver"):
+                    self.assertEqual(c.get(android).json()[0]["target"]["package_name"], "net.diginorth.mobile.expopreview")
+                    self.assertEqual(c.get(apple).json()["applinks"]["details"][0]["appID"], "TEST123456.net.diginorth.mobile.expopreview")
+                with self.settings(PUBLIC_BASE_URL="https://diginorth.net", ALLOWED_HOSTS=["diginorth.net"]):
+                    self.assertEqual(c.get(android, HTTP_HOST="diginorth.net").status_code, 404)
+                    self.assertEqual(c.get(apple, HTTP_HOST="diginorth.net").status_code, 404)
 
     def test_failed_login_counts_survive_domain_rollback(self):
         with patch("config.accounts.throttle.EMAIL_PER_IP_LIMIT", 1):
