@@ -217,7 +217,7 @@ def save(draft, data, version, step=None):
 
 
 def saved_at(row):
-    return timezone.localtime(row.updated).strftime("%-I:%M %p").lower()
+    return timezone.localtime(row.updated).strftime("%I:%M %p").lstrip("0").lower()
 
 
 def state_of(task):

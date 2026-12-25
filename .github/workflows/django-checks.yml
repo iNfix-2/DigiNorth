@@ -16,9 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DEBUG: "True"
+      DJANGO_DEBUG: "1"
+      DIGINORTH_DATABASE_BACKEND: sqlite
+      DIGINORTH_SQLITE_PATH: ci.sqlite3
+      DIGINORTH_ASSISTANT: "off"
       DB_ENGINE: sqlite
-      SECRET_KEY: ci-only-diginorth-key-not-valid-for-production-2026
+      DEBUG: "True"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -36,10 +39,10 @@ jobs:
         run: node --check static/js/site.js && node --check static/js/motion.js && node --check static/js/digital-core.js && node --check static/js/system-pages.js && node --check static/js/member-hub.js
 
       - name: Run Django system checks
-        run: python manage.py check
+        run: touch ci.sqlite3 && python manage.py check
 
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
 
       - name: Run test suite
-        run: python manage.py test
+        run: python manage.py test config

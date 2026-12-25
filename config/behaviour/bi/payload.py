@@ -21,7 +21,7 @@ def gaps(period):
     found = []
     for start, end, reason in TRACKING_GAPS:
         if start < period.end and end > period.start:
-            found.append({"from": f"{local(start):%-d %b %H:%M}", "to": f"{local(end):%-d %b %H:%M}", "reason": reason})
+            found.append({"from": f"{local(start).day} {local(start):%b %H:%M}", "to": f"{local(end).day} {local(end):%b %H:%M}", "reason": reason})
     return found
 
 
@@ -45,7 +45,7 @@ def build(scope, params, now=None):
     people = snap.people(extra=owners | replies | set(choices) | {scope.workspace.pk})
     stats = snap.member_stats()
     data = {
-        "asOf": now.isoformat(), "asOfLabel": f"{local(now):%-d %b %Y · %H:%M} WAT", "version": E.METRIC_VERSION,
+        "asOf": now.isoformat(), "asOfLabel": f"{local(now).day} {local(now):%b %Y · %H:%M} WAT", "version": E.METRIC_VERSION,
         "period": snap.period.as_json(), "observed": obs.period.as_json(), "gaps": gaps(snap.period),
         "holiday": any(pop.day_in_holiday(d) for d in snap.period.days),
         "me": {"id": scope.workspace.pk, "name": scope.name, "initials": people.get(scope.workspace.pk, {}).get("initials", "")},

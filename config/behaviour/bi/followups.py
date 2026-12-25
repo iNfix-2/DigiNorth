@@ -123,7 +123,7 @@ def items(scope, now=None, staff=None):
         item = {
             "id": f"p{post.pk}", "kind": "first_reply", "post": post.pk, "member": post.author_id, "first": post.pk in first_ids,
             "title": " ".join(post.body.split())[:160] or "(image post)", "created": post.created.isoformat(),
-            "createdLabel": f"{local(post.created):%-d %b · %H:%M}", "hours": h,
+            "createdLabel": f"{local(post.created).day} {local(post.created):%b · %H:%M}", "hours": h,
             "state": "resolved" if reply else ("overdue" if waited >= OVERDUE else "escalated" if waited >= ESCALATE else "new"),
             "done": bool(reply), "owner": owner.pk if owner else None, "via": via,
             "planned": planned[0].pk if (not owner and planned) else None,
@@ -133,7 +133,7 @@ def items(scope, now=None, staff=None):
             "reply": None,
         }
         if reply:
-            item["reply"] = {"by": reply.author_id, "at": reply.created.isoformat(), "atLabel": f"{local(reply.created):%-d %b · %H:%M}",
+            item["reply"] = {"by": reply.author_id, "at": reply.created.isoformat(), "atLabel": f"{local(reply.created).day} {local(reply.created):%b · %H:%M}",
                              "hours": round((reply.created - post.created).total_seconds() / 3600, 1),
                              "staff": reply.author.identity_id in staff, "peer": reply.author_id in ids}
         out.append(item)
@@ -141,7 +141,7 @@ def items(scope, now=None, staff=None):
         waited = (f.resolved or now) - f.created
         out.append({
             "id": f"s{f.pk}", "kind": "support", "pk": f.pk, "member": f.member_id, "first": False, "title": f.subject,
-            "created": f.created.isoformat(), "createdLabel": f"{local(f.created):%-d %b · %H:%M}", "hours": hours(waited),
+            "created": f.created.isoformat(), "createdLabel": f"{local(f.created).day} {local(f.created):%b · %H:%M}", "hours": hours(waited),
             "state": "resolved" if f.status == FollowUp.Status.RESOLVED else ("overdue" if waited >= OVERDUE else "new"),
             "done": f.status == FollowUp.Status.RESOLVED, "owner": f.owner_id, "via": "hand" if f.owner_id else "",
             "planned": None, "backup": [], "note": f.note, "resolution": f.resolution, "history": f.history[-12:], "reply": None,
@@ -345,7 +345,7 @@ def reply_and_resolve(scope, post_pk, data, token):
         post = Post.objects.select_for_update().filter(pk=post_for(scope, post_pk).pk).first()
         existing = R.first_reply(post)
         if existing:
-            raise Problem(f"{name(existing.author)} replied at {local(existing.created):%H:%M} on {local(existing.created):%-d %b}. "
+            raise Problem(f"{name(existing.author)} replied at {local(existing.created):%H:%M} on {local(existing.created).day} {local(existing.created):%b}. "
                           "Nothing was posted. The queue has been refreshed.", 409)
         comment = add_reply(post, actor, body)
         row = FollowUp.objects.select_for_update().filter(post=post).first() or followup_row(post, actor)

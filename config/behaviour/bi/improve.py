@@ -21,7 +21,7 @@ PRIORITY_COLOR = {"High": "red", "Medium": "orange", "Done": "teal"}
 
 
 def _fmt_day(moment):
-    return f"{local(moment):%-d %B %Y}"
+    return f"{local(moment).day} {local(moment):%B %Y}"
 
 
 def friction(snap, observed, queue, work, apps):
@@ -69,14 +69,14 @@ def friction(snap, observed, queue, work, apps):
         "key": "guides", "icon": "Windows", "color": "purple", "label": "Repeated page pop-ups" if level != "Done" else "Page pop-ups under control",
         "detail": f"{g['automatic']} automatic openings across {g['sessions']} sessions", "level": level, "n": len(g["members"]),
         "base": f"{rate:g} openings per session" if rate is not None else "No sessions yet",
-        "fact": (f"Since {local(start):%-d %b %H:%M} WAT. One member saw {g['max_member']} automatic openings. "
+        "fact": (f"Since {local(start).day} {local(start):%b %H:%M} WAT. One member saw {g['max_member']} automatic openings. "
                  f"{g['never_again']} chose “Don’t show again”; {g['manual']} opened help themselves."),
         "why": "Repeated interruptions could make it harder for visitors to reach the first task.",
         "fix": "Remember the first dismissal per page and account across devices. Keep Help available on demand.",
         "metric": "Automatic guide openings per session", "route": "release", "target": "Compare releases",
         "rule": "High at two or more automatic openings per session; Medium from one; Done below one in two sessions.",
         "people": g["members"], "since": start.isoformat(), "automatic": g["automatic"], "sessions": g["sessions"],
-        "sinceLabel": f"{local(start):%-d %b %H:%M}",
+        "sinceLabel": f"{local(start).day} {local(start):%b %H:%M}",
     })
     # 4. Idea step
     stages = apps["stages"]
@@ -115,7 +115,7 @@ def finding_json(f, people=None):
             "metric": f.success, "baseline": f.baseline, "population": f.population, "owner": f.owner_id, "results": f.results,
             "limitations": f.limitations, "scope": f.scope or {}, "author": f.created_by_id,
             "created": f.created.isoformat() if f.created else f.discovered.isoformat(),
-            "createdLabel": f"{local(f.created):%-d %b %Y %H:%M}" if f.created else f"{f.discovered:%-d %b %Y}",
+            "createdLabel": f"{local(f.created).day} {local(f.created):%b %Y %H:%M}" if f.created else f"{f.discovered.day} {f.discovered:%b %Y}",
             "testStarts": f.test_starts.isoformat() if f.test_starts else None, "testEnds": f.test_ends.isoformat() if f.test_ends else None,
             "resultOf": f.result_of_id, "result": getattr(getattr(f, "result_entry", None), "pk", None) if f.kind == Finding.Kind.EXPERIMENT else None,
             "deployed": f.deployed.isoformat() if f.deployed else None, "release": f.release}
@@ -323,11 +323,11 @@ def release(scope_snapshot, observed, now):
                                ("7 days", timedelta(days=7), "Check return visits for eligible members"),
                                ("14 days", timedelta(days=14), "Compare matching observation windows")):
         due = live + delta
-        schedule.append({"label": label, "text": text, "due": f"{local(due):%-d %b %H:%M}", "ready": now >= due})
+        schedule.append({"label": label, "text": text, "due": f"{local(due).day} {local(due):%b %H:%M}", "ready": now >= due})
     return {"state": "measured" if mature else "immature", "record": finding_json(rel) if rel else None,
-            "live": local(live).isoformat(), "liveLabel": f"{local(live):%-d %b %Y %H:%M} WAT",
-            "before": {"from": f"{local(before[0]):%-d %b %H:%M}", "to": f"{local(before[1]):%-d %b %H:%M}"},
-            "after": {"from": f"{local(after[0]):%-d %b %H:%M}", "to": f"{local(after[1]):%-d %b %H:%M}"},
-            "readyLabel": f"{local(after[1]):%-d %b %H:%M} WAT", "hours": round(length.total_seconds() / 3600, 1),
+            "live": local(live).isoformat(), "liveLabel": f"{local(live).day} {local(live):%b %Y %H:%M} WAT",
+            "before": {"from": f"{local(before[0]).day} {local(before[0]):%b %H:%M}", "to": f"{local(before[1]).day} {local(before[1]):%b %H:%M}"},
+            "after": {"from": f"{local(after[0]).day} {local(after[0]):%b %H:%M}", "to": f"{local(after[1]).day} {local(after[1]):%b %H:%M}"},
+            "readyLabel": f"{local(after[1]).day} {local(after[1]):%b %H:%M} WAT", "hours": round(length.total_seconds() / 3600, 1),
             "measures": measures, "schedule": schedule, "version": "BI-1",
             "recordStale": bool(rel and rel.status == Finding.Status.READY)}

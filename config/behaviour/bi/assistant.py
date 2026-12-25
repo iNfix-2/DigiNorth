@@ -738,7 +738,7 @@ def local_label(iso):
     if not iso:
         return "tracking began"
     from datetime import datetime
-    return f"{local(datetime.fromisoformat(iso)):%-d %b %H:%M} WAT"
+    return f"{local(datetime.fromisoformat(iso)).day} {local(datetime.fromisoformat(iso)):%b %H:%M} WAT"
 
 
 # ---- understanding with a model ----------------------------------------------------------------------------------------

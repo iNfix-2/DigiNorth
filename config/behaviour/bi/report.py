@@ -375,7 +375,7 @@ class Snapshot:
         labels = {"not_started": "Not started", "opened": "Opened, nothing drafted", "drafted": "Draft saved", "revision": "Revision requested", "handed_in": "Handed in"}
         return {"assigned": len(tasks), "states": [{"key": k, "label": labels[k], "n": states.get(k, 0), "members": sorted(people.get(k, []))} for k in labels],
                 "not_started": states.get("not_started", 0), "drafts_saved": saved,
-                "due": local(due).strftime("%-d %B %Y") if due else "", "openings": openings.count(),
+                "due": local(due).strftime("%d %B %Y").lstrip("0") if due else "", "openings": openings.count(),
                 "joins": joins.count(), "joins_window": joins.filter(created__gte=o.start, created__lt=o.end).count(),
                 "challenge": challenge.title if challenge else "", "entries": entries,
                 "project_sessions": len({e.session for e in project_events}), "project_members": sorted({e.member for e in project_events})}

@@ -6,3 +6,5 @@ Authlib==1.9.11
 
 openpyxl==3.1.5
 defusedxml==0.7.1
+requests>=2.32,<3
+joserfc>=1.6,<2

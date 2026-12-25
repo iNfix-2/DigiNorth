@@ -1,3 +1,13 @@
+# DigiNorth
+
+**For the current Django site, follow [local setup and verification](docs/local.md).** The root manage.py starts config.settings. Release history is in [releases](releases/README.md).
+
+---
+
+## Historical documentation for the separate core.settings project
+
+The following instructions predate the current entry point and environment template.
+
 # DigiNorth ecosystem website
 
 DigiNorth is a server-rendered Django website and lightweight CMS for Northern Nigeria's technology and innovation ecosystem. It connects the DigiNorth Community, Emerging Tech Academy, DigiNorth BuildLab, public projects and progress updates, events, stories, applications, partners, and sponsors.
