@@ -1,0 +1,111 @@
+== building the throwaway copy in /tmp/claude-1000/s/251616821736/scratchpad/rehearsal-learning
+the copy matches the package's baseline
+   parity copy:   No migrations to apply.
+   before: new-code marker=0 (0 = old code)
+   database before (expected: no learning tables):
+     learning tables: 0 of 9 | emails queued: 256 | posts: 10
+== 1 drift
+   go-live exit 1 (1 expected)
+STOPPED: The live files listed above have changed since this was built. Merge those changes into new/config and copy them into original/config first. Nothing was changed.
+   code: the old baseline
+   styles list: the old one
+   added folder: gone
+   serving: healthz=ok new-code marker=0 (0 = old code)
+   backups made: 0
+   database:
+     learning tables: 0 of 9 | emails queued: 256 | posts: 10
+== 2 undo (the checks are pointed at an address nothing answers on)
+   go-live exit 1 (1 expected)
+The learning tables were kept (plans, mentors and mentorship conversations are in them). UNDO_DATABASE=1 removes them.
+The old version is back.
+   code: the old baseline
+   styles list: the old one
+   added folder: gone
+   serving: healthz=ok new-code marker=0 (0 = old code)
+   database (the change was made before the failed check and kept):
+     learning tables: 9 of 9 | emails queued: 256 | posts: 10
+== 3 go-live
+   go-live exit 0 (0 expected)
+Learn is live for members at /dashboard/learn/, Learning for management at /dashboard/learning/. No steps are loaded and nobody has been invited yet. Backup: /tmp/claude-1000/s/251616821736/scratchpad/rehearsal-learning/pkg/backup-20261225-005918
+   code: the new code
+   new-code marker=1 (1 = new code)
+   the starter steps loader, report-only:
+     Would add 31 draft steps; 0 already there. Nothing saved: run again with --save.
+   database (no step saved):
+     learning tables: 9 of 9 | emails queued: 256 | posts: 10
+== 4 apply
+   PASS manager signs in
+   PASS member signs in
+   PASS member Home has Learn in the menu and the learning card · 200
+   PASS plan page lists the live tracks · 200
+   PASS member saves a plan · 302 /dashboard/learn/
+   PASS Learn says steps are being prepared (none approved yet) · 200
+   PASS member asks for a mentor · 302 /dashboard/learn/
+   PASS manager sees the request and can take it · 200
+   PASS Mentors tab lists people who offered when they applied (none asked yet) · 6 could be asked
+   PASS manager takes the request themselves · 302 /dashboard/learning/?show=requests
+   PASS member sees their mentor · 200
+   PASS member writes in the space · 302 /dashboard/learn/mentorship/1/#entry-2
+   PASS staff mentor answers in the space · 302 /dashboard/learn/mentorship/1/#entry-3
+   PASS both messages are in the space · 200
+   PASS Learning paths tab opens with no steps yet · 200
+   PASS manager /dashboard/community/ · 200
+   PASS manager /dashboard/behaviour/ · 200
+   PASS manager /dashboard/intelligence/ · 200
+   database:
+     learning tables: 9 of 9 | emails queued: 256 | posts: 10
+== 5 rollback, keeping the tables
+   rollback exit 1 (1 expected): STOPPED: the live site was changed after this went live. Undoing now would remove those changes too. Nothing was changed.
+   rollback exit 0 (0 expected): The learning tables were kept (plans, mentors and mentorship conversations are in them). UNDO_DATABASE=1 removes them. The old version is back. 
+   code: the old baseline
+   styles list: the old one
+   added folder: gone
+   serving: healthz=ok new-code marker=0 (0 = old code)
+   PASS manager signs in
+   PASS member signs in
+   PASS Learn is gone for the member · 404
+   PASS member Home works on the old code, without Learn · 200
+   PASS member Community works · 200
+   PASS Learn is gone for the manager · 404
+   PASS manager Home works on the old code, without Learn · 200
+   PASS manager Community works · 200
+   PASS Learning is gone for the manager · 404
+   database after rollback (tables kept):
+     learning tables: 9 of 9 | emails queued: 256 | posts: 10
+== 6 again, with the tables already there
+   go-live exit 0 (0 expected)
+Learn is live for members at /dashboard/learn/, Learning for management at /dashboard/learning/. No steps are loaded and nobody has been invited yet. Backup: /tmp/claude-1000/s/251616821736/scratchpad/rehearsal-learning/pkg/backup-20261225-010020
+   it saw the kept tables and added nothing
+   new-code marker=1 (1 = new code)
+== 7 undo everything, UNDO_DATABASE=1
+   rollback exit 0 (0 expected):   Unapplying learning.0001_initial... OK The learning tables were removed. The old version is back. 
+   code: the old baseline
+   styles list: the old one
+   added folder: gone
+   serving: healthz=ok new-code marker=0 (0 = old code)
+   database:
+     learning tables: 0 of 9 | emails queued: 256 | posts: 10
+== 8 again, from scratch
+   go-live exit 0 (0 expected)
+Learn is live for members at /dashboard/learn/, Learning for management at /dashboard/learning/. No steps are loaded and nobody has been invited yet. Backup: /tmp/claude-1000/s/251616821736/scratchpad/rehearsal-learning/pkg/backup-20261225-010117
+   new-code marker=1 (1 = new code)
+   PASS manager signs in
+   PASS member signs in
+   PASS member Home has Learn in the menu and the learning card · 200
+   PASS plan page lists the live tracks · 200
+   PASS member saves a plan · 302 /dashboard/learn/
+   PASS Learn says steps are being prepared (none approved yet) · 200
+   PASS member asks for a mentor · 302 /dashboard/learn/
+   PASS manager sees the request and can take it · 200
+   PASS Mentors tab lists people who offered when they applied (none asked yet) · 6 could be asked
+   PASS manager takes the request themselves · 302 /dashboard/learning/?show=requests
+   PASS member sees their mentor · 200
+   PASS member writes in the space · 302 /dashboard/learn/mentorship/1/#entry-2
+   PASS staff mentor answers in the space · 302 /dashboard/learn/mentorship/1/#entry-3
+   PASS both messages are in the space · 200
+   PASS Learning paths tab opens with no steps yet · 200
+   PASS manager /dashboard/community/ · 200
+   PASS manager /dashboard/behaviour/ · 200
+   PASS manager /dashboard/intelligence/ · 200
+   database:
+     learning tables: 9 of 9 | emails queued: 256 | posts: 10

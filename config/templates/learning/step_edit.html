@@ -1,0 +1,19 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block back %}<a class="back-link" href="{% url 'learning-staff' %}?show=paths">{% icon "arrow-left" %}Learning paths</a>{% endblock %}
+{% block content %}
+<section class="panel"><form method="post" class="form panel-body">{% csrf_token %}
+  {% if item %}<p class="hint">Status: <span class="tag {{ item.get_status_display|tone }}">{{ item.get_status_display }}</span>{% if item.status == "approved" %} Members see your changes as soon as you save.{% endif %}</p>{% endif %}
+  <div class="fields">
+    <div class="field"><label for="track">Track</label><select id="track" name="track" required>{% for track in tracks %}<option value="{{ track.pk }}"{% if track.pk == chosen %} selected{% endif %}>{{ track.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="position">Order <span class="optional">(1 comes first; blank adds it at the end)</span></label><input id="position" name="position" type="number" min="1" value="{{ item.position|default_if_none:'' }}"></div>
+    <div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="160" required value="{{ item.title }}"></div>
+    <div class="field"><label for="minutes">About how many minutes</label><input id="minutes" name="minutes" type="number" min="5" max="600" value="{{ item.minutes|default:30 }}"></div>
+    <div class="field"><label for="resource">Where to learn it</label><input id="resource" name="resource" maxlength="160" value="{{ item.resource }}" placeholder="For example: freeCodeCamp"></div>
+    <div class="field"><label for="url">Link (https://)</label><input id="url" name="url" type="url" maxlength="500" required value="{{ item.url }}"></div>
+  </div>
+  <div class="field"><label for="why">What they can do after it</label><textarea id="why" name="why" maxlength="600" rows="3" required>{{ item.why }}</textarea></div>
+  <div class="field"><label for="practice">A small thing to make or try <span class="optional">(optional)</span></label><textarea id="practice" name="practice" maxlength="600" rows="3">{{ item.practice }}</textarea></div>
+  <p class="actions"><button class="button">Save</button><a class="button quiet" href="{% url 'learning-staff' %}?show=paths">Cancel</a></p>
+  {% if not item %}<p class="hint">New steps start as drafts. Approve them on Learning paths when they're ready.</p>{% endif %}
+</form></section>
+{% endblock %}

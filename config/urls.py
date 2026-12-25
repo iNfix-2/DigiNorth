@@ -82,6 +82,7 @@ urlpatterns = [
     path("invitations/", include(("config.people.invitation_urls", "invitations"), namespace="invitations")),
     path("admin/", admin.site.urls),
     path("", include("config.engage.urls")),
+    path("", include("config.learning.urls")),
     path("", include("config.behaviour.urls")),
     path("", include("config.guide.urls")),
     path("", include("config.operations.urls")),

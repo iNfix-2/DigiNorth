@@ -549,9 +549,21 @@ def first_steps(workspace, progress=None):
     return {"rows": rows, "done": sum(row["done"] for row in rows), "total": len(rows), "share_later": private}
 
 
+def learning_card(workspace):
+    """Release 2: the member's next learning step and their mentor, or an invitation to start. None when switched off."""
+    from config.behaviour.features import feature
+    if not feature("learning"):
+        return None
+    from config.learning import services
+    found = services.state(workspace)
+    found["mentor_name"] = services.name_of(found["mentorship"].mentor) if found["mentorship"] else ""
+    found["asks"] = [{"match": row, "name": services.name_of(row.learner)} for row in found["invites"]]
+    return found
+
+
 def home(workspace, progress_row=None, now=None):
     now = now or timezone.now()
     progress = progress_card(workspace)
     return {"action": pick(workspace, progress_row, now), "activity": activity(workspace, now), "progress": progress,
-            "firsts": first_steps(workspace, progress),
+            "firsts": first_steps(workspace, progress), "learning": learning_card(workspace),
             "meeting": meeting_card(workspace, now), "projects": projects_for(workspace, now), "people": collaborators(workspace)}

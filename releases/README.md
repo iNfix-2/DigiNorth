@@ -18,6 +18,7 @@ release: what it changed and why, how it was tested, and the scripts that put it
 | `2026-12-24-idea-skip` | 24 Dec 14:28 | Skippable idea step, optional proposal PDF |
 | `2026-12-24-behaviour-release-1` | 24 Dec 16:52 | First step card, first-reply queue and rota, Behaviour dashboard |
 | `2026-12-24-behavioural-intelligence-v2` | 24 Dec 23:22 | Behavioural Intelligence dashboard and read-only assistant |
+| `2026-12-25-learning` | 25 Dec 03:33 | Learn with a mentor: learning paths, mentor requests, shared mentorship spaces, staff Learning page |
 
 ## Read before using anything here
 

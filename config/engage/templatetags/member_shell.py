@@ -50,10 +50,13 @@ def member_menu(context):
         item("Settings", "settings", reverse("operations:account")),
     ]
     from config.behaviour.features import feature
+    learning = feature("learning")
+    if learning:
+        main.insert(2, item("Learn", "book-open", reverse("learn")))
     if feature("menu_lite"):
         # Release 1: six places in the main menu. The program moves to Personal as "My program"; Opportunities is
         # the "For you" tab inside Projects, so the More sheet stops listing it twice. Nothing becomes unreachable.
-        program = main.pop(5)
+        program = main.pop(6 if learning else 5)
         personal.insert(0, dict(program, label="My program"))
         by_label = {row["label"]: row for row in main + personal}
         more = [by_label["Meetings"], by_label["People"], by_label["My program"], by_label["My portfolio"], by_label["Saved"],
@@ -63,7 +66,12 @@ def member_menu(context):
         more = [by_label["Meetings"], by_label["Programs"], by_label["People"], by_label["My portfolio"], by_label["Saved"],
                 by_label["Settings"],
                 item("Opportunities", "compass", reverse("open-projects") + "?tab=for-you", "Opportunities", note="Recommended projects")]
-    bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Community"], by_label["Projects"]]
+    if learning:
+        # Release 2: Learn takes the fourth place on phones; Projects moves to the top of More.
+        more.insert(0, by_label["Projects"])
+        bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Learn"], by_label["Community"]]
+    else:
+        bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Community"], by_label["Projects"]]
     in_more = any(row["active"] for row in more)
     return {"main": main, "personal": personal, "more": more, "bottom": bottom, "more_active": in_more}
 

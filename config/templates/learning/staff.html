@@ -1,0 +1,83 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block content %}
+{% with f=figures %}<section class="stats is-compact" aria-label="Learning figures">
+  <a href="?show=requests"><strong>{{ f.waiting }}</strong><span>Waiting for a mentor</span></a>
+  <a href="?show=mentorships"><strong>{{ f.active }}</strong><span>Active mentorships</span><small>{{ f.talked_week }} talked this week</small></a>
+  <a href="?show=mentors"><strong>{{ f.mentors }}</strong><span>Mentors</span></a>
+  <div><strong>{{ f.plans }}</strong><span>Learning plans</span><small>of {{ f.members }} members</small></div>
+  <div><strong>{{ f.learning_week }}</strong><span>Finished a step this week</span></div>
+  <a href="?show=paths"><strong>{{ f.steps_approved }}</strong><span>Steps members see</span></a>
+  <a href="?show=paths"{% if f.steps_draft %} class="needs-care"{% endif %}><strong>{{ f.steps_draft }}</strong><span>Draft step{{ f.steps_draft|pluralize }} to review</span><small>Members can't see these yet</small></a>
+</section>{% endwith %}
+<section class="panel">
+  <nav class="tabs" aria-label="Learning">{% for key, label in tabs %}<a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+
+  {% if show == "requests" %}
+  {% if rows %}<ul class="rows l-rows">{% for row in rows %}<li id="request-{{ row.pk }}">
+    <div class="l-main"><strong>{{ row.learner_name }}</strong>
+      <small>Asked {{ row.created|when }} · {% if row.track %}{{ row.track.name }}{% elif row.topic %}{{ row.topic }}{% else %}No topic chosen{% endif %} · {{ row.get_mode_display }}{% if row.when %} · Free: {{ row.when }}{% endif %}</small>
+      <p>{{ row.goal }}</p>{% if row.help %}<small>Help with: {{ row.help|join:", " }}</small>{% endif %}
+      {% if row.asked %}<p class="tag warn">Asked {{ row.asked.mentor_name }} {{ row.asked.proposed|when }}, waiting for their answer</p>{% endif %}
+      {% for match in row.declined %}<small class="l-declined">{{ match.mentor_name }} said no{% if match.end_reason %}: “{{ match.end_reason }}”{% endif %}</small>{% endfor %}
+      {% if row.staff_note %}<small class="followup-note">Staff note: {{ row.staff_note }}</small>{% endif %}</div>
+    <div class="l-side">{% if not row.asked %}<form method="post" class="form">{% csrf_token %}<input type="hidden" name="op" value="propose"><input type="hidden" name="request" value="{{ row.pk }}"><input type="hidden" name="show" value="requests">
+        <div class="field"><label for="m{{ row.pk }}">Mentor</label><select id="m{{ row.pk }}" name="mentor" required><option value="">Choose…</option>{% for option in row.options %}<option value="{{ option.workspace.pk }}">{{ option.name }}{% if option.staff %}{% if option.workspace.pk == workspace.pk %} (me){% endif %}{% else %} · {{ option.topics }} · room for {{ option.room }}{% if option.same %} · same track{% endif %}{% endif %}</option>{% endfor %}</select></div>
+        <div class="field"><label for="n{{ row.pk }}">Note to the mentor <span class="optional">(optional)</span></label><input id="n{{ row.pk }}" name="note" maxlength="600"></div>
+        <button class="button small">Ask this mentor</button><small class="hint">Choosing yourself starts the mentorship now. Anyone else is asked first.</small></form>{% endif %}
+      <details class="followup-log"><summary class="text-link">Note or close</summary>
+        <form method="post" class="form">{% csrf_token %}<input type="hidden" name="request" value="{{ row.pk }}"><input type="hidden" name="show" value="requests">
+          <div class="field"><label for="sn{{ row.pk }}">Staff note</label><input id="sn{{ row.pk }}" name="note" maxlength="1000" value="{{ row.staff_note }}"></div>
+          <p class="actions"><button class="button quiet small" name="op" value="note">Save note</button><button class="button quiet small" name="op" value="close">Close request</button></p>
+          <small class="hint">Closing sends nothing to the member. Tell them why yourself.</small></form></details></div>
+  </li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "circle-check" %}<span>Nobody is waiting for a mentor.</span></p>{% endif %}
+
+  {% elif show == "mentorships" %}
+  {% if rows %}<ul class="rows l-rows">{% for row in rows %}<li>
+    <div class="l-main"><strong>{{ row.mentor_name }} → {{ row.learner_name }}</strong>
+      <small>{{ row.get_status_display }} · since {{ row.started|date:"j M" }}{% if row.ended %} · ended {{ row.ended|date:"j M" }}{% endif %} · {{ row.talk }} message{{ row.talk|pluralize }}{% if row.last %} · last {{ row.last|when }}{% endif %}{% if row.next_meeting %} · next talk {{ row.next_meeting|date:"j M H:i" }}{% endif %}</small></div>
+    <div class="l-side"><a class="button quiet small" href="{% url 'learn-mentorship' row.pk %}">Open</a></div>
+  </li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "circle-check" %}<span>No mentorships yet.</span></p>{% endif %}
+
+  {% elif show == "mentors" %}
+  <div class="panel-body"><h2>Mentors</h2>
+  {% if profiles %}<ul class="rows l-rows">{% for row in profiles %}<li>
+    <div class="l-main"><strong>{{ row.name }}</strong><small>{{ row.get_status_display }} · {{ row.open }} of {{ row.capacity }} place{{ row.capacity|pluralize }} taken{% if row.availability %} · {{ row.availability }}{% endif %}</small>
+      <small>{% for track in row.tracks.all %}{{ track.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if row.other_topics %}{% if row.tracks.all %}, {% endif %}{{ row.other_topics }}{% endif %}</small>
+      {% if row.about %}<p>{{ row.about }}</p>{% endif %}</div>
+  </li>{% endfor %}</ul>{% else %}<p class="empty">{% icon "circle-alert" %}<span>Nobody has agreed to mentor yet. Staff can take a request themselves from the Requests tab.</span></p>{% endif %}
+  <h2>Offered to mentor when they applied</h2>
+  <p class="hint">Asking puts an invitation under their bell (and in their alert email). Nobody is listed as a mentor until they say yes.</p>
+  {% if candidates %}<ul class="rows l-rows">{% for row in candidates %}<li>
+    <div class="l-main"><strong>{{ row.name }}</strong><small>{% if row.field %}{{ row.field }}{% endif %}{% if row.status %} · {{ row.status }}{% endif %}</small>{% if row.offer %}<p>“{{ row.offer }}”</p>{% endif %}</div>
+    <div class="l-side">{% if row.profile %}<span class="tag {{ row.profile.get_status_display|tone }}">{% if row.profile.status == "invited" %}Asked {{ row.profile.invited|when }}{% else %}{{ row.profile.get_status_display }}{% endif %}</span>
+      {% else %}<form method="post">{% csrf_token %}<input type="hidden" name="op" value="invite"><input type="hidden" name="member" value="{{ row.workspace.pk }}"><input type="hidden" name="show" value="mentors"><button class="button small">Ask to mentor</button></form>{% endif %}</div>
+  </li>{% endfor %}</ul>{% else %}<p class="empty">{% icon "circle-check" %}<span>No current member offered to mentor.</span></p>{% endif %}
+  </div>
+
+  {% elif show == "paths" %}
+  <div class="panel-body"><p class="hint">Members see only approved steps. Drafts and retired steps stay hidden. <a class="text-link" href="{% url 'learning-step-new' %}">Add a step</a></p>
+  {% for group in paths %}<section class="l-track" aria-labelledby="t{{ group.track.pk }}">
+    <header class="panel-head"><h2 id="t{{ group.track.pk }}">{{ group.track.name }}</h2>
+      <span class="l-actions">{% if group.retired %}<small class="hint">{{ group.retired }} retired</small>{% endif %}<a class="text-link" href="{% url 'learning-step-new' %}?track={{ group.track.pk }}">Add a step</a>
+      <form method="post">{% csrf_token %}<input type="hidden" name="op" value="approve-track"><input type="hidden" name="track" value="{{ group.track.pk }}"><input type="hidden" name="show" value="paths"><button class="button quiet small">Approve all drafts</button></form></span></header>
+    {% if group.steps %}<ol class="rows l-rows">{% for step in group.steps %}<li>
+      <div class="l-main"><strong>{{ step.position }}. {{ step.title }}</strong> <span class="tag {{ step.get_status_display|tone }}">{{ step.get_status_display }}</span>
+        <small>{{ step.resource }} · about {{ step.minutes }} min · <a class="text-link" href="{{ step.url }}" target="_blank" rel="noopener">{{ step.url|truncatechars:60 }}</a>{% if step.source == "starter" %} · drafted for review{% endif %}</small>
+        <p>{{ step.why }}</p>{% if step.practice %}<small>Try: {{ step.practice }}</small>{% endif %}</div>
+      <div class="l-side"><a class="button quiet small" href="{% url 'learning-step-edit' step.pk %}">Edit</a>
+        <form method="post">{% csrf_token %}<input type="hidden" name="step" value="{{ step.pk }}"><input type="hidden" name="show" value="paths">{% if step.status == "draft" %}<button class="button small" name="op" value="approve">Approve</button>{% else %}<button class="button quiet small" name="op" value="draft">Back to draft</button>{% endif %}<button class="button quiet small" name="op" value="retire">Retire</button></form></div>
+    </li>{% endfor %}</ol>{% else %}<p class="empty">{% icon "circle-alert" %}<span>No steps for this track yet.</span></p>{% endif %}
+  </section>{% endfor %}</div>
+
+  {% else %}
+  {% if rows %}<ul class="rows l-rows">{% for row in rows %}<li>
+    <div class="l-main"><strong>{{ row.name }}</strong><small>{{ row.created|when }}{% if row.track %} · {{ row.track.name }}{% endif %} · {{ row.told }} mentor{{ row.told|pluralize }} told · {% if row.replies %}{{ row.replies }} repl{{ row.replies|pluralize:"y,ies" }}{% else %}<span class="tag warn">No reply yet</span>{% endif %}</small><p>{{ row.post.body|truncatechars:240 }}</p></div>
+    <div class="l-side"><a class="button quiet small" href="{% url 'community-post' row.post.pk %}">Open in Community</a></div>
+  </li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "circle-check" %}<span>No questions asked from Learn yet.</span></p>{% endif %}
+  {% endif %}
+</section>
+{% endblock %}

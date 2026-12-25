@@ -22,6 +22,6 @@ def workspace_context(request):
         "name": name, "initials": "".join(part[0].upper() for part in name.split()[:2]),
         "has_profile_name": bool(profile_name),
         "has_photo": Profile.objects.filter(identity=workspace.identity, photo__isnull=False).exists(),
-        "navigation": list(MEMBER_NAVIGATION) if workspace.role == "member" else [item for item in NAVIGATION if item[0] != "Mail" or (workspace.role == "management" and workspace.scope == "ecosystem" and not workspace.identity.development_only)], "notifications": visible_notices(workspace),
+        "navigation": list(MEMBER_NAVIGATION) if workspace.role == "member" else [item for item in NAVIGATION if item[0] not in ("Mail", "Learning") or (workspace.role == "management" and workspace.scope == "ecosystem" and not workspace.identity.development_only)], "notifications": visible_notices(workspace),
     }
 

@@ -1,0 +1,12 @@
+1. Checking that it is safe to start
+2. Keeping a backup in /home/digihosting/Documents/Apzs/Diginorth/release-packages/Diginorth-learning/backup-20261225-022250
+3. Adding the new styles beside the old ones
+97 static files copied to '/mnt/storage/static/diginorth', 127 unmodified, 134 post-processed.
+4. Adding the learning tables, then switching the code at once
+  Applying learning.0001_initial... OK
+5. Checking the live site
+   /: loads
+   /login/: loads
+   /login/reset/: loads
+   /login/link/: loads
+Learn is live for members at /dashboard/learn/, Learning for management at /dashboard/learning/. No steps are loaded and nobody has been invited yet. Backup: /home/digihosting/Documents/Apzs/Diginorth/release-packages/Diginorth-learning/backup-20261225-022250

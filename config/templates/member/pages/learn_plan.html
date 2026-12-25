@@ -1,0 +1,22 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'learn' as back %}{% include "member/crumb.html" with url=back label="Learn" %}
+  <section class="m-card"><div class="m-dhead"><h2>Your learning plan</h2></div>
+    <form method="post" class="m-dinner">{% csrf_token %}
+      {% if from_application %}<p class="m-note m-row">{% icon "circle-check" %}<span>We filled this in from your application. Change anything that isn't right.</span></p>{% endif %}
+      <fieldset class="m-choices"><legend>What do you want to learn?</legend>
+        {% for track in tracks %}<label class="m-choice"><input type="radio" name="track" value="{{ track.pk }}"{% if track.pk == chosen.track %} checked{% endif %} required><span>{{ track.name }}<small>{% if track.ready %}{{ track.ready }} step{{ track.ready|pluralize }} ready{% else %}Steps coming soon{% endif %}</small></span></label>{% endfor %}
+      </fieldset>
+      <fieldset class="m-choices"><legend>Where are you starting from?</legend>
+        {% for value, label in levels %}<label class="m-choice"><input type="radio" name="level" value="{{ value }}"{% if value == chosen.level %} checked{% endif %} required><span>{{ label }}</span></label>{% endfor %}
+      </fieldset>
+      <p class="m-subtle">Already know a step? You can mark it “I already know this” and move on.</p>
+      <label class="m-field">What would you like to be able to do? <span class="m-optional">(optional)</span><textarea name="goal" rows="3" maxlength="300" placeholder="For example: build and publish my first website">{{ chosen.goal }}</textarea></label>
+      <label class="m-field">Hours a week you can give <span class="m-optional">(optional)</span><input name="hours" type="number" min="1" max="60" inputmode="numeric" value="{{ chosen.hours|default_if_none:'' }}"></label>
+      <button type="submit" class="m-btn wide">Save my plan</button>
+    </form></section>
+</div>
+{% endblock %}

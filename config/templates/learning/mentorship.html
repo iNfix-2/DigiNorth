@@ -1,0 +1,28 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'learning-staff' %}?show=mentorships">{% icon "arrow-left" %}Learning and mentoring</a>{% endblock %}
+{% block content %}
+<div class="message" role="status">{% icon "circle-alert" %}<span>{% if role == "staff" %}You're reading this as DigiNorth staff. The pair were told the team can read it if there's a concern.{% else %}Only you two write here. The DigiNorth team can read it if there's a concern.{% endif %}</span></div>
+{% if match.status == "proposed" and role == "mentor" %}<section class="panel"><header class="panel-head"><h2>Would you mentor {{ learner_name }}?</h2></header>
+  <div class="panel-body">{% if match.note_to_mentor %}<p>{{ match.note_to_mentor }}</p>{% endif %}
+    <form method="post" class="form">{% csrf_token %}<p class="actions"><button class="button" name="op" value="accept">Yes, I'll mentor them</button></p></form>
+    <form method="post" class="form">{% csrf_token %}<div class="field"><label for="why">Reason for the team <span class="optional">(optional; the member won't see it)</span></label><input id="why" name="reason" maxlength="300"></div><button class="button quiet" name="op" value="decline">Say no</button></form></div></section>{% endif %}
+<div class="grid">
+  <section class="panel"><header class="panel-head"><h2>{{ mentor_name }} → {{ learner_name }}</h2><span class="tag {{ match.get_status_display|tone }}">{{ match.get_status_display }}</span></header>
+    <div class="panel-body">
+      <p>{{ match.request.goal }}</p>
+      <small>{% if match.request.track %}{{ match.request.track.name }}{% elif match.request.topic %}{{ match.request.topic }}{% endif %}{% if match.request.help %} · {{ match.request.help|join:", " }}{% endif %} · {{ match.request.get_mode_display }}{% if match.started %} · since {{ match.started|date:"j M Y" }}{% endif %}{% if match.ended %} · ended {{ match.ended|date:"j M Y" }}{% if match.end_reason %}: “{{ match.end_reason }}”{% endif %}{% endif %}</small>
+      {% if match.next_meeting %}<p>{% icon "calendar-clock" %} Next talk {{ match.next_meeting|date:"l j F, H:i" }} WAT{% if match.next_where %} · {{ match.next_where }}{% endif %}</p>{% endif %}
+      {% if learner_state.plan %}<small>{{ learner_name }} is learning {{ learner_state.plan.track.name }}{% if learner_state.steps %}: {{ learner_state.finished }} of {{ learner_state.steps|length }} steps done{% endif %}.</small>{% endif %}
+    </div></section>
+  <section class="panel"><header class="panel-head"><h2>Their space</h2></header>
+    <ol class="l-thread l-staffthread">{% for entry in entries %}<li class="l-entry{% if entry.kind == 'system' %} l-system{% endif %}"><div><strong>{% if entry.kind == "system" %}DigiNorth{% else %}{{ entry.author.identity.user.get_full_name|default:"DigiNorth team" }}{% endif %}</strong> <small>{% if entry.kind != "note" and entry.kind != "system" %}{{ entry.get_kind_display }} · {% endif %}{{ entry.created|when }}</small></div><p>{{ entry.body|linebreaksbr }}</p></li>{% empty %}<li class="l-entry l-system"><p>Nothing written yet.</p></li>{% endfor %}</ol>
+    {% if can_write %}<form method="post" class="form panel-body">{% csrf_token %}<input type="hidden" name="op" value="write"><input type="hidden" name="kind" value="note">
+      <div class="field"><label for="body">Write to {{ partner_name }}</label><textarea id="body" name="body" rows="4" maxlength="2000" required></textarea></div><button class="button">Send</button></form>{% endif %}
+  </section>
+</div>
+{% if match.status == "active" or match.status == "proposed" %}<section class="panel"><details class="followup-log panel-body"><summary class="text-link">End this mentorship</summary>
+  <form method="post" class="form">{% csrf_token %}<input type="hidden" name="op" value="end">
+    <div class="field"><label for="reason">Reason <span class="optional">(both people see it)</span></label><input id="reason" name="reason" maxlength="300"></div>
+    <button class="button quiet">End mentorship</button></form></details></section>{% endif %}
+{% endblock %}

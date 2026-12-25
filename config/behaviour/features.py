@@ -1,4 +1,4 @@
-"""Release 1's changes, each behind its own switch, so each can be measured on its own and turned off without a deploy.
+"""Release 1's changes (and later ones), each behind its own switch, so each can be measured on its own and turned off without a deploy.
 
 A switch with no row in the database uses its default here. Management changes them on the Behavioural intelligence
 page; every change is written to the audit log. The reply promise starts off and cannot be turned on until every day
@@ -21,6 +21,9 @@ FEATURES = {
                     "are kept and nothing is closed. Off: their application shows as unfinished, as before."),
     "reply_queue": (True, "First-reply queue for staff",
                     "Members' posts waiting for a reply, oldest first, with the responder on duty. Staff only."),
+    "learning": (True, "Learn and mentors for members",
+                 "Members see Learn in their menu and a learning card on Home: their path, asking for a mentor and "
+                 "asking for help. Off: both are hidden; pages already open, and mentorships under way, keep working."),
     "reply_notify": (False, "Tell responders when a post waits",
                      "A notice under the bell (which the alert emails also pick up) for the responder on duty, and for the backup after 12 hours. "
                      "Off until responders have agreed to the rota."),

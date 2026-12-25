@@ -1,0 +1,67 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block tools %}{% if plan %}<a class="m-btn outline sm" href="{% url 'learn-plan' %}">{% icon "target" %}Change plan</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="m-columns">
+  <div class="m-stack">
+    {% for ask in invites %}<section class="m-card m-pad m-flow" aria-labelledby="ask-{{ ask.pk }}">
+      <div class="m-pair m-wrap"><span class="m-tag gold">{% icon "handshake" %}Mentor request</span><span class="m-subtle">{{ ask.proposed|date:"j M" }}</span></div>
+      <h2 id="ask-{{ ask.pk }}">Would you mentor {{ ask.learner.identity.user.get_full_name|default:"a member" }}?</h2>
+      <p>{{ ask.request.goal }}</p>
+      <div class="m-actions"><a class="m-btn" href="{% url 'learn-mentorship' ask.pk %}">Read and answer</a></div>
+    </section>{% endfor %}
+
+    {% if not plan %}<section class="m-card m-pad m-flow" aria-labelledby="start-title">
+      <span class="m-circle">{% icon "book-open" %}</span>
+      <h2 id="start-title">Start with what you want to learn</h2>
+      <p>Choose a track and where you're starting from. You'll get short, free steps to follow at your own pace, each with something small to make. Your mentor, if you have one, sees how you're getting on.</p>
+      <div class="m-actions"><a class="m-btn" href="{% url 'learn-plan' %}">Set up my plan</a><span class="m-subtle">Takes about a minute. We fill in what you told us when you applied.</span></div>
+    </section>
+    {% else %}<section class="m-card m-pad m-flow" aria-labelledby="path-title">
+      <div class="m-pair m-wrap"><h2 id="path-title">{{ plan.track.name }}</h2>{% if steps %}<span class="m-subtle">{{ finished }} of {{ steps|length }} done</span>{% endif %}</div>
+      {% if plan.goal %}<p class="m-row m-subtle">{% icon "target" %}<span>Your goal: {{ plan.goal }}</span></p>{% endif %}
+      {% if steps %}<div class="m-progressbar" role="img" aria-label="{{ percent }}% of the path done"><i style="width:{{ percent }}%"></i></div>
+      <ol class="m-list l-path">{% for row in steps %}{% with progress=row.mine %}<li>
+        <a class="m-rowlink{% if row == next %} l-next{% endif %}" href="{% url 'learn-step' row.pk %}"{% if row == next %} aria-current="step"{% endif %}>
+          <span class="m-circle{% if progress %} l-done{% endif %}">{% if progress %}{% icon "check" %}<span class="visually-hidden">Done:</span>{% else %}{{ forloop.counter }}{% endif %}</span>
+          <span><b>{{ row.title }}</b><small>{% if progress %}{% if progress.knew %}Already knew this{% else %}Done {{ progress.done|date:"j M" }}{% endif %}{% elif row == next %}Next · about {{ row.minutes }} min · {{ row.resource }}{% else %}About {{ row.minutes }} min · {{ row.resource }}{% endif %}</small></span>{% icon "chevron-right" %}</a>
+      </li>{% endwith %}{% endfor %}</ol>
+      {% if next %}<div class="m-actions"><a class="m-btn" href="{% url 'learn-step' next.pk %}">Start “{{ next.title }}”</a></div>
+      {% else %}<p class="m-okay m-row">{% icon "badge-check" %}<span>You've finished this path. Choose another track, or ask your mentor what to try next.</span></p>{% endif %}
+      {% else %}<p class="m-note m-row">{% icon "clock" %}<span>The DigiNorth team is preparing the steps for {{ plan.track.name }}. They'll appear here. Until then, a mentor or a Community question is the best way to start.</span></p>{% endif %}
+    </section>{% endif %}
+
+    <section class="m-card m-pad m-stacks" aria-labelledby="help-title">
+      <h2 id="help-title">Stuck on something?</h2>
+      <p>Ask in Community. Members and mentors{% if plan %} on {{ plan.track.name }}{% endif %} will see it and can reply.</p>
+      <div class="m-actions"><a class="m-btn soft" href="{% url 'learn-help' %}">{% icon "circle-help" %}Ask a question</a></div>
+    </section>
+  </div>
+
+  <div class="m-stack">
+    <section class="m-card m-pad m-stacks" aria-labelledby="mentor-title">
+      <h2 id="mentor-title">Your mentor</h2>
+      {% if mentorship %}<div class="m-person"><span class="m-circle">{% icon "users-round" %}</span><span><b>{{ mentorship.mentor.identity.user.get_full_name|default:"Your mentor" }}</b><span class="m-subtle">Since {{ mentorship.started|date:"j M" }}</span></span></div>
+        {% if mentorship.next_meeting %}<p class="m-row m-subtle">{% icon "calendar-clock" %}<span>Next talk {{ mentorship.next_meeting|date:"l j M, H:i" }}{% if mentorship.next_where %} · {{ mentorship.next_where }}{% endif %}</span></p>{% endif %}
+        <a class="m-btn" href="{% url 'learn-mentorship' mentorship.pk %}">Open our space</a>
+      {% elif pending %}<p>We've found someone who could mentor you and asked them. You'll hear under the bell when they say yes.</p>
+      {% elif waiting %}<p>You asked for a mentor on {{ waiting.created|date:"j F" }}. The DigiNorth team has your request and will match you with someone who can help.</p>
+        <p class="m-subtle">Mentors are volunteers, so it can take a few days.</p>
+        <form method="post" action="{% url 'learn-ask' %}">{% csrf_token %}<input type="hidden" name="op" value="withdraw"><input type="hidden" name="request" value="{{ waiting.pk }}"><button class="m-link gray" type="submit">Withdraw my request</button></form>
+      {% else %}<p>A mentor helps you plan what to learn, explains what you're stuck on and looks at your work. Mentors are volunteers: members a few steps ahead of you, or the DigiNorth team.</p>
+        <a class="m-btn soft" href="{% url 'learn-ask' %}">{% icon "handshake" %}Ask for a mentor</a>{% endif %}
+    </section>
+
+    {% if profile and profile.status == "invited" %}<section class="m-card m-pad m-stacks" aria-labelledby="give-title">
+      <h2 id="give-title">Would you mentor someone?</h2>
+      <p>When you applied, you offered to mentor others. Members are asking for help.</p>
+      <a class="m-btn soft" href="{% url 'learn-mentor' %}">Say yes or no</a>
+    </section>{% elif profile and profile.status == "active" or profile.status == "paused" %}<section class="m-card m-pad m-stacks" aria-labelledby="give-title">
+      <div class="m-pair"><h2 id="give-title">You're mentoring</h2>{% if profile.status == "paused" %}<span class="m-tag gray">Paused</span>{% endif %}</div>
+      {% if mentoring %}<ul class="m-list">{% for row in mentoring %}<li><a class="m-rowlink" href="{% url 'learn-mentorship' row.pk %}"><span class="m-circle">{% icon "user-round" %}</span><span><b>{{ row.learner.identity.user.get_full_name|default:"A member" }}</b><small>{% if row.status == "proposed" %}Waiting for your answer{% else %}Since {{ row.started|date:"j M" }}{% endif %}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul>
+      {% else %}<p class="m-subtle">Nobody yet. The DigiNorth team will ask you before matching anyone with you.</p>{% endif %}
+      <a class="m-link" href="{% url 'learn-mentor' %}">Mentor settings</a>
+    </section>{% endif %}
+  </div>
+</div>
+{% endblock %}

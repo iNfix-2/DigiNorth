@@ -116,6 +116,7 @@ INSTALLED_APPS = [
     'config.guide',
     'config.engage',
     'config.behaviour',
+    'config.learning',
 ]
 
 MIDDLEWARE = [
