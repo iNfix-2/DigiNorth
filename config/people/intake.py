@@ -159,6 +159,9 @@ def activate(request, token):
         row = ApplicantIntake.objects.select_for_update().filter(reference=ref,invite_version=version).first()
         if not row:
             return stale_link(request,"A newer link was sent to your email after this one. Use the newest email, or get another link.",404)
+        mobile = getattr(request, "mobile_api", False)
+        if mobile and request.POST.get("email","").strip().casefold() != row.email.casefold():
+            return stale_link(request, "Check your email address and link.", 400)
         approved = hasattr(row,"approval")
         if approved:
             request.session["approval_registration"]=str(row.reference)
@@ -181,12 +184,17 @@ def activate(request, token):
                     OutreachRecipient.objects.filter(registration=row,registered=None).update(registered=timezone.now())
             except IntegrityError:
                 return redirect("login")
-            login(request,user,backend="config.accounts.backends.EmailBackend")
+            if mobile:
+                request.mobile_activated = user
+            else:
+                login(request,user,backend="config.accounts.backends.EmailBackend")
             if approved:
                 from .approvals import grant
                 grant(row)
                 return redirect("approval-resume")
             return redirect("dashboard")
+        if mobile:
+            request.mobile_errors = form.errors
     response = render(request,"portal/account.html",{"heading":"Create your DigiNorth account",
         "form":form,"intro":"Choose a password to access your onboarding checklist.","button":"Create account"})
     response["Referrer-Policy"] = "same-origin"

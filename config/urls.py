@@ -1,4 +1,6 @@
 from django.contrib import admin
+from config.mobile.api import endpoint
+from config.mobile import links as mobile_links
 from django.urls import include, path
 from django.views.generic import RedirectView
 
@@ -11,6 +13,9 @@ from config.people import intake, portal, approvals, followup_queue
 from django.views.generic import TemplateView
 
 urlpatterns = [
+    path(".well-known/assetlinks.json", mobile_links.android),
+    path(".well-known/apple-app-site-association", mobile_links.apple),
+    path('api/mobile/v1/<path:resource>', endpoint, name='mobile-v1'),
     path("dashboard/follow-ups/", followup_queue.followups, name="admin-followups"),
     path("dashboard/mail/campaigns/", campaigns.dashboard, name="campaigns"),
     path("dashboard/mail/audiences/<int:pk>/", campaigns.saved_audience, name="saved-audience"),

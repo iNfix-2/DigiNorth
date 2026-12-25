@@ -265,7 +265,8 @@ const reportDate=()=>`<button class="link" data-a="sources">${I('Database',16)} 
 const searchbox=ph=>`<label class="finder row">${I('Search',18)}<input type="search" name="filter" placeholder="${ph}" aria-label="${ph}" value="${esc(query)}"></label>`;
 const CATS=['','Community','Work','Meetings','Projects','Home'];
 function activity(){
- return title('Activity feed',dateBtn())+wrap(`<section class="card"><div class="pad pair wrap">${searchbox('Find a member or action')}${select(['All activity',...CATS.slice(1)],mode,'Activity type','compact')}</div><div id="results">${feed()}</div></section>${note('One row per session','Each row shows the main action of one session. Open a member to see every action. Page titles, post text and private drafts are not shown. All times use WAT.','LockKeyhole','gray')}`)
+ const platforms=(D.platformActivity||[]).map(p=>'<p>'+esc(({android:'Android',ios:'iPhone',web:'Web API'})[p.platform]||p.platform)+' ? '+p.people+' members ? '+p.actions+' saved actions</p>').join('');
+ return title('Activity feed',dateBtn())+(platforms?'<section class="card pad"><h2>App activity</h2>'+platforms+'</section>':'')+wrap(`<section class="card"><div class="pad pair wrap">${searchbox('Find a member or action')}${select(['All activity',...CATS.slice(1)],mode,'Activity type','compact')}</div><div id="results">${feed()}</div></section>${note('One row per session','Each row shows the main action of one session. Open a member to see every action. Page titles, post text and private drafts are not shown. All times use WAT.','LockKeyhole','gray')}`)
 }
 function feed(){
  const q=query.toLowerCase();

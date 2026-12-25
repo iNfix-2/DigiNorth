@@ -44,6 +44,11 @@ def build(scope, params, now=None):
     choices = [p.pk for p in staff] + [p.pk for p in peers]
     people = snap.people(extra=owners | replies | set(choices) | {scope.workspace.pk})
     stats = snap.member_stats()
+    from config.mobile.models import Action
+    from django.db.models import Count
+    channels=list(Action.objects.filter(workspace_id__in=snap.ids,created__gte=snap.period.start,
+                         created__lt=snap.period.end).values("platform").annotate(
+                         people=Count("workspace",distinct=True),actions=Count("id")).order_by("platform"))
     data = {
         "asOf": now.isoformat(), "asOfLabel": f"{local(now).day} {local(now):%b %Y · %H:%M} WAT", "version": E.METRIC_VERSION,
         "period": snap.period.as_json(), "observed": obs.period.as_json(), "gaps": gaps(snap.period),
@@ -55,7 +60,7 @@ def build(scope, params, now=None):
         "singleDay": snap.single_day,
         "kpis": snap.kpis(),
         "buckets": {"six": snap.buckets(6), "daily": snap.buckets(24)},
-        "feed": snap.feed(), "stats": stats,
+        "platformActivity": channels, "feed": snap.feed(), "stats": stats,
         "retention": snap.retention(),
         "activation": snap.activation(obs), "applications": apps,
         "community": snap.community(obs), "work": work, "mail": snap.mail(obs),

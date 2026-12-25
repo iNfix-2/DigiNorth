@@ -117,6 +117,7 @@ INSTALLED_APPS = [
     'config.engage',
     'config.behaviour',
     'config.learning',
+    'config.mobile',
 ]
 
 MIDDLEWARE = [
@@ -165,7 +166,9 @@ if DATABASE_BACKEND == 'sqlite':
         SQLITE_PATH = BASE_DIR / SQLITE_PATH
     if not SQLITE_PATH.is_file():
         raise ImproperlyConfigured(f'The configured SQLite database does not exist: {SQLITE_PATH}')
-    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': SQLITE_PATH}}
+    # The phone and browser can promote concurrent reads to writes on a local lab.
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': SQLITE_PATH,
+                             'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20}}}
 elif DATABASE_BACKEND == 'postgresql':
     DATABASES = {
         'default': {
@@ -288,3 +291,6 @@ STORAGES = {
         "OPTIONS": {"location": environ.get("DIGINORTH_WORK_FILE_ROOT", BASE_DIR / "private-work-files")},
     },
 }
+
+# Allow a 2 MiB PDF encoded in a native JSON request. The form validates decoded size.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024

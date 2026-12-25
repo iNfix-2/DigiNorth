@@ -161,14 +161,19 @@ def link_use(request, token):
     if request.method == "GET":
         # Only the button signs in. Mail apps and link checkers open links by themselves.
         return page(request, "use", email=row.user.email_identity.email, token=token)
-    with transaction.atomic():
-        claimed = SignInLink.objects.filter(pk=row.pk, used=None, expires__gt=now).update(used=now)
-    if not claimed:
+    if not claim_link(row, now):
         return page(request, "expired", what="sign-in link", again=reverse("sign-in-link-request"), status=400)
-    SignInLink.objects.filter(user=row.user, used=None).update(used=now)  # any older links stop working too
     login(request, row.user, backend=BACKEND)
     request.session.set_expiry(14 * 24 * 60 * 60)
     return redirect(member_destination(row.destination) or "dashboard")
+
+
+@transaction.atomic
+def claim_link(row, now):
+    claimed = SignInLink.objects.filter(pk=row.pk, used=None, expires__gt=now).update(used=now)
+    if claimed:
+        SignInLink.objects.filter(user=row.user, used=None).update(used=now)
+    return bool(claimed)
 
 
 # ---- Approved, but the account was never set up ----------------------------------------------------------------------

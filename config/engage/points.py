@@ -57,7 +57,16 @@ def posts_for(workspace):
     rows = Post.objects.filter(author__scope=workspace.scope, author__identity__development_only=workspace.identity.development_only)
     if workspace.role != Role.MANAGEMENT:
         rows = rows.filter(hidden=None)
-    return rows
+    # Withdrawing evidence or ending membership also removes the showcase on the web.
+    from config.mobile.models import Contribution
+    from config.accounts.access import available_roles
+    from config.operations.models import ProjectMember
+    from django.db.models import Exists, OuterRef
+    active = ProjectMember.objects.filter(project_id=OuterRef("studio__project_id"),
+                                          participant_id=OuterRef("member_id"), ended=None)
+    valid = Contribution.objects.filter(revoked=None, completed__isnull=False,
+        member__in=available_roles(), revisions__decision="approve").filter(Exists(active))
+    return rows.filter(Q(contribution__isnull=True) | Q(contribution__in=valid))
 
 
 def actions(ids, since=None):

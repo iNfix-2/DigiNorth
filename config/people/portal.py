@@ -131,6 +131,32 @@ class ReviewSubmission(forms.Form):
         return file
 
 
+def application_form(row, step, data=None, files=None):
+    draft, confirmed = row.draft, row.confirmed
+    sequence = steps(draft)
+    if step == "review":
+        form = ReviewSubmission(data, files)
+        if "idea" not in sequence or idea_later(draft):
+            form.fields.pop("attachment")
+    elif step == "commitment":
+        initial = dict(draft.get(step, {}))
+        if isinstance(initial.get("updates"), bool) and step in confirmed:
+            initial["updates"] = "yes" if initial["updates"] else "no"
+        initial.update({k.lower().replace(" ", "_"): v for k,v in initial.get("participation", {}).items()})
+        form = f.CommitmentForm(data, initial=initial,
+                                interests=draft.get("interests", {}).get("interests", []),
+                                level=draft.get("skills", {}).get("level", ""))
+    else:
+        initial = dict(draft.get(step, {}))
+        if step == "personal":
+            initial.setdefault("full_name",row.name)
+            initial["email"] = row.email
+        form = FORMS[step](data, initial=initial)
+        if step == "personal":
+            form.fields["email"].disabled = True
+    return form
+
+
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -159,26 +185,7 @@ def apply(request, step="personal"):
         row.save(update_fields=["draft", "confirmed"])
         request.saved_checklist_step = step
         return redirect("portal-step", step=next((key for key in sequence if key not in row.confirmed), "review"))
-    if step == "review":
-        form = ReviewSubmission(request.POST if request.method == "POST" else None, request.FILES)
-        if "idea" not in sequence or idea_later(draft):
-            form.fields.pop("attachment")
-    elif step == "commitment":
-        initial = dict(draft.get(step, {}))
-        if isinstance(initial.get("updates"), bool) and step in confirmed:
-            initial["updates"] = "yes" if initial["updates"] else "no"
-        initial.update({k.lower().replace(" ", "_"): v for k,v in initial.get("participation", {}).items()})
-        form = f.CommitmentForm(request.POST if request.method == "POST" else None, initial=initial,
-                                interests=draft.get("interests", {}).get("interests", []),
-                                level=draft.get("skills", {}).get("level", ""))
-    else:
-        initial = dict(draft.get(step, {}))
-        if step == "personal":
-            initial.setdefault("full_name",row.name)
-            initial["email"] = row.email
-        form = FORMS[step](request.POST if request.method == "POST" else None, initial=initial)
-        if step == "personal":
-            form.fields["email"].disabled = True
+    form = application_form(row, step, request.POST if request.method == "POST" else None, request.FILES)
     valid = request.method == "POST" and form.is_valid()
     busy = valid and step == "review" and not _take_attempt("portal:" + visitor(request), APPLY_LIMIT, timezone.now())
     if busy:
@@ -230,6 +237,9 @@ def apply(request, step="personal"):
         request.session.pop("portal_reference", None)
         request.saved_checklist_step = step
         return redirect("portal-received")
+    if getattr(request, "mobile_api", False):
+        request.mobile_errors = form.errors
+        return HttpResponse(status=429 if busy else 422)
     labels = {"personal": "Your details", "interests": "Your interests", "idea": "Your idea",
               "skills": "Your skills", "commitment": "Your availability", "review": "Review and submit"}
     return render(request, "portal/apply.html", {"step": step, "form": form, "sequence": sequence,

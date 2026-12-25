@@ -83,33 +83,7 @@ def action(request, context, kind, pk):
                 locked.photo = form.cleaned_data["photo"]
                 locked.save(update_fields=["photo", "updated"])
             else:
-                member = memberships(actor).filter(identity=actor.identity).first()
-                before = service.onboarding(member, locked, actor.scope)
-                data = form.cleaned_data
-                for field, value in data.items():
-                    if field not in ("first_name", "last_name"):
-                        setattr(locked, field, value)
-                locked.save(update_fields=["updated", *(field for field in data if field not in ("first_name", "last_name"))])
-                user = identity.user
-                names = {key: data[key] for key in ("first_name", "last_name") if key in data}
-                for key, value in names.items():
-                    setattr(user, key, value)
-                if names:
-                    user.save(update_fields=names)
-                after = service.onboarding(member, locked, actor.scope)
-                if member:
-                    previous_steps = {step["id"]: step["done"] for step in before["steps"]}
-                    for step in after["steps"]:
-                        if step["field"] and step["done"] != previous_steps.get(step["id"], False):
-                            records = m.RequirementCompletion.objects.filter(member=member, requirement_id=step["id"])
-                            if step["done"]:
-                                records.get_or_create(member=member, requirement_id=step["id"],
-                                                      defaults={"actor": actor, "version": step["version"]})
-                            else:
-                                records.delete()
-                if member and before["percent"] != after["percent"]:
-                    service.record(actor, "onboarding_progress", member.pk,
-                                   previous={"percent": before["percent"]}, current={"percent": after["percent"]})
+                save_profile(actor, identity, locked, form.cleaned_data)
 
         title = PROFILE_PARTS.get(request.GET.get("field"), "Edit my details") if kind == "profile" else "Change my photo"
         target = reverse("people:index")
@@ -376,3 +350,32 @@ def management_action(workspace, kind, pk, binding, args):
                        previous=previous, current=current, reason=reason, token=token)
     return title, form, back, save
 
+
+
+def save_profile(actor, identity, locked, data):
+    member = memberships(actor).filter(identity=actor.identity).first()
+    before = service.onboarding(member, locked, actor.scope)
+    for field, value in data.items():
+        if field not in ("first_name", "last_name"):
+            setattr(locked, field, value)
+    locked.save(update_fields=["updated", *(field for field in data if field not in ("first_name", "last_name"))])
+    user = identity.user
+    names = {key: data[key] for key in ("first_name", "last_name") if key in data}
+    for key, value in names.items():
+        setattr(user, key, value)
+    if names:
+        user.save(update_fields=names)
+    after = service.onboarding(member, locked, actor.scope)
+    if member:
+        previous_steps = {step["id"]: step["done"] for step in before["steps"]}
+        for step in after["steps"]:
+            if step["field"] and step["done"] != previous_steps.get(step["id"], False):
+                records = m.RequirementCompletion.objects.filter(member=member, requirement_id=step["id"])
+                if step["done"]:
+                    records.get_or_create(member=member, requirement_id=step["id"],
+                                          defaults={"actor": actor, "version": step["version"]})
+                else:
+                    records.delete()
+    if member and before["percent"] != after["percent"]:
+        service.record(actor, "onboarding_progress", member.pk,
+                       previous={"percent": before["percent"]}, current={"percent": after["percent"]})
