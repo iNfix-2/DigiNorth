@@ -152,6 +152,13 @@ def contract():
                     "default": {"$ref": "#/components/responses/Error"},
                 },
             }
+            if method == "get" and path == "mentorships/{id}":
+                params.append({
+                    "name": "revision",
+                    "in": "query",
+                    "schema": {"type": "string"},
+                    "description": "Previous conversation revision. If unchanged, the result omits entries and sets unchanged to true.",
+                })
             if public:
                 operation["security"] = []
             if method == "post":

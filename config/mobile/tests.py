@@ -195,11 +195,27 @@ class Mobile(TestCase):
         self.api(self.a, "learning/complete", {"step": step.pk, "note": "private"})
         self.api(self.a, path + "/entry", {"kind": "question", "body": "Can we talk?"})
         self.api(self.b, path + "/entry", {"kind": "note", "body": "Yes"})
-        messages = self.api(self.a, path)["entries"]
+        snapshot = self.api(self.a, path)
+        messages = snapshot["entries"]
         self.assertEqual(len(messages), 3)
+        poll = path + "?revision=" + snapshot["revision"]
+        same = self.api(self.a, poll)
+        self.assertTrue(same["unchanged"])
+        self.assertNotIn("entries", same)
+        self.assertNotIn("where", same)
+        self.api(self.c, poll, status=404)
+        other = self.api(self.b, poll)
+        self.assertNotEqual(snapshot["revision"], other["revision"])
+        self.assertTrue(other["mentor"])
+        self.assertTrue(other["entries"][-1]["mine"])
+        self.api(self.b, path + "/entry", {"kind": "plan", "body": "Test again"})
+        changed = self.api(self.a, poll)
+        self.assertNotEqual(changed["revision"], snapshot["revision"])
+        self.assertEqual(changed["entries"][-1]["body"], "Test again")
         self.assertNotIn("private", str(messages))
         self.api(self.c, path, status=404)
         self.api(self.b, path + "/end", {"reason": "Finished"})
+        self.api(self.a, poll, status=404)
         self.api(self.a, path + "/entry", {"kind": "note", "body": "late"}, 404)
 
     def project(self, kind):

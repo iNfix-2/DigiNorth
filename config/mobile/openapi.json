@@ -669,6 +669,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Previous conversation revision. If unchanged, the result omits entries and sets unchanged to true."
           }
         ],
         "responses": {

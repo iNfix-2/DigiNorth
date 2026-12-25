@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.core.serializers.json import DjangoJSONEncoder
+from django.utils.crypto import salted_hmac
 from django.http import Http404
 from django.utils import timezone
 
@@ -237,7 +239,7 @@ def learning(ws, d, op, write):
     return {}
 
 
-def mentoring(ws, d, pk, op, write):
+def mentoring(ws, d, pk, op, write, revision=None):
     if not feature("learning"):
         raise PermissionDenied
     rows = l.Mentorship.objects.filter(
@@ -257,9 +259,11 @@ def mentoring(ws, d, pk, op, write):
                 for x in rows
             ]
         }
-    x = rows.select_for_update().get(pk=pk)
+    x = (rows.select_for_update() if write else rows.select_related("request")).get(pk=pk)
     if not write:
-        return {
+        result = {
+            "id": x.pk,
+            "mentor": x.mentor_id == ws.pk,
             "name": s.name_of(s.other(x, ws)),
             "goal": x.request.goal,
             "status": x.status,
@@ -276,6 +280,16 @@ def mentoring(ws, d, pk, op, write):
                 for a in reversed(list(x.entries.order_by("-pk")[:80]))
             ],
         }
+        # Check access before comparing the caller's last view. Bind the revision to
+        # the workspace and full projection, including edits, removals and meetings.
+        stamp = salted_hmac(
+            "mobile.mentorship",
+            DjangoJSONEncoder(sort_keys=True).encode([ws.pk, result]),
+            algorithm="sha256",
+        ).hexdigest()
+        if revision == stamp:
+            return {"unchanged": True, "revision": stamp}
+        return {**result, "revision": stamp}
     if op == "answer":
         check(d["decision"] in ("accept", "decline"), "Choose a decision.", 422)
         s.answer_match(ws, x, d["decision"] == "accept", d.get("reason"))
@@ -407,7 +421,7 @@ def dispatch(request, ws, resource, write):
     if route == "work" and pk:
         return work(request, ws, pk, op, write)
     if route == "mentorships":
-        return mentoring(ws, d, pk, op, write)
+        return mentoring(ws, d, pk, op, write, request.GET.get("revision"))
     if route == "posts":
         return posts(request, ws, pk, op, write)
     if route == "home" or route == "onboarding":
