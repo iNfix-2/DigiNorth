@@ -12,6 +12,7 @@ from config.accounts.access import available_roles
 from config.engage import projects, questions, community, models as e
 from config.operations.models import ProjectMember
 from .api import check
+from .member import question_data, submit_answer
 from .models import Studio, Contribution, Revision
 
 
@@ -94,22 +95,11 @@ def catalogue(request, ws, pk, op, write):
             ask = x.join_requests.filter(member=ws).first()
             decision = bool(projects.can_decide(ws, x))
             q = live.get(x.pk)
-            answer = q.answers.filter(member=ws).first() if q else None
             contact, _ = projects.contact_for(opening, x)
             items.append(
                 {
                     "contact": projects.name_of(contact),
-                    "question": {
-                        "id": q.pk,
-                        "prompt": q.prompt,
-                        "detail": q.detail,
-                        "choices": q.options(),
-                        "text": q.allow_text or not q.options(),
-                        "choice": answer.choice if answer else "",
-                        "response": answer.text if answer else "",
-                    }
-                    if q
-                    else None,
+                    "question": question_data(ws, q) if q else None,
                     "update": updates[x.pk].summary if x.pk in updates else "",
                     "id": x.pk,
                     "title": x.title,
@@ -150,19 +140,7 @@ def catalogue(request, ws, pk, op, write):
         item = x.questions.select_for_update().get(pk=d["question"])
         if not questions.visible(ws, item):
             raise Http404
-        check(item.is_live() and questions.is_on("rhythm"), "This question has closed.")
-        options = item.options()
-        check(
-            d.get("choice") in options if options else bool(d.get("text", "").strip()),
-            "Choose or write an answer.",
-            422,
-        )
-        check(
-            len(d.get("text", "")) <= 1000,
-            "Keep your answer under 1,000 characters.",
-            422,
-        )
-        questions.answer(request, ws, item, item.answers.filter(member=ws).first())
+        submit_answer(request, ws, item)
         return {"id": pk}
     if op == "follow":
         questions.follow(ws, x, d["on"] == "yes")

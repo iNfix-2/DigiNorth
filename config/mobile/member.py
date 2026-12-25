@@ -12,7 +12,7 @@ from django.utils import timezone
 from config.behaviour.features import feature
 from config.behaviour.record import once
 from config.dashboard.member_home import pick
-from config.engage import community, drafts, first_step, points, models as e
+from config.engage import community, drafts, first_step, points, questions, models as e
 from config.learning import services as s, models as l
 from config.operations import models as m, policies as p, services as ops
 from config.people import onboarding, views
@@ -27,6 +27,16 @@ def work(request, ws, pk, op, write):
     d = request.POST
     task = drafts.my_task(ws, pk)
     task = p.locked_records(ws, "task").get(pk=task.pk)
+    if op == "first":
+        offered = first_step.can_offer(ws)
+        check(offered and offered.pk == pk, "Your Week 1 draft changed. Open My work to review it.")
+        who, why = (" ".join(d.get(k, "").split()) for k in ("who", "why"))
+        check(0 < len(who) <= first_step.LONGEST and 0 < len(why) <= first_step.LONGEST,
+              "Write both answers in 800 characters or fewer each.", 422)
+        audience = d.get("audience")
+        check(audience in e.FirstStep.Audience.values, "Choose who can see it.", 422)
+        first_step.save_first(ws, task, who, why, audience)
+        return {"id": pk}
     draft = drafts.open_draft(ws, task)
     step = e.FirstStep.objects.filter(workspace=ws, task=task).first()
     if not write:
@@ -378,6 +388,36 @@ def posts(request, ws, pk, op, write):
     raise Http404
 
 
+def question_data(ws, q):
+    answer = q.answers.filter(member=ws).first()
+    return {
+        "id": q.pk,
+        "prompt": q.prompt,
+        "detail": q.detail,
+        "choices": q.options(),
+        "text": q.allow_text or not q.options(),
+        "choice": answer.choice if answer else "",
+        "response": answer.text if answer else "",
+    }
+
+
+def submit_answer(request, ws, item):
+    d = request.POST
+    check(item.is_live() and questions.is_on("rhythm"), "This question has closed.")
+    options = item.options()
+    check(
+        d.get("choice") in options if options else bool(d.get("text", "").strip()),
+        "Choose or write an answer.",
+        422,
+    )
+    check(
+        len(d.get("text", "")) <= 1000,
+        "Keep your answer under 1,000 characters.",
+        422,
+    )
+    questions.answer(request, ws, item, item.answers.filter(member=ws).first())
+
+
 def dispatch(request, ws, resource, write):
     d = request.POST
     route, _, rest = resource.partition("/")
@@ -404,6 +444,21 @@ def dispatch(request, ws, resource, write):
     if route == "learning":
         return learning(ws, d, key, write)
     pk = int(key or 0)
+    if route == "questions":
+        rows = e.Question.objects
+        item = (rows.select_for_update() if write else rows).get(pk=pk)
+        if item.project_id and (item.project.scope != ws.scope or item.project.demo != ws.identity.development_only):
+            raise Http404
+        if not questions.visible(ws, item):
+            raise Http404
+        if write:
+            submit_answer(request, ws, item)
+            return {"id": pk}
+        return {
+            **question_data(ws, item),
+            "audience": questions.audience(item),
+            "open": item.is_live() and questions.is_on("rhythm"),
+        }
     if route == "feedback":
         rows = e.FeedbackRequest.objects.filter(recipient=ws, state="requested")
         if not write:
@@ -433,6 +488,7 @@ def dispatch(request, ws, resource, write):
                 first = first_step.can_offer(ws)
                 if first:
                     next_action["destination"] = f"draft:{first.pk}:0"
+                    next_action["firstTask"] = first.pk
             return {
                 "action": next_action,
                 "steps": info["steps"],

@@ -143,6 +143,61 @@ class Mobile(TestCase):
         self.mentor.save()
         self.api(self.b, "work", status=403)
 
+    def test_home_first_step_private_and_web_resume(self):
+        self.task.due = timezone.now() + timedelta(days=8)
+        self.task.save()
+        action = self.api(self.a, "home")["action"]
+        self.assertEqual(action["firstTask"], self.task.pk)
+        path = f"work/{self.task.pk}/first"
+        data = {"who": "Students", "why": "Miss classes"}
+        self.api(self.a, path, data, 422)
+        self.api(self.a, path, {**data, "audience": "public"}, 422)
+        self.api(self.b, path, {**data, "audience": "community"}, 404)
+        self.assertFalse(e.FirstStep.objects.exists())
+        self.api(self.a, path, {**data, "audience": "private"})
+        self.assertFalse(e.Post.objects.exists())
+        self.assertEqual(e.Draft.objects.get(task=self.task).data["who"], "Students")
+        self.api(self.a, path, {**data, "audience": "community"}, 409)
+        self.assertFalse(e.Post.objects.exists())
+        browser = Client()
+        browser.force_login(self.member.identity.user)
+        self.assertEqual(browser.get("/dashboard/").context["home"]["action"]["kind"], "draft")
+
+    def test_first_step_community_is_atomic_and_replay_safe(self):
+        path = f"work/{self.task.pk}/first"
+        data = {"who": "Students", "why": "Delay", "audience": "community"}
+        with patch("config.engage.first_step.share", return_value=None):
+            self.api(self.a, path, data, 409)
+        self.assertFalse(e.FirstStep.objects.exists())
+        self.assertFalse(e.Draft.objects.filter(task=self.task).exists())
+        key = uuid4()
+        self.api(self.a, path, data, key=key)
+        self.assertTrue(self.api(self.a, path, data, key=key)["replayed"])
+        self.assertEqual(e.FirstStep.objects.get().post, e.Post.objects.get())
+        self.assertIn("Students", e.Post.objects.get().body)
+
+    def test_first_step_does_not_overwrite_existing_work(self):
+        t = f"work/{self.task.pk}"
+        self.api(self.a, t + "/save", {"version": self.api(self.a, t)["version"], "who": "From web"})
+        self.api(self.a, t + "/first", {"who": "Phone", "why": "Delay", "audience": "community"}, 409)
+        self.assertEqual(e.Draft.objects.get().data["who"], "From web")
+        self.assertFalse(e.Post.objects.exists())
+
+    @patch("config.engage.questions.is_on", return_value=True)
+    def test_starter_question_without_project(self, enabled):
+        q = e.Question.objects.create(owner=self.lead, created_by=self.lead, prompt="What changed?", status="open")
+        path = f"questions/{q.pk}"
+        self.assertEqual(self.api(self.a, path)["prompt"], q.prompt)
+        self.api(self.a, path, {"text": "   "}, 422)
+        self.api(self.a, path, {"text": "More buses"})
+        self.assertEqual(self.api(self.a, path)["response"], "More buses")
+        self.assertEqual(self.api(self.b, path)["response"], "")
+        q.status = "closed"
+        q.save()
+        self.api(self.b, path, status=404)
+        self.api(self.a, path, {"text": "late"}, 409)
+        self.assertFalse(self.api(self.a, path)["open"])
+
     def test_work_to_community(self):
         t = f"work/{self.task.pk}"
         d = self.api(self.a, t)
