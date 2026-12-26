@@ -18,6 +18,7 @@ from config.operations import policies as p
 from config.operations import services as s
 
 from .models import JoinRequest, Opening, Post
+from .teams import team_space
 
 
 def scoped_projects(workspace):
@@ -72,6 +73,13 @@ def managed(workspace):
 
 def name_of(workspace):
     return workspace.identity.user.get_full_name() or workspace.identity.email
+
+
+def held(project):
+    """Waiting for the DigiNorth team's look, or the team chose not to list it (Easy start: member-started projects)."""
+    from config.people.models import AuditEvent
+    return Opening.objects.filter(project=project, waiting_check=True).exists() or \
+        AuditEvent.objects.filter(action="project-not-listed", target=project.pk).exists()
 
 
 def lines_of(text):
@@ -157,7 +165,7 @@ def open_projects(request):
     mine = []
     for project in managed(workspace):
         opening = Opening.objects.filter(project=project).first()
-        waiting = list(project.join_requests.filter(decided=None).select_related("member__identity__user").order_by("created"))
+        waiting = list(project.join_requests.filter(decided=None, invited_by=None).select_related("member__identity__user").order_by("created"))
         mine.append({"project": project, "opening": opening if opening and not opening.closed else None, "waiting": waiting,
                      "last": opening, "contacts": contacts(project), "incomplete": bool(opening and not opening.closed and not (opening.roles and opening.first_task))})
     waiting_total = sum(len(item["waiting"]) for item in mine)
@@ -215,6 +223,11 @@ def act(request, workspace):
         if op in ("open", "edit"):
             wanted = needs(request, project)
             opening, created = Opening.objects.get_or_create(project=project, defaults={"opened_by": workspace, **wanted})
+            if not created and op == "open" and opening.closed and not p.can_manage(workspace, "innovation") and held(project):
+                messages.info(request, f"{project.title} is waiting for the DigiNorth team to take a quick look before it's listed."
+                              if opening.waiting_check else f"The DigiNorth team asked to keep {project.title} off the list. Reply to "
+                              "their note if you'd like to talk about it.")
+                return redirect(back + "#manage")
             before = {} if created else {"looking_for": opening.looking_for, "roles": opening.roles, "first_task": opening.first_task,
                                          "responder": opening.responder_id, "backup": opening.backup_id, "capacity": opening.capacity}
             if not created:
@@ -238,7 +251,7 @@ def act(request, workspace):
     if op in ("accept", "decline"):
         with transaction.atomic():
             row = get_object_or_404(JoinRequest.objects.select_for_update().select_related("project", "member__identity__user"),
-                                    pk=request.POST.get("request"), decided=None)
+                                    pk=request.POST.get("request"), decided=None, invited_by=None)
             project = row.project
             if project.scope != workspace.scope or not can_decide(workspace, project):
                 raise PermissionDenied
@@ -319,13 +332,14 @@ def catalogue(request, context, workspace, cards, mine, waiting_total):
     empty = {
         "all": "No project is looking for people right now. When one opens, it appears here and in your weekly email.",
         "for-you": "Nothing matches your interests yet. Add a few interests so we can suggest projects, or look through All projects.",
-        "teams": "You're not on a project team yet. Open a project and ask to join, or try its starter task first.",
+        "teams": "You're not on a project team yet. Open a project and ask to join, or start your own with Start a project.",
         "saved": "Nothing saved yet. Press the bookmark on a project to keep it here for later.",
     }[tab]
     return render(request, "member/pages/projects.html", {
         **context, "heading": "Projects", "active_nav": "Projects", "operations_page": True,
         "intro": "Find a team or try a starter task.", "tabs": [(key, label, key == tab, counts.get(key)) for key, label in TABS],
         "tab": tab, "tiles": tiles, "empty": empty, "mine": mine, "waiting_total": waiting_total,
+        "can_start": __import__("config.behaviour.features", fromlist=["feature"]).feature("project_start"),
     })
 
 
@@ -334,8 +348,9 @@ def visible_project(workspace, pk):
     from .dashboard_links import project_extras
     project = get_object_or_404(scoped_projects(workspace).select_related("stage", "lead__identity__user", "mentor__identity__user"), pk=pk)
     mine = workspace.pk in (project.lead_id, project.mentor_id) or project.roster.filter(participant=workspace, ended=None).exists()
-    if mine or p.can_manage(workspace, "innovation") or Opening.objects.filter(project=project).exists() \
-            or project.pk in project_extras(workspace)[0] or project.questions.filter(answers__member=workspace).exists():
+    if mine or p.can_manage(workspace, "innovation") or Opening.objects.filter(project=project, waiting_check=False).exists() \
+            or project.pk in project_extras(workspace)[0] or project.questions.filter(answers__member=workspace).exists() \
+            or project.join_requests.filter(member=workspace, invited_by__isnull=False, decided=None).exists():
         return project
     raise Http404
 
@@ -362,7 +377,9 @@ def project_page(request, pk):
         state = "lead"
     elif any(person.pk == workspace.pk for person in team):
         state = "team"
-    elif request_row:
+    elif request_row and request_row.invited_by_id and request_row.decided is None:
+        state = "invited"
+    elif request_row and not (request_row.invited_by_id and request_row.accepted is False):
         state = "asked" if request_row.accepted is None else ("team" if request_row.accepted else "declined")
     elif not opening or opening.closed:
         state = "watch"
@@ -374,9 +391,12 @@ def project_page(request, pk):
     reason = next((row["reason"] for row in recommend(workspace, limit=12) if row["project"].pk == project.pk), "")
     manage = None
     if can_decide(workspace, project):
-        manage = {"waiting": list(project.join_requests.filter(decided=None).select_related("member__identity__user").order_by("created")),
+        manage = {"waiting": list(project.join_requests.filter(decided=None, invited_by=None).select_related("member__identity__user").order_by("created")),
                   "questions": list(project.questions.exclude(status="closed").order_by("-opens")[:3]),
                   "contacts": contacts(project), "opening": opening if opening and not opening.closed else None, "last": opening}
+        # A member-started project waiting for the team's look (or not listed): no Community updates, and only staff can open it.
+        manage["held"] = held(project)
+        manage["can_open"] = not manage["held"] or p.can_manage(workspace, "innovation")
     return render(request, "member/pages/project.html", {
         **context, "heading": project.title, "active_nav": "Projects", "operations_page": True,
         "intro": first_line(project.objectives, 160), "project": project, "opening": opening, "cover_name": cover_name(project),
@@ -385,4 +405,6 @@ def project_page(request, pk):
         "state": state, "join_request": request_row, "contact": contact, "away": away, "following": project.pk in following,
         "saved": Dismissal.objects.filter(member=workspace, kind="saved", target=project.pk).exists(), "reason": reason,
         "manage": manage, "here": request.get_full_path(),
+        "space": team_space(workspace, project, [project.lead] + [person for person in team if person.pk != project.lead_id]),
+        "waiting_check": bool(opening and opening.waiting_check),
     })

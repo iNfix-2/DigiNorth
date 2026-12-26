@@ -1,0 +1,49 @@
+{% load ui %}{% comment %}Projects together: working on a project as a team. From engage/teams.team_space().{% endcomment %}
+{% url 'project-team' project.pk as team_url %}
+<section class="m-card m-pad m-flow" id="todos" aria-labelledby="todo-title">
+  <div class="m-pair"><h2 id="todo-title">To-do</h2><span class="m-subtle m-small">{{ space.open }} to do</span></div>
+  {% if space.todos %}<ul class="m-todos">{% for row in space.todos %}<li class="m-todo{% if row.done %} done{% endif %}">
+    {% if space.mine %}<form method="post" action="{{ team_url }}">{% csrf_token %}<input type="hidden" name="todo" value="{{ row.pk }}">
+      <button type="submit" name="op" value="{% if row.done %}todo-undo{% else %}todo-done{% endif %}" class="m-tick" aria-label="{% if row.done %}Mark not done: {% else %}Mark done: {% endif %}{{ row.title }}">{% if row.done %}{% icon "check" %}{% endif %}</button></form>
+    {% else %}<span class="m-tick" aria-hidden="true">{% if row.done %}{% icon "check" %}{% endif %}</span>{% endif %}
+    <span class="m-todo-text"><b>{{ row.title }}</b><small>{% if row.done %}Done by {{ row.done_by.identity.user.first_name|default:"the team" }}, {{ row.done|date:"j M" }}{% elif row.owner %}{{ row.owner.identity.user.get_full_name }}{% else %}Anyone can pick this up{% endif %}</small></span>
+    {% if space.mine and row.created_by_id == workspace.pk or space.mine and project.lead_id == workspace.pk %}<form method="post" action="{{ team_url }}">{% csrf_token %}<input type="hidden" name="todo" value="{{ row.pk }}"><button type="submit" name="op" value="todo-delete" class="m-icon" aria-label="Remove: {{ row.title }}">{% icon "x" %}</button></form>{% endif %}
+  </li>{% endfor %}</ul>
+  {% else %}<p class="m-muted">{% if space.mine %}Nothing on the list yet. Add the first small thing to do, like “Ask five farmers how they water”.{% else %}The team hasn't added anything yet.{% endif %}</p>{% endif %}
+  {% if space.mine %}<form method="post" action="{{ team_url }}" class="m-todo-add">{% csrf_token %}<input type="hidden" name="op" value="todo-add">
+    <label class="m-field">What needs doing?<input name="title" type="text" maxlength="200" required placeholder="One small, clear thing"></label>
+    <label class="m-field">Who's on it?<select name="owner"><option value="">Anyone</option>{% for person in space.team %}<option value="{{ person.pk }}"{% if person.pk == workspace.pk %} selected{% endif %}>{% if person.pk == workspace.pk %}Me{% else %}{{ person.identity.user.get_full_name }}{% endif %}</option>{% endfor %}</select></label>
+    <button type="submit" class="m-btn">{% icon "plus" %}Add</button></form>{% endif %}
+</section>
+
+<section class="m-card m-pad m-flow" id="updates" aria-labelledby="updates-title">
+  <h2 id="updates-title">Team updates</h2>
+  {% for post in space.posts %}<article class="m-fact"><b>{{ post.author.identity.user.get_full_name }} · {{ post.created|date:"j M" }}</b><p>{{ post.body|truncatechars:220 }}</p><a class="m-link" href="{% url 'community-post' post.pk %}">{% icon "message-square" %}Reply</a></article>
+  {% empty %}<p class="m-muted">No updates yet.{% if space.mine and not space.held %} Share what you did this week, or ask the team a question.{% endif %}</p>{% endfor %}
+  {% if space.mine and space.held %}<p class="m-row m-small m-muted">{% icon "clock" %}Team updates go to Community, so they open once the DigiNorth team has had a quick look at the project. Until then, use the to-do list to keep each other up to date.</p>
+  {% elif space.mine %}<form method="post" action="{% url 'community-feed' %}" class="m-flow">{% csrf_token %}<input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="kind" value="update">
+    <label class="m-field">Share progress or ask the team<textarea name="body" rows="2" maxlength="3000" required placeholder="This week I… / Can someone help with…"></textarea></label>
+    <p class="m-row m-small m-muted">{% icon "users-round" %}Members can see team updates in Community and reply. One sentence is enough.</p>
+    <button type="submit" class="m-btn soft">{% icon "send" %}Post update</button></form>{% endif %}
+</section>
+
+{% if space.lead %}<section class="m-card m-pad m-flow" id="team" aria-labelledby="invite-title">
+  <h2 id="invite-title">Invite someone</h2>
+  {% if space.invitees %}<form method="post" action="{{ team_url }}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="invite">
+    <label class="m-field">Member<select name="member" required><option value="">Choose a member</option>{% for person in space.invitees %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></label>
+    <label class="m-field">A note <span class="m-optional">(optional)</span><input name="message" type="text" maxlength="600" placeholder="For example, we need someone who can solder"></label>
+    <button type="submit" class="m-btn soft">{% icon "user-round-plus" %}Send invitation</button></form>
+  {% else %}<p class="m-muted">Everyone who could be invited is already on the team or has been asked.</p>{% endif %}
+  {% if space.invited %}<p class="m-small">Waiting for an answer: {% for row in space.invited %}{{ row.member.identity.user.get_full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  <p class="m-small m-muted">You can also send the address of this page to friends on WhatsApp: members can ask to join from here{% if waiting_check %} once the project is listed{% endif %}.</p>
+</section>{% endif %}
+
+<section class="m-card m-pad m-flow" id="links" aria-labelledby="links-title">
+  <h2 id="links-title">Links</h2>
+  {% if project.repository or project.demo_url %}<ul class="m-flow">{% if project.repository %}<li><a class="m-link" href="{{ project.repository }}" rel="noopener nofollow" target="_blank">{% icon "external-link" %}Project files or code</a></li>{% endif %}{% if project.demo_url %}<li><a class="m-link" href="{{ project.demo_url }}" rel="noopener nofollow" target="_blank">{% icon "external-link" %}See it working</a></li>{% endif %}</ul>
+  {% else %}<p class="m-muted">No links yet.</p>{% endif %}
+  {% if project.lead_id == workspace.pk %}<details><summary class="m-link">{% icon "pencil" %}Edit links</summary><form method="post" action="{{ team_url }}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="links">
+    <label class="m-field">Project files or code <span class="m-optional">(GitHub, Google Drive…)</span><input name="repository" type="url" maxlength="500" value="{{ project.repository }}" placeholder="https://"></label>
+    <label class="m-field">See it working <span class="m-optional">(a demo or website)</span><input name="demo_url" type="url" maxlength="500" value="{{ project.demo_url }}" placeholder="https://"></label>
+    <button type="submit" class="m-btn soft">Save links</button></form></details>{% endif %}
+</section>

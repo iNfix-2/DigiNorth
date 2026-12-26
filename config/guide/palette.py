@@ -80,7 +80,8 @@ def actions(workspace, navigation, can_edit=False):
     # Same rule as the Shared links page itself (engage.views.manager), so nobody is offered a page they can't open.
     if workspace.role == Role.MANAGEMENT and workspace.scope == Scope.ECOSYSTEM and not workspace.identity.development_only:
         rows += [entry("Shared links", reverse("share-links"), "link", "shared links whatsapp group invite link track tracking who joined registered came back share address", "Page"),
-                 entry("Make a shared link", reverse("share-links") + "#new-link", "link", "new link create make whatsapp group invite share track", "Action")]
+                 entry("Make a shared link", reverse("share-links") + "#new-link", "link", "new link create make whatsapp group invite share track", "Action"),
+               entry("New projects to look at", reverse("new-projects"), "folder-kanban", "new projects members started check list approve forex waiting look", "Page")]
     rows += [entry("Notifications", reverse("operations:inbox"), "bell", "notifications alerts messages unread", "Page"),
              entry("Account settings", reverse("operations:account"), "settings", "account settings password sign in", "Page"),
              entry("Notification preferences", reverse("operations:notification-preferences"), "bell", "notification preferences email alerts turn off", "Page"),

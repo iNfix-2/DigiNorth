@@ -48,10 +48,39 @@ def landing(request):
     })
 
 
+EXTRA = ("idea", "skills", "commitment")
+CONSENT = ("processing", "guidelines", "updates")
+
+
+def short_join():
+    """Easy start (switch short_join): after the Join page and the account email, registration is two screens, your
+    interests and then check and submit. Skills, idea and availability are asked after joining, by tapping, on Home."""
+    from config.behaviour.features import for_web
+    return for_web("short_join")
+
+
 def steps(draft):
+    if short_join():
+        return ["personal", "interests", "review"]
     interests = draft.get("interests", {}).get("interests", [])
     return ["personal", "interests", *(["idea"] if "Idea development" in interests else []),
             *(["skills"] if "Skills development" in interests else []), "commitment", "review"]
+
+
+def sent_short(app):
+    """Sent on the short form: agreements recorded, none of the longer form's availability answers given."""
+    commitment = getattr(app, "commitment", None) if hasattr(app, "commitment") else None
+    return bool(commitment and commitment.processing and not (commitment.motivation or commitment.goals or commitment.hours
+                                                                   or commitment.availability or commitment.contribution))
+
+
+def kept(draft, confirmed, sequence, step):
+    """What a save keeps: the current steps and, on the short form, anything saved on the longer form before, so nobody
+    loses answers they already gave (and a 'no' to news stays a no)."""
+    extra = set(EXTRA) if short_join() else set()
+    keep = {k: v for k, v in draft.items() if k in sequence or k in extra}
+    done = [s for s in sequence if s in confirmed or s == step] + [s for s in confirmed if s in extra and s in keep]
+    return keep, done
 
 
 def idea_later(draft):
@@ -135,9 +164,18 @@ def application_form(row, step, data=None, files=None):
     draft, confirmed = row.draft, row.confirmed
     sequence = steps(draft)
     if step == "review":
-        form = ReviewSubmission(data, files)
+        # Unbound on a plain visit (an empty upload list would bind it), so the agreements don't show errors before Submit.
+        form = ReviewSubmission(data, files if data is not None else None)
         if "idea" not in sequence or idea_later(draft):
             form.fields.pop("attachment")
+        if short_join():
+            # The agreements and the news choice used to be on the availability step; on the short form they're here.
+            import copy
+            before = draft.get("commitment", {})
+            for key in CONSENT:
+                form.fields[key] = copy.deepcopy(f.CommitmentForm.base_fields[key])
+            form.initial = {key: ("yes" if before[key] else "no") if key == "updates" else before[key]
+                            for key in CONSENT if isinstance(before.get(key), bool)}
     elif step == "commitment":
         initial = dict(draft.get(step, {}))
         if isinstance(initial.get("updates"), bool) and step in confirmed:
@@ -180,8 +218,7 @@ def apply(request, step="personal"):
         # "Skip for now": the idea step counts as done, with no idea, and they go on to the next step.
         draft["idea"] = {"later": True}
         sequence = steps(draft)
-        row.draft = {k: v for k, v in draft.items() if k in sequence}
-        row.confirmed = [s for s in sequence if s in confirmed or s == step]
+        row.draft, row.confirmed = kept(draft, confirmed, sequence, step)
         row.save(update_fields=["draft", "confirmed"])
         request.saved_checklist_step = step
         return redirect("portal-step", step=next((key for key in sequence if key not in row.confirmed), "review"))
@@ -192,15 +229,15 @@ def apply(request, step="personal"):
         form.add_error(None, BUSY)
     elif valid:
         if step != "review":
-            if step in ("interests", "skills") and draft.get(step) != form.cleaned_data:
+            longer = not short_join()   # on the short form there's no availability step to confirm again
+            if longer and step in ("interests", "skills") and draft.get(step) != form.cleaned_data:
                 confirmed = [s for s in confirmed if s != "commitment"]
-            if step in ("interests","skills") and draft.get(step) != form.cleaned_data and "commitment" in draft:
+            if longer and step in ("interests","skills") and draft.get(step) != form.cleaned_data and "commitment" in draft:
                 # Reconfirm participation when eligibility for follow-up questions changes.
                 draft["commitment"].pop("participation", None)
             draft[step] = form.cleaned_data
             sequence = steps(draft)
-            row.draft = {k: v for k, v in draft.items() if k in sequence}
-            row.confirmed = [s for s in sequence if s in confirmed or s == step]
+            row.draft, row.confirmed = kept(draft, confirmed, sequence, step)
             row.save(update_fields=["draft","confirmed"])
             next_step = next((key for key in sequence if key not in row.confirmed), "review")
             request.saved_checklist_step = step
@@ -213,12 +250,18 @@ def apply(request, step="personal"):
             app, created = m.PortalApplication.objects.get_or_create(email=email, defaults={
                 **personal, "reviewer":row.reviewer, "follow_up":row.follow_up, "reference": ref, "interests": draft["interests"]["interests"]})
             if created:
+                short = short_join()
                 for section, model in (("idea", m.PortalIdea), ("skills", m.PortalSkills), ("commitment", m.PortalCommitment)):
-                    if section in sequence and not (section == "idea" and idea_later(draft)):
+                    if short and section == "commitment":
+                        # Anything saved on the longer form, with the agreements given on this screen.
+                        model.objects.create(application=app, **{**draft.get("commitment", {}),
+                                                                 **{key: form.cleaned_data[key] for key in CONSENT}})
+                    elif (section in draft if short else section in sequence) and not (section == "idea" and idea_later(draft)):
                         model.objects.create(application=app, **draft[section])
                 if form.cleaned_data.get("attachment"):
                     m.PortalAttachment.objects.create(application=app, data=form.cleaned_data["attachment"].read())
-                log(app, None, "Application received." + (" No idea yet: they chose to share one after joining." if idea_later(draft) else ""),
+                log(app, None, "Application received." + (" No idea yet: they chose to share one after joining." if idea_later(draft) else "")
+                    + (" Sent on the short form: skills, idea and availability are asked after joining." if short else ""),
                     f"DigiNorth received your application. Your reference is {app.reference}.")
                 for manager in reviewers():
                     notice = Notice.objects.create(workspace=manager, event_key=f"portal:{app.pk}", module="people",
@@ -241,11 +284,11 @@ def apply(request, step="personal"):
         request.mobile_errors = form.errors
         return HttpResponse(status=429 if busy else 422)
     labels = {"personal": "Your details", "interests": "Your interests", "idea": "Your idea",
-              "skills": "Your skills", "commitment": "Your availability", "review": "Review and submit"}
+              "skills": "Your skills", "commitment": "Your availability", "review": "Check and submit" if short_join() else "Review and submit"}
     return render(request, "portal/apply.html", {"step": step, "form": form, "sequence": sequence,
                   "step_title": labels[step], "navigation": [(s,labels[s],s in confirmed) for s in sequence],
                   "number": sequence.index(step)+1, "back": sequence[sequence.index(step)-1] if step != "personal" else "",
-                  "idea_later": idea_later(draft),
+                  "idea_later": idea_later(draft), "short": short_join(),
                   "summary": [(s, labels[s], [("Your idea", LATER)] if s == "idea" and idea_later(draft) else answers(s, draft[s]))
                               for s in sequence[:-1]] if step == "review" else []},
                   status=429 if busy else 200)
@@ -470,11 +513,20 @@ def detail(request, context, pk):
         if value:
             personal_answers.append((label, value))
     sections = [("About them", personal_answers)]
+    short_form = sent_short(app)
     for section in ("idea","skills","commitment"):
         if hasattr(app,section):
-            sections.append((SECTION_TITLES[section],answers(section,getattr(app,section).__dict__)))
-        elif section == "idea" and "Idea development" in app.interests:
+            rows = answers(section,getattr(app,section).__dict__)
+            if short_form and section == "commitment":
+                # Only the agreements and the news choice were asked; the rest isn't 'unanswered', it comes after joining.
+                labels = {f.CommitmentForm.base_fields[key].label for key in CONSENT}
+                rows = [row for row in rows if row[0] in labels]
+            sections.append(("Agreements" if short_form and section == "commitment" else SECTION_TITLES[section], rows))
+        elif section == "idea" and "Idea development" in app.interests and not short_form:
             sections.append((SECTION_TITLES[section], [("Idea", "Not yet. They chose to share one when they're ready.")]))
+    if short_form:
+        sections.append(("After joining", [("Skills, idea and availability", "Sent on the short form. They're asked on the member's "
+                                            "Home after joining, by tapping, and show on their profile.")]))
     sections = [(title, [row for row in rows if row[1] not in UNANSWERED], [label for label, value in rows if value in UNANSWERED])
                 for title, rows in sections]
     history = []

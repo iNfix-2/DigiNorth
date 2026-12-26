@@ -18,6 +18,9 @@ PROTOTYPE_ONLY = ("Prototype guide", "Continue as Amina", "Next visit", "Reset p
 class MemberDesignTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        from config.behaviour.features import set_feature
+        # Home before Easy start's hello (its switch-off path); test_easystart covers the hello.
+        set_feature("say_hello", False)
         cls.member = workspace("designmember", Role.MEMBER, Scope.ECOSYSTEM)
         cls.lead = workspace("designlead", Role.MEMBER, Scope.ECOSYSTEM)
         cls.peer = workspace("designpeer", Role.MEMBER, Scope.ECOSYSTEM)

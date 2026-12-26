@@ -24,6 +24,11 @@ from .models import ApplicantIntake, PortalApplication
 from .portal_forms import PersonalForm
 
 
+def short_join():
+    from config.behaviour.features import for_web
+    return for_web("short_join")
+
+
 class StartForm(PersonalForm):
     consent = forms.BooleanField(label="I agree to DigiNorth using these details to set up my application and contact me about it.")
 
@@ -82,7 +87,8 @@ def queue_intake(email, name, application=None, renew=False, personal=None, outr
             row.provider_id = ""
             row.save(update_fields=["invite_version","requested","provider_id"])
         if created or renew and not row.provider_id:
-            transaction.on_commit(lambda: send_invite(row.pk))
+            short = short_join()   # decided now: the email goes after this request, when the app's mark is gone
+            transaction.on_commit(lambda: send_invite(row.pk, short=short))
     return row
 
 
@@ -95,8 +101,9 @@ def invitation_html(body, action, url):
     })
 
 
-def send_invite(pk):
+def send_invite(pk, short=None):
     row = ApplicantIntake.objects.get(pk=pk)
+    short = short_join() if short is None else short
     if row.provider_id:
         return
     existing = EmailIdentity.objects.filter(email__iexact=row.email).exists()
@@ -105,7 +112,9 @@ def send_invite(pk):
     path = reverse("login") if existing else reverse("intake-activate",args=[token])
     url = settings.PUBLIC_BASE_URL.rstrip("/") + path
     action = "Sign in to your dashboard" if existing else "Create your account"
-    body = "Your submitted application is saved." if row.application_id else "Your details are saved. Open your dashboard to complete your onboarding checklist at your own pace."
+    body = ("Your submitted application is saved." if row.application_id else
+            "Your details are saved. Create your account, choose your interests and send: that's all for now." if short else
+            "Your details are saved. Open your dashboard to complete your onboarding checklist at your own pace.")
     try:
         result = deliver_email(row.email,"Your DigiNorth application dashboard",
             invitation_html(body, action, url),
@@ -133,7 +142,7 @@ def start(request):
             busy = "We have already sent several links to this email address. Check your inbox and spam folder, or try again in 15 minutes."
         if busy:
             form.add_error(None,busy)
-            return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True},status=429)
+            return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True,"short":short_join()},status=429)
         app = PortalApplication.objects.filter(email__iexact=email).first()
         personal = {key:form.cleaned_data[key] for key in PersonalForm.base_fields}
         personal["email"] = email
@@ -141,7 +150,7 @@ def start(request):
         from config.engage.shares import note_registration
         note_registration(request, row)
         return redirect("intake-sent")
-    return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True})
+    return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True,"short":short_join()})
 
 
 def stale_link(request, message, status):

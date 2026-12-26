@@ -52,6 +52,21 @@ GENERAL = (
      "link": True},
 )
 FORMS = {"week1": WEEK1, "general": GENERAL}
+
+# Easy start (switch week1_light): part 1 starts with a tap and needs one sentence, part 2 doesn't need a question,
+# part 3 needs only the next step (feedback can be added when someone replies). Same field keys, so saved answers stay.
+AREAS = ("School and learning", "Health", "Farming and food", "Transport", "Money and jobs", "Power and environment", "Something else")
+WEEK1_LIGHT = (
+    {**WEEK1[0], "light": True, "lead": "Tap an area, then write one sentence. That's enough for now: you can add more later.",
+     "chips": ("area", "Which area is it in?", AREAS)},
+    {**WEEK1[1], "light": True, "lead": "A few words each is fine. Tick “I'm exploring” if you're not sure what you can offer yet."},
+    {**WEEK1[2], "light": True, "lead": "Write your next step now. Add feedback here when someone replies, or summarise a chat you had in person."},
+)
+
+
+def light_week1():
+    from config.behaviour.features import feature
+    return feature("week1_light")
 WRITABLE = (m.Task.Status.ASSIGNED, m.Task.Status.PROGRESS, m.Task.Status.REVISION)
 
 
@@ -60,6 +75,8 @@ def form_for(task):
 
 
 def steps_of(draft):
+    if draft.form == "week1" and light_week1():
+        return WEEK1_LIGHT
     return FORMS.get(draft.form, GENERAL)
 
 
@@ -67,6 +84,8 @@ def keys_of(steps):
     found = []
     for step in steps:
         found += [key for key, *_ in step["fields"]]
+        if step.get("chips"):
+            found.append(step["chips"][0])
         if step.get("flag"):
             found.append(step["flag"][0])
         if step.get("link"):
@@ -80,6 +99,13 @@ def filled(data, key):
 
 def step_done(step, data):
     key = step["key"]
+    if step.get("light"):
+        if key == "problem":
+            return filled(data, "why") or filled(data, "who")
+        if key == "bring":
+            return filled(data, "learn") and (filled(data, "skill") or bool(data.get("exploring")))
+        if key == "feedback":
+            return filled(data, "next")
     if key == "problem":
         return filled(data, "who") and filled(data, "why")
     if key == "bring":
@@ -105,6 +131,8 @@ def as_submission(draft):
     data, parts = draft.data or {}, []
     for step in steps_of(draft):
         lines = [f"{label}\n{str(data.get(key)).strip()}" for key, label, _hint, _top in step["fields"] if filled(data, key)]
+        if step.get("chips") and filled(data, step["chips"][0]):
+            lines.insert(0, f"{step['chips'][1]}\n{str(data.get(step['chips'][0])).strip()}")
         if step.get("flag") and data.get(step["flag"][0]):
             lines.append(step["flag"][1] + ".")
         if lines and len(steps_of(draft)) > 1:
@@ -180,6 +208,8 @@ def clean(draft, posted):
     for step in steps_of(draft):
         for key, _label, _hint, top in step["fields"]:
             limits[key] = top
+        if step.get("chips"):
+            limits[step["chips"][0]] = step["chips"][2]
         if step.get("flag"):
             limits[step["flag"][0]] = None
         if step.get("link"):
@@ -190,6 +220,8 @@ def clean(draft, posted):
         value = posted.get(key)
         if top is None:
             data[key] = value in (True, "1", "on", "true")
+        elif isinstance(top, tuple):
+            data[key] = value if value in top else ""
         else:
             data[key] = str(value or "")[:top]
     if "link" in data and data["link"] and not str(data["link"]).startswith(("https://", "http://")):
@@ -246,6 +278,8 @@ def page_context(request, context, task, draft, index):
         "step": step, "index": index, "last": index == len(steps) - 1, "data": data,
         "fields": [{"key": key, "label": label, "hint": hint, "top": top, "value": data.get(key, "")} for key, label, hint, top in step["fields"]],
         "flag": step.get("flag"), "flag_on": bool(data.get(step["flag"][0])) if step.get("flag") else False,
+        "chips": {"key": step["chips"][0], "label": step["chips"][1], "value": data.get(step["chips"][0], ""),
+                  "options": step["chips"][2]} if step.get("chips") else None,
         "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks,
         "done": done, "total": total, "state": state_of(task), "due": due_text(task.due),
         "saved": saved_at(draft) if draft.version > 1 or draft.data else "",

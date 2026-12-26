@@ -1,0 +1,20 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'open-projects' as back %}{% include "member/crumb.html" with url=back label="Projects" %}
+  <section class="m-card"><div class="m-dhead"><h2>Start a project</h2></div>
+    <form method="post" class="m-dinner">{% csrf_token %}
+      <p>Any project is welcome: a final-year project, a class project, or something you'd like to build. It takes about a minute, and you can change everything later.</p>
+      {% if form.non_field_errors %}<p class="m-alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+      <label class="m-field">{{ form.title.label }}{{ form.title.errors }}<input name="title" maxlength="160" required value="{{ form.title.value|default:'' }}" placeholder="{{ form.title.field.widget.attrs.placeholder }}"></label>
+      <label class="m-field">{{ form.about.label }} <small class="m-muted">{{ form.about.help_text }}</small>{{ form.about.errors }}<textarea name="about" rows="3" maxlength="1000" required placeholder="{{ form.about.field.widget.attrs.placeholder }}">{{ form.about.value|default:'' }}</textarea></label>
+      <fieldset class="m-flow m-chips"><legend class="m-field-legend">{{ form.roles.label }} <span class="m-optional">(tap any)</span></legend>
+        <div class="m-pills">{% for value, label in form.roles.field.choices %}<label class="m-pill"><input type="checkbox" name="roles" value="{{ value }}"{% if value in form.roles.value %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></fieldset>
+      <label class="m-field">{{ form.looking_for.label }} <span class="m-optional">(optional)</span><input name="looking_for" maxlength="300" value="{{ form.looking_for.value|default:'' }}" placeholder="{{ form.looking_for.field.widget.attrs.placeholder }}"></label>
+      <label class="m-field">{{ form.link.label }} <span class="m-optional">(optional)</span>{{ form.link.errors }}<input name="link" type="url" maxlength="500" value="{{ form.link.value|default:'' }}" placeholder="https://"><small class="m-muted">{{ form.link.help_text }}</small></label>
+      <p class="m-note m-row">{% icon "eye" %}<span>Your team space works straight away. The project shows in Projects for every member once the DigiNorth team has taken a quick look.</span></p>
+      <button type="submit" class="m-btn wide">{% icon "rocket" %}Start my project</button>
+    </form></section>
+</div>
+{% endblock %}

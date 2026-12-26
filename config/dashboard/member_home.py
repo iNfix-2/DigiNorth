@@ -159,6 +159,11 @@ def pick(workspace, progress_row=None, now=None):
             title, detail = "Continue your draft", f"{started.task.title} · {done} of {total} sections drafted"
         return action("draft", title, detail, draft_url(started.task) + (f"?step={index}" if not started.task.report else ""),
                       "Continue my draft", 3, why)
+    if wants_hello(workspace):
+        hello = action("hello", "Say hello to the community", "One line is enough. We started it from what you told us: change "
+                       "anything you like, then post it.", reverse("community-feed"), "Post my hello", 1, "")
+        hello["text"] = hello_text(workspace)
+        return hello
     week1 = next((task for task in editable.order_by("due", "pk") if form_for(task) == "week1"), None)
     intro = introduction(workspace) if week1 else None
     if week1 and intro:
@@ -203,6 +208,91 @@ def pick(workspace, progress_row=None, now=None):
     return action("explore", "Explore projects", "See which teams are looking for people, and try a small task before you join.",
                   reverse("open-projects"), "Explore projects", 5,
                   f"Next meeting: {meeting.title}, {when(meeting.starts)}." if meeting else "")
+
+
+def feature_on(key):
+    from config.behaviour.features import feature
+    return feature(key)
+
+
+def skipped(key):
+    from config.behaviour.models import Event
+    return Event.objects.filter(key=key).exists()
+
+
+def wants_hello(workspace):
+    """Easy start: a member who has never posted is offered a one-line hello first, unless they chose Not now."""
+    from config.behaviour.features import for_web
+    return (for_web("say_hello") and not Post.objects.filter(author=workspace).exists()
+            and not skipped(f"hello_skip:{workspace.pk}"))
+
+
+def short_school(name):
+    """'Air Force Institute of Technology (AFIT), Kaduna' reads better as 'AFIT' in a hello."""
+    name = (name or "").strip()
+    if "(" in name and ")" in name.split("(", 1)[1]:
+        return name.split("(", 1)[1].split(")", 1)[0].strip() or name
+    return name.split(",")[0].strip()
+
+
+def words_of(text):
+    return [word.strip() for word in (text or "").replace(";", ",").split(",") if word.strip()]
+
+
+def hello_text(workspace):
+    """A first line built only from what the member told us, for them to change. It is never posted for them."""
+    from config.learning.services import application_for
+    from config.people.models import Profile
+    user = workspace.identity.user
+    first = user.first_name.strip() or (user.get_full_name().split() or [""])[0]
+    app = application_for(workspace)
+    profile = Profile.objects.filter(identity=workspace.identity).first()
+    course = ((app.field if app else "") or (profile.department if profile else "")).strip()
+    school = short_school((app.institution if app else "") or (profile.institution if profile else ""))
+    interests = [word.lower() for word in words_of(profile.interests if profile else "")][:2]
+    line = f"Hi everyone, I'm {first}" if first else "Hi everyone"
+    if course:
+        line += f". I study {course}" + (f" at {school}" if school else "")
+    elif school:
+        line += f" from {school}"
+    line += "."
+    if interests:
+        line += f" I'm interested in {' and '.join(interests)}."
+    return line
+
+
+# Easy start: what the long registration form used to ask, now one tap question at a time on Home, saved on the profile.
+LEVELS = ("100 level", "200 level", "300 level", "400 level", "500 level", "Final year", "Postgraduate", "Graduated", "Not a student")
+SKILLS = ("Coding", "Design", "Writing", "Electronics", "Data and spreadsheets", "Photos and video", "Research",
+          "Speaking and organising", "Nothing yet, I'm here to learn")
+ABOUT = (
+    {"key": "level", "field": "academic_level", "prompt": "Which level are you in?", "options": LEVELS, "many": False,
+     "who": "Only the DigiNorth team sees this."},
+    {"key": "skills", "field": "skills", "prompt": "What can you already do? Tap any that fit.", "options": SKILLS, "many": True,
+     "who": "Shown on your member card, so teams can find you."},
+    {"key": "interests", "field": "interests", "prompt": "What would you like to learn or build? Tap any.", "options": None, "many": True,
+     "who": "Shown on your member card. We use it to suggest projects and people."},
+)
+
+
+def about_questions():
+    from .member_pages import INTERESTS
+    return [{**row, "options": row["options"] or INTERESTS} for row in ABOUT]
+
+
+def about_card(workspace):
+    """The next unanswered, unskipped About you question, or None. Answered means the profile field already has words."""
+    if not feature_on("about_you"):
+        return None
+    from config.people.models import Profile
+    profile = Profile.objects.filter(identity=workspace.identity).first()
+    rows = about_questions()
+    left = [row for row in rows if not (getattr(profile, row["field"], "") if profile else "").strip()
+            and not skipped(f"about_skip:{workspace.pk}:{row['key']}")]
+    if not left:
+        return None
+    row = left[0]
+    return {**row, "number": rows.index(row) + 1, "total": len(rows)}
 
 
 def last_visit(workspace, now=None):
@@ -538,6 +628,16 @@ def first_steps(workspace, progress=None):
     replied = Comment.objects.filter(post__in=posts, hidden=None).exclude(author=workspace).exists()
     handed = m.Task.objects.filter(assignee=workspace, submissions__isnull=False).exists()
     private = bool(step and step.audience == FirstStep.Audience.PRIVATE and not step.post_id)
+    if feature("say_hello"):
+        problem = bool(step) or Draft.objects.filter(author=workspace, form="week1").exclude(data={}).exists() or handed
+        rows = [
+            {"title": "Say hello in one line", "done": shared, "note": ""},
+            {"title": "Get a reply from someone", "done": replied, "note": "" if replied or not shared else "Waiting for replies"},
+            {"title": "Note one problem you’ve noticed", "done": problem,
+             "note": "Saved privately in your Week 1. Share it when you’re ready, to get replies." if private and not shared else ""},
+            {"title": "Hand in Week 1", "done": handed, "note": ""},
+        ]
+        return {"rows": rows, "done": sum(row["done"] for row in rows), "total": len(rows), "share_later": private}
     rows = [
         {"title": "Share a problem you’ve noticed", "done": shared,
          "note": "Saved privately in your Week 1. Share it when you’re ready, to get replies." if private and not shared else ""},
@@ -564,5 +664,5 @@ def home(workspace, progress_row=None, now=None):
     now = now or timezone.now()
     progress = progress_card(workspace)
     return {"action": pick(workspace, progress_row, now), "activity": activity(workspace, now), "progress": progress,
-            "firsts": first_steps(workspace, progress), "learning": learning_card(workspace),
+            "firsts": first_steps(workspace, progress), "learning": learning_card(workspace), "about": about_card(workspace),
             "meeting": meeting_card(workspace, now), "projects": projects_for(workspace, now), "people": collaborators(workspace)}

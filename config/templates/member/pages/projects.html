@@ -1,5 +1,5 @@
 {% extends "member/page.html" %}{% load ui %}
-{% block tools %}<a class="m-link" href="{% url 'people:action' 'profile' 0 %}?field=interests">{% icon "sliders-horizontal" %}Edit interests</a>{% endblock %}
+{% block tools %}{% if can_start %}<a class="m-btn sm" href="{% url 'project-start' %}">{% icon "plus" %}Start a project</a>{% endif %}<a class="m-link" href="{% url 'people:action' 'profile' 0 %}?field=interests">{% icon "sliders-horizontal" %}Edit interests</a>{% endblock %}
 {% block content %}
 {% if waiting_total %}<p class="m-note m-row" id="requests-note">{% icon "bell" %}<span>{{ waiting_total }} request{{ waiting_total|pluralize }} to join your projects {% if waiting_total == 1 %}is{% else %}are{% endif %} waiting. Open the project to answer.</span></p>{% endif %}
 <div class="m-stack">

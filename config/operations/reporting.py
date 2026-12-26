@@ -135,8 +135,9 @@ def insights(request, context):
     ).order_by("cohort__version__program__name")[:12])
     everyone = share("All programs", enrollments.filter(completed__isnull=False).count(), enrollments.count(), "enrollment")
     audit_page = Paginator(audit, 15).get_page(request.GET.get("page"))
+    from config.engage.teams import waiting_count
     return render(request, "operations/insights.html", {
-        **context, "metrics": metrics, "period": str(days), "period_label": f"{first.day} {first:%b} to {today.day} {today:%b %Y}",
+        **context, "metrics": metrics, "period": str(days), "new_projects_waiting": waiting_count(), "period_label": f"{first.day} {first:%b} to {today.day} {today:%b %Y}",
         "chart_title": title, "trend_rows": buckets if counts else (),
         "trend_unit": "activities" if workspace.role == Role.AMBASSADOR else "attendances",
         "audit": audit_page, "audit_rows": [(event, change_name(event.action), plain_values(event.previous), plain_values(event.current))

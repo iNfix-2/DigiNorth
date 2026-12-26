@@ -103,6 +103,8 @@ class Opening(models.Model):
                                   help_text="Who answers members for this team. Empty means the project lead.")
     backup = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                help_text="Who answers when the responder has been away for two days or more.")
+    waiting_check = models.BooleanField(default=False, db_default=False, help_text="Started by a member and not yet looked at by the DigiNorth team, so it "
+                                                                 "isn't listed in Projects. The team's own space works meanwhile.")
     capacity = models.PositiveSmallIntegerField(null=True, blank=True, help_text="How many more people the team can take. Empty means no limit.")
 
 
@@ -114,10 +116,30 @@ class JoinRequest(models.Model):
     decided = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     accepted = models.BooleanField(null=True)
+    invited_by = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                   help_text="Set when the team invited this member: the member says yes or no, not the lead.")
 
     class Meta:
         ordering = ("-created",)
         constraints = [models.UniqueConstraint(fields=("project", "member"), name="engage_one_request_per_project")]
+
+
+class ProjectTodo(models.Model):
+    """One thing a project team needs to do. Kept deliberately small: a line, who's on it, and whether it's done."""
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="todos")
+    title = models.CharField(max_length=200)
+    owner = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                              help_text="Who's doing it. Empty means anyone on the team can pick it up.")
+    done = models.DateTimeField(null=True, blank=True)
+    done_by = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_by = models.ForeignKey(RoleAssignment, on_delete=models.CASCADE, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("done", "created", "pk")
+
+    def __str__(self):
+        return self.title
 
 
 # ---- Community: the feed, challenges and the member directory ----------------------------------------------------------

@@ -151,6 +151,11 @@ class ReturnTests(TestCase):
     """The member journeys from the brief: one action on Home, a private Week 1 draft, and the AFIT Nest question loop."""
     @classmethod
     def setUpTestData(cls):
+        from config.behaviour.features import set_feature
+        # Home and the post box before Easy start (their switch-off path); test_easystart covers the new ones.
+        set_feature("say_hello", False)
+        set_feature("post_starters", False)
+        set_feature("week1_light", False)
         from config.engage.models import Switch
         cls.member = workspace("amina", Role.MEMBER, Scope.ECOSYSTEM)
         cls.peer = workspace("tunde", Role.MEMBER, Scope.ECOSYSTEM)

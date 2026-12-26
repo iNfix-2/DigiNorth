@@ -3,9 +3,10 @@ from django.urls import path
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from config.dashboard.member_pages import welcome as welcome_page
+from config.dashboard.member_pages import about_you, hello_skip, welcome as welcome_page
+from django.views.decorators.http import require_POST
 
-from . import community, drafts, first_step, followups, insight, portfolio, projects, questions, recommend, responders, shares, views
+from . import community, drafts, first_step, followups, insight, portfolio, projects, questions, recommend, responders, shares, teams, views
 
 member_welcome = never_cache(login_required(require_http_methods(["GET", "POST"])(welcome_page)))
 
@@ -25,8 +26,13 @@ urlpatterns = [
     path("dashboard/engagement/setup-reminders/", views.remind_setup, name="engage-remind-setup"),
     path("dashboard/engagement/preview/<slug:kind>/", views.preview, name="engage-preview"),
     path("dashboard/projects/join/", projects.open_projects, name="open-projects"),
+    path("dashboard/projects/new/", teams.start_project, name="project-start"),
+    path("dashboard/projects/<int:pk>/team/", teams.team_act, name="project-team"),
+    path("dashboard/engagement/new-projects/", teams.new_projects, name="new-projects"),
     path("dashboard/projects/<int:pk>/", projects.project_page, name="project-page"),
     path("dashboard/welcome/", member_welcome, name="member-welcome"),
+    path("dashboard/hello/not-now/", never_cache(login_required(require_POST(hello_skip))), name="hello-skip"),
+    path("dashboard/about-you/", never_cache(login_required(require_POST(about_you))), name="about-you"),
     path("dashboard/work/draft/<int:pk>/", drafts.editor, name="work-draft"),
     path("dashboard/work/draft/<int:pk>/preview/", drafts.preview, name="work-draft-preview"),
     path("dashboard/work/draft/<int:pk>/resolve/", drafts.resolve, name="work-draft-resolve"),
