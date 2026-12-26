@@ -2,7 +2,7 @@
 Built from what they may do, so nobody is offered a page they cannot open."""
 from django.urls import reverse
 
-from config.accounts.models import Role
+from config.accounts.models import Role, Scope
 from config.dashboard.live import shortcuts
 from config.operations.mail_delivery import allowed as uses_mail
 from config.operations.policies import reviews_applications
@@ -77,6 +77,10 @@ def actions(workspace, navigation, can_edit=False):
         rows.append(entry("Guidance", reverse("guide-manage"), "compass", "guidance help articles tours tooltips onboarding edit", "Page"))
         rows += [entry("Engagement", reverse("engagement"), "activity", "engagement visits time spent active members away weekly email reminders come back", "Page"),
                  entry("Open a project to new members", reverse("open-projects") + "#manage", "folder-kanban", "open project join requests team members recruit", "Action")]
+    # Same rule as the Shared links page itself (engage.views.manager), so nobody is offered a page they can't open.
+    if workspace.role == Role.MANAGEMENT and workspace.scope == Scope.ECOSYSTEM and not workspace.identity.development_only:
+        rows += [entry("Shared links", reverse("share-links"), "link", "shared links whatsapp group invite link track tracking who joined registered came back share address", "Page"),
+                 entry("Make a shared link", reverse("share-links") + "#new-link", "link", "new link create make whatsapp group invite share track", "Action")]
     rows += [entry("Notifications", reverse("operations:inbox"), "bell", "notifications alerts messages unread", "Page"),
              entry("Account settings", reverse("operations:account"), "settings", "account settings password sign in", "Page"),
              entry("Notification preferences", reverse("operations:notification-preferences"), "bell", "notification preferences email alerts turn off", "Page"),

@@ -137,7 +137,9 @@ def start(request):
         app = PortalApplication.objects.filter(email__iexact=email).first()
         personal = {key:form.cleaned_data[key] for key in PersonalForm.base_fields}
         personal["email"] = email
-        queue_intake(email,personal["full_name"],app,renew=True,personal=personal,outreach_token=request.session.pop("outreach_click",None))
+        row = queue_intake(email,personal["full_name"],app,renew=True,personal=personal,outreach_token=request.session.pop("outreach_click",None))
+        from config.engage.shares import note_registration
+        note_registration(request, row)
         return redirect("intake-sent")
     return render(request,"portal/apply.html",{"form":form,"step":"personal","step_title":"Your details","public_start":True})
 

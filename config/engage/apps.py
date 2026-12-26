@@ -8,5 +8,6 @@ class EngageConfig(AppConfig):
     verbose_name = "Engagement"
 
     def ready(self):
-        from . import participation
+        from . import participation, shares
         participation.connect()
+        shares.connect()

@@ -5,7 +5,7 @@ from django.views.decorators.http import require_http_methods
 
 from config.dashboard.member_pages import welcome as welcome_page
 
-from . import community, drafts, first_step, followups, insight, portfolio, projects, questions, recommend, responders, views
+from . import community, drafts, first_step, followups, insight, portfolio, projects, questions, recommend, responders, shares, views
 
 member_welcome = never_cache(login_required(require_http_methods(["GET", "POST"])(welcome_page)))
 
@@ -52,5 +52,8 @@ urlpatterns = [
     path("dashboard/community/challenges/<int:pk>/", community.challenge, name="challenge"),
     path("dashboard/community/challenges/<int:pk>/edit/", community.challenge_form, name="challenge-edit"),
     path("go/<str:token>/", views.go, name="engage-go"),
+    path("j/<slug:slug>/", shares.landing, name="share-link"),
+    path("dashboard/engagement/links/", shares.links, name="share-links"),
+    path("dashboard/engagement/links/<int:pk>/", shares.report, name="share-link-report"),
     path("go/stop/<str:token>/", views.stop, name="engage-stop"),
 ]

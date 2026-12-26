@@ -1,0 +1,21 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block content %}
+<section class="panel"><header class="panel-head"><h2>Your shared links</h2><span class="panel-note">people, not clicks</span></header>
+  {% if rows %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Shared in</th><th scope="col">Address</th><th scope="col">Opened by</th><th scope="col">Members back</th><th scope="col">New registrations</th><th scope="col">Applied</th><th scope="col">Approved</th></tr></thead>
+    <tbody>{% for link, address, f in rows %}<tr>
+      <th scope="row" data-label="Shared in"><a href="{% url 'share-link-report' link.pk %}">{{ link.label }}</a>{% if link.closed %} <span class="tag">Not counting</span>{% endif %}</th>
+      <td data-label="Address">{{ address }}</td><td data-label="Opened by">{{ f.visitors }}</td><td data-label="Members back">{{ f.members }}</td>
+      <td data-label="New registrations">{{ f.new }}</td><td data-label="Applied">{{ f.applied }}</td><td data-label="Approved">{{ f.approved }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">{% icon "link" %}<span>No shared links yet. Make one below, then post it where you want people to come from.</span></p>{% endif %}
+  <p class="panel-body panel-note">Each link counts the browsers that opened it. A person is only known once they sign in or start registering from that browser. Nothing else is kept about them. The team's own visits and test accounts are left out.</p>
+</section>
+<section class="panel" id="new-link"><header class="panel-head"><h2>Make a new link</h2></header>
+  <form method="post" class="panel-body">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="message problem" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endfor %}
+    <button class="button">{% icon "link" %}Make the link</button>
+  </form>
+</section>
+{% endblock %}

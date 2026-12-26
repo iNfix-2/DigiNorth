@@ -489,3 +489,39 @@ class ReplyAssignment(models.Model):
     by = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     reason = models.CharField(max_length=160, blank=True)
     assigned = models.DateTimeField(default=timezone.now)
+
+
+class ShareLink(models.Model):
+    """A short address staff share in one place, such as a WhatsApp group: diginorth.net/j/<slug>/.
+    It counts who opened it and, for people who then register or sign in, who they are. Nothing else is kept about them."""
+    slug = models.SlugField(max_length=40, unique=True)
+    label = models.CharField(max_length=120)
+    created_by = models.ForeignKey(RoleAssignment, on_delete=models.PROTECT, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+    closed = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created", "-pk")
+
+    def __str__(self):
+        return self.label
+
+
+class ShareVisit(models.Model):
+    """One browser that opened a shared link. `browser` is a random number kept in that browser's own cookie, so opening
+    the link again counts as the same visitor. No address, device or network details are stored. A visit gets a person
+    only when that browser signs in (workspace) or starts registering (intake)."""
+    link = models.ForeignKey(ShareLink, on_delete=models.CASCADE, related_name="visits")
+    browser = models.CharField(max_length=32, db_index=True)
+    first_seen = models.DateTimeField(default=timezone.now, db_index=True)
+    last_seen = models.DateTimeField(default=timezone.now)
+    opens = models.PositiveIntegerField(default=1)
+    workspace = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="share_visits")
+    signed_in = models.DateTimeField(null=True, blank=True)
+    intake = models.ForeignKey(ApplicantIntake, null=True, blank=True, on_delete=models.SET_NULL, related_name="share_visits")
+    registered = models.DateTimeField(null=True, blank=True)
+    staff = models.BooleanField(default=False, help_text="The browser turned out to be the team's or a test account's. Left out of the figures.")
+
+    class Meta:
+        ordering = ("-first_seen", "-pk")
+        constraints = [models.UniqueConstraint(fields=("link", "browser"), name="engage_share_visit_once")]
