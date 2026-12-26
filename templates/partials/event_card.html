@@ -1,0 +1,20 @@
+<article class="card event-card">
+  <div class="card-kicker">
+    <span class="card-index">DN // EVENT</span>
+    <span class="status">{{ event.get_format_display }}</span>
+  </div>
+  <p class="eyebrow">{{ event.event_type|default:"DigiNorth event" }}</p>
+  <h3><a href="{% url 'pages:event_detail' event.slug %}">{{ event.title }}</a></h3>
+  <p class="event-date">{{ event.date_label }}</p>
+  <p>{{ event.summary|truncatewords:28 }}</p>
+  <div class="card-kicker">
+    {% if event.city or event.state %}
+      <span>{{ event.city }}{% if event.city and event.state %}, {% endif %}{{ event.state }}</span>
+    {% else %}
+      <span>Location to be confirmed</span>
+    {% endif %}
+    <span>{% if event.registration_is_open %}Registration open{% else %}Registration closed{% endif %}</span>
+  </div>
+  <a class="text-link" href="{% url 'pages:event_detail' event.slug %}">Open event brief <span aria-hidden="true">→</span></a>
+</article>
+

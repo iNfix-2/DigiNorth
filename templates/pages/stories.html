@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Stories — DigiNorth{% endblock %}
+{% block content %}
+<div class="ref-stories">
+<section class="vibe-story-hero">
+  <div class="ref-shell vibe-story-hero__inner">
+    <div class="vibe-editorial-meta" aria-label="Stories publication information">
+      <span>DN // FIELD JOURNAL</span>
+      {% if page_obj and page_obj.paginator.count %}<time datetime="{{ page_obj.0.published_at|date:'c' }}">Latest · {{ page_obj.0.published_at|date:"j M Y" }}</time><span>{{ page_obj.paginator.count }} published signal{{ page_obj.paginator.count|pluralize }}</span>{% else %}<span>Northern Nigeria</span><span>Published records only</span>{% endif %}
+    </div>
+    <div class="vibe-editorial-rule"></div>
+    <div class="vibe-story-hero__copy">
+      <p class="ref-label">Stories</p>
+      <h1>Ideas, people, research, and <em>documented progress.</em></h1>
+      <p class="vibe-story-deck">Field notes from the DigiNorth ecosystem—capturing useful context, decisions, lessons, and work that is ready to be understood beyond the room where it happened.</p>
+    </div>
+    <div class="vibe-editorial-rule"></div>
+    <div class="vibe-story-standfirsts" aria-label="What DigiNorth Stories documents">
+      <article><span>01</span><strong>Field notes</strong><p>Document activity while the people, context, and decisions around it are still visible.</p></article>
+      <article><span>02</span><strong>Research</strong><p>Turn observations and practical learning into knowledge another builder can reference.</p></article>
+      <article><span>03</span><strong>Progress</strong><p>Show what changed, what was learned, and what becomes useful to do next.</p></article>
+    </div>
+    <div class="vibe-story-hero__footer">
+      {% if page_obj and page_obj.paginator.count %}<a class="button button--light" href="{% url 'pages:story_detail' page_obj.0.slug %}">Read latest signal →</a><span>{{ page_obj.0.reading_time }} min read · {{ page_obj.0.category|default:"Field note" }}</span>{% else %}<a class="button button--light" href="{% url 'pages:ecosystem' %}">Explore the ecosystem →</a><span>New field notes appear only when published.</span>{% endif %}
+    </div>
+    <div class="vibe-editorial-rule"></div>
+  </div>
+</section>
+<section class="ref-stories-journal"><div class="ref-shell"><p class="ref-label" style="color:#254c79">Featured signal</p>
+{% if page_obj and page_obj.paginator.count %}
+  {% with story=page_obj.0 %}<div class="ref-stories-feature"><article><p class="ref-label" style="color:#1767e8">{{ story.category|default:"Community" }}</p><h2><a href="{% url 'pages:story_detail' story.slug %}">{{ story.title }}</a></h2><p class="ref-story-meta"><span>{{ story.reading_time }} min read</span> · <time datetime="{{ story.published_at|date:'c' }}">{{ story.published_at|date:"j M Y" }}</time>{% if story.author %} · <span>{{ story.author.get_full_name|default:story.author.username }}</span>{% endif %}</p>{% if story.excerpt %}<p class="ref-story-excerpt">{{ story.excerpt }}</p>{% endif %}<a class="button" href="{% url 'pages:story_detail' story.slug %}">Read the full signal →</a></article><aside class="ref-stories-aside"><p class="ref-label" style="color:#254c79">More field notes</p>{% for item in page_obj|slice:"1:" %}<a class="dn-supporting-story" href="{% url 'pages:story_detail' item.slug %}"><span>{{ item.category|default:"Story" }}</span><strong>{{ item.title }}</strong><small>{{ item.published_at|date:"j M Y" }}</small></a>{% empty %}<h3>More field notes will appear as they are published.</h3><p>Nothing is fabricated to fill this column; it grows only from published story records.</p>{% endfor %}</aside></div>{% endwith %}
+{% else %}
+  <div class="story-quiet-state">
+    <div class="story-quiet-state__message"><span class="story-quiet-state__mark">01</span><p class="ref-label">Journal status</p><h2>The journal stays quiet until there is something worth publishing.</h2><p>Rather than manufacture article cards, DigiNorth keeps this space tied to real published records. While the journal is quiet, the live ecosystem surfaces below remain useful.</p></div>
+    <div class="story-quiet-state__routes" aria-label="Continue exploring DigiNorth">
+      <a href="{% url 'pages:updates' %}"><span>LIVE 01</span><strong>Inside DigiNorth</strong><p>Follow published work logs, programme notes, and progress updates.</p><b>Open updates →</b></a>
+      <a href="{% url 'pages:events' %}"><span>LIVE 02</span><strong>Events</strong><p>See confirmed activity, dates, formats, locations, and registration status.</p><b>Explore events →</b></a>
+      <a href="{% url 'pages:community' %}"><span>LIVE 03</span><strong>Community</strong><p>Enter the builder network where conversations, learning, and contribution begin.</p><b>Enter Community →</b></a>
+    </div>
+  </div>
+{% endif %}
+<div class="stories-architecture">
+  <div class="stories-architecture__head"><div><p class="ref-label">Editorial architecture</p><h2>Different signals answer different questions.</h2></div><p>The Stories page is organised so one published article does not have to pretend to be an entire publication. Coverage expands as real field notes are added.</p></div>
+  <div class="stories-architecture__grid">
+    <article><span>People</span><h3>Who is doing the work?</h3><p>Profiles, conversations, leadership, mentors, learners, contributors, and the people behind useful activity.</p></article>
+    <article><span>Work</span><h3>What is being built or tested?</h3><p>Project progress, BuildLab activity, demonstrations, milestones, and the decisions behind visible work.</p></article>
+    <article><span>Knowledge</span><h3>What was learned?</h3><p>Research notes, lessons, practical methods, technical insight, and documented learning that can help someone else.</p></article>
+    <article><span>Region</span><h3>Why does the local context matter?</h3><p>Field observations, ecosystem conditions, community needs, and the Northern Nigerian context around technology work.</p></article>
+  </div>
+  {% if page_obj and page_obj.paginator.count %}{% with story=page_obj.0 %}<div class="stories-signal-key"><div><p class="ref-label">Signal metadata</p><h3>The page shows what is actually known about a story.</h3><p>Category, publication time, reading length, and author information come from the published record instead of being invented in the layout.</p></div><dl><div><dt>Category</dt><dd>{{ story.category|default:"Uncategorised" }}</dd></div><div><dt>Reading time</dt><dd>{{ story.reading_time }} min</dd></div><div><dt>Published</dt><dd>{{ story.published_at|date:"j M Y" }}</dd></div>{% if story.author %}<div><dt>Author</dt><dd>{{ story.author.get_full_name|default:story.author.username }}</dd></div>{% endif %}</dl></div>{% endwith %}{% endif %}
+</div>
+<section class="story-reading-system" aria-labelledby="story-reading-system-title">
+  <div class="story-reading-system__intro"><p class="ref-label">Reading system</p><h2 id="story-reading-system-title">A useful signal should make four things easy to find.</h2><p>This is the editorial lens behind the journal: enough context to understand the situation, enough evidence to trust the account, a clear learning, and an obvious next step.</p></div>
+  <ol class="story-reading-system__rail">
+    <li><b>01</b><div><strong>Context</strong><span>Where did this happen, who was involved, and what problem or opportunity shaped the work?</span></div></li>
+    <li><b>02</b><div><strong>Evidence</strong><span>What was observed, built, measured, tested, or documented?</span></div></li>
+    <li><b>03</b><div><strong>Learning</strong><span>What changed in the team’s understanding because of the work?</span></div></li>
+    <li><b>04</b><div><strong>Next step</strong><span>What becomes useful to investigate, build, share, or decide next?</span></div></li>
+  </ol>
+</section>
+<div class="ref-stories-footerline"><span>Editorial coverage</span><span>People &nbsp; • &nbsp; Work &nbsp; • &nbsp; Knowledge &nbsp; • &nbsp; Region</span></div>{% if categories %}<form class="dn-story-filter" method="get"><label><span>Editorial coverage</span><select name="category"><option value="">All stories</option>{% for category in categories %}<option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label><button class="button button--small" type="submit">Filter</button></form>{% endif %}{% include "partials/pagination.html" %}</div></section>
+</div>
+{% endblock %}

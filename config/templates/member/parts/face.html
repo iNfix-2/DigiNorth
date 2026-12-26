@@ -1,0 +1,1 @@
+{% load member_shell %}{% face_of person as f %}{% if f.photo %}<img class="m-pic" src="{{ f.photo }}" width="{{ size|default:38 }}" height="{{ size|default:38 }}" alt="">{% else %}<span class="m-pic m-initials" style="width:{{ size|default:38 }}px;height:{{ size|default:38 }}px" aria-hidden="true">{{ f.initials }}</span>{% endif %}

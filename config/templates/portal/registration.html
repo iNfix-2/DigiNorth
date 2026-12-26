@@ -1,0 +1,23 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/registration-live.js' %}"></script>{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'portal-queue' %}">{% icon "arrow-left" %}Back to registrations</a>{% endblock %}
+{% block header_action %}<p class="head-meta">Registration<span class="tag {{ status|tone }}">{{ status }}</span></p>
+{% if intake.application_id %}<div class="actions"><a class="button next" href="{% url 'portal-detail' intake.application_id %}">Open their application{% icon "arrow-right" %}</a></div>{% endif %}{% endblock %}
+{% block content %}
+{% if problem %}<p class="message problem" role="alert">{% icon "circle-alert" %}<span>{{ problem }}</span></p>{% endif %}
+<div class="record-page">
+  <aside class="panel facts-panel" aria-label="Key facts">
+    <ul class="link-list"><li><a href="mailto:{{ intake.email }}">{% icon "mail" %}<span>{{ intake.email|readable }}</span></a></li>{% if phone %}<li><a href="tel:{{ phone }}">{% icon "phone" %}<span>{{ phone }}</span></a></li>{% endif %}</ul>
+    <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
+  </aside>
+  <div class="stack">
+    {% if not intake.application_id %}<form class="panel form" method="post">{% csrf_token %}<div><h2>Who follows up?</h2><p class="panel-note">Next: {{ action }}</p></div>
+      <div class="fields">{% for field in form %}{% include "components/field.html" with hide_optional=True %}{% endfor %}</div>
+      <div class="form-actions"><button class="button" type="submit">Save follow-up</button></div></form>{% endif %}
+    <section class="panel"><header class="panel-head"><h2>Activity</h2><small class="panel-note" data-live-status>Updates by itself every 15 seconds</small></header>
+      <div data-live-results><dl class="facts is-ruled">{% for label, value in live %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
+      {% if history %}<div class="panel-body timeline-body">{% include "components/timeline.html" %}</div>{% else %}<p class="empty">{% icon "activity" %}<span>Nothing recorded yet. Their next visit will appear here.</span></p>{% endif %}</div>
+      {% include "components/pager.html" with pager_label="Activity pages" %}</section>
+  </div>
+</div>
+{% endblock %}

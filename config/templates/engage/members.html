@@ -1,0 +1,23 @@
+{% extends "engage/community_base.html" %}{% load ui %}
+{% block community %}
+{% if me %}<section class="panel my-card">
+  <header class="panel-head"><h2>Your card</h2><a href="{% url 'people:index' %}">Edit my profile</a></header>
+  <div class="my-card-body">
+    <ul class="people is-one">{% include "engage/_person.html" with card=me %}</ul>
+    <div class="my-card-note">
+      {% if me.hidden %}<p>{% icon "eye-off" %}<span>You've left the member directory. Others can't see your card, your photo or a link to it, though your posts still show your name.</span></p>
+        <form method="post">{% csrf_token %}<button type="submit" name="op" value="show" class="button small">Show me in the directory</button></form>
+      {% else %}<p>{% icon "eye" %}<span>Other members see this card: your name, photo, institution, skills, interests, projects and cohort. Never your email or phone.{% if not me.skills %} <a href="{% url 'people:index' %}">Add your skills to your profile</a> so people can find you.{% endif %}</span></p>
+        <form method="post">{% csrf_token %}<button type="submit" name="op" value="hide" class="button quiet small" data-confirm="Leave the member directory? You can come back at any time.">Leave the directory</button></form>{% endif %}
+    </div>
+  </div>
+</section>{% endif %}
+<section class="panel" aria-labelledby="people-title">
+  <header class="panel-head"><h2 id="people-title">Who's here</h2><span class="panel-note">{{ total }} {% if q %}found{% else %}people{% endif %}</span></header>
+  <form method="get" class="people-search" role="search"><label for="people-q" class="visually-hidden">Search people</label>
+    <input id="people-q" type="search" name="q" value="{{ q }}" placeholder="Search by name, skill, interest, institution or project">
+    <button type="submit" class="button quiet small">{% icon "search" %}Search</button>{% if q %}<a href="{% url 'members' %}">Clear</a>{% endif %}</form>
+  {% if cards %}<ul class="people">{% for card in cards %}{% include "engage/_person.html" %}{% endfor %}</ul>
+  {% else %}<p class="empty is-guided">{% icon "users" %}<span>{% if q %}Nobody matches “{{ q }}”. Try a shorter word, such as “python” or “design”.{% else %}Nobody else is in the directory yet.{% endif %}</span></p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "portal/base.html" %}{% load ui %}
+{% block title %}Application received | DigiNorth{% endblock %}
+{% block content %}<section class="receipt">
+<span class="receipt-icon good">{% icon "check" %}</span>
+{% if reference %}<h1>Your application has been received.</h1>
+<p>Keep this reference for any follow-up with DigiNorth.</p>
+<p class="reference"><strong>Application reference</strong><br><code>{{ reference }}</code></p>
+<h2>What happens next?</h2><p>Our team will review your interests and availability and contact you by email about next steps.</p>
+{% else %}<h1>Thank you for applying.</h1><p>For previously submitted applications, check your email for your reference.</p>{% endif %}
+<a class="button next" href="{% url 'intake-checklist' %}">View my checklist{% icon "arrow-right" %}</a>
+</section>{% endblock %}

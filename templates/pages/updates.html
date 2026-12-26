@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Inside DigiNorth — Approved Updates{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--updates">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <p class="system-hero__kicker">Inside DigiNorth · Approved activity</p>
+      <h1>A public record of <em>work, learning, and progress.</em></h1>
+      <p class="lede">Follow reviewed updates from projects, BuildLab, Academy, Community, research, events, and milestones. Private blockers and internal review notes remain protected.</p>
+      <div class="system-hero__actions">{% if request.user.is_authenticated %}<a class="button button--light" href="{% url 'pages:submit_update' %}">Submit an update</a>{% endif %}<a class="button button--secondary" href="{% url 'pages:projects' %}">Explore projects</a></div>
+      <div class="system-hero__meta"><span>Submitted</span><span>Reviewed</span><span>Approved</span><span>Published</span></div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // INSIDE" visual_title="Activity Stream" visual_node_one="Community" visual_node_two="BuildLab" visual_node_three="Research" visual_mode="UPDATES" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Update publication flow"><div class="shell system-band__grid"><div class="system-band__item"><span>01 · Submit</span><strong>Member records the work</strong><small>Summary, evidence, learning, blocker, and next step.</small></div><div class="system-band__item"><span>02 · Review</span><strong>Authorised staff checks it</strong><small>Evidence, privacy, permissions, and public suitability.</small></div><div class="system-band__item"><span>03 · Approve</span><strong>Safe information is selected</strong><small>Private blockers and review notes remain internal.</small></div><div class="system-band__item"><span>04 · Publish</span><strong>The ecosystem can follow progress</strong><small>Only approved activity appears on this page.</small></div></div></section>
+
+<section class="system-section">
+  <div class="shell">
+    <div class="catalogue-head"><div><p class="eyebrow">Activity stream</p><h2>Reviewed updates from across the ecosystem.</h2><p>Filter by the type of work you want to follow.</p></div><div class="catalogue-count"><strong>{{ page_obj.paginator.count }}</strong><span>public update{{ page_obj.paginator.count|pluralize }}</span></div></div>
+    <form class="filter-console" method="get" style="grid-template-columns:minmax(220px,1fr) auto"><select name="category" aria-label="Update category"><option value="">All updates</option>{% for value,label in categories %}<option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button button--small">Filter activity</button></form>
+    <div class="activity-feed">{% for update in page_obj %}<article class="activity-item"><div class="card-kicker"><span class="status">{{ update.get_category_display }}</span><span>{{ update.published_at|date:"j M Y" }}</span></div><h2>{{ update.title }}</h2><p>{{ update.summary }}</p><div class="module-grid module-grid--2">{% if update.work_completed %}<div class="module-card module-card--compact"><div class="module-card__top"><span class="module-card__code">Work completed</span><i class="module-card__signal"></i></div><p>{{ update.work_completed }}</p></div>{% endif %}{% if update.learning %}<div class="module-card module-card--compact"><div class="module-card__top"><span class="module-card__code">Learning</span><i class="module-card__signal"></i></div><p>{{ update.learning }}</p></div>{% endif %}{% if update.next_step %}<div class="module-card module-card--compact"><div class="module-card__top"><span class="module-card__code">Next step</span><i class="module-card__signal"></i></div><p>{{ update.next_step }}</p></div>{% endif %}</div>{% if update.project %}<a class="text-link" href="{% url 'pages:project_detail' update.project.slug %}">Open {{ update.project.title }} →</a>{% endif %}</article>{% empty %}<div class="empty-state"><h2>No public updates yet.</h2><p>Updates appear here only after staff review and publication.</p></div>{% endfor %}</div>
+    {% include "partials/pagination.html" %}
+  </div>
+</section>
+
+<section class="system-section system-section--night"><div class="shell"><div class="system-cta"><p class="eyebrow">Build in the open—responsibly</p><h2>Visible progress creates accountability, learning, trust, and opportunities for collaboration.</h2><p>DigiNorth publishes only information that has passed the review workflow.</p>{% if request.user.is_authenticated %}<a class="button button--light" href="{% url 'pages:submit_update' %}">Submit progress for review</a>{% else %}<a class="button button--light" href="{% url 'pages:community_register' %}">Join DigiNorth</a>{% endif %}</div></div></section>
+{% endblock %}

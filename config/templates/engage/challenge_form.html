@@ -1,0 +1,17 @@
+{% extends "engage/community_base.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% if item %}{% url 'challenge' item.pk %}{% else %}{% url 'challenges' %}{% endif %}">{% icon "arrow-left" %}{% if item %}{{ item.title }}{% else %}Challenges{% endif %}</a>{% endblock %}
+{% block community %}
+<section class="panel challenge-form">
+  <form method="post" class="tool-form">{% csrf_token %}
+    {% if form.non_field_errors %}<p class="form-error" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+    {% for field in form %}<div class="field{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      {% for error in field.errors %}<small class="field-error" role="alert">{{ error }}</small>{% endfor %}
+    </div>{% endfor %}
+    <p class="panel-note">When the start day comes, everyone in the community gets a notice in DigiNorth. It also appears on their home page and in their weekly email. Nobody gets a separate email for it.</p>
+    <div class="form-actions"><button type="submit" class="button">{% icon "check" %}Save challenge</button>
+      <a class="button quiet" href="{% if item %}{% url 'challenge' item.pk %}{% else %}{% url 'challenges' %}{% endif %}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

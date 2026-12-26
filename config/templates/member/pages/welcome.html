@@ -1,0 +1,16 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<section class="m-card m-pad m-welcome" aria-labelledby="welcome-title">
+  <h1 id="welcome-title">{{ heading }}</h1>
+  <form method="post" class="m-flow">{% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <fieldset class="m-flow"><legend class="m-copy">{{ intro }}</legend>
+      <div class="m-choices">{% for value, label in goals %}<label class="m-choice"><input type="radio" name="goal" value="{{ value }}"{% if forloop.counter == 2 %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div></fieldset>
+    <fieldset class="m-flow"><legend><b>Your interests</b></legend>
+      <div class="m-pills">{% for name, on in interests %}<label class="m-pill"><input type="checkbox" name="interest" value="{{ name }}"{% if on %} checked{% endif %}>{{ name }}</label>{% endfor %}</div>
+      <p class="m-small m-muted">We use these to suggest projects and people. You can change them any time in Settings.</p></fieldset>
+    <button type="submit" class="m-btn wide">Continue</button>
+    <button type="submit" class="m-btn plain wide" name="op" value="skip" formnovalidate>Skip for now</button>
+  </form>
+</section>
+{% endblock %}

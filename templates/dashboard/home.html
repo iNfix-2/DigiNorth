@@ -1,0 +1,70 @@
+{% extends "dashboard/base.html" %}
+{% block dashboard_label %}Operational pulse{% endblock %}
+{% block dashboard_content %}
+<section class="command-hero">
+  <div>
+    <p class="eyebrow">Season 01 operations</p>
+    <h1>Good day, {% firstof request.user.first_name request.user.username %}.</h1>
+    <p>Use this workspace to keep public information accurate, review evidence, and see where the ecosystem needs attention.</p>
+  </div>
+  <div class="command-hero__cycle">
+    <span>Current cycle</span><strong>Community Season 01</strong><small>21 August → October 2026</small>
+  </div>
+</section>
+
+<section class="season-track" aria-label="Community Season 01 timeline">
+  <div class="season-track__head"><span>Launch</span><strong>Learn · Connect · Build · Solve</strong><span>Mini-hackathon</span></div>
+  <div class="season-track__line"><span></span></div>
+  <div class="season-track__dates"><time datetime="2026-08-21">21 Aug 2026</time><span>Weekly Friday + Saturday cycle</span><time datetime="2026-10">October 2026</time></div>
+</section>
+
+<div class="dashboard-stats" aria-label="Current platform totals">
+  <article><span class="dashboard-stats__code">EVT</span><strong>{{ events_count }}</strong><small>Published events</small>{% if perms.pages.view_event %}<a href="{% url 'pages:dashboard_events' %}">Review events →</a>{% else %}<span>View-only summary</span>{% endif %}</article>
+  <article><span class="dashboard-stats__code">BLD</span><strong>{{ projects_count }}</strong><small>Active projects</small>{% if perms.pages.view_project %}<a href="{% url 'pages:dashboard_projects' %}">Review projects →</a>{% else %}<span>View-only summary</span>{% endif %}</article>
+  <article class="{% if updates_pending %}needs-attention{% endif %}"><span class="dashboard-stats__code">REV</span><strong>{{ updates_pending }}</strong><small>Updates awaiting review</small>{% if perms.pages.view_projectupdate %}<a href="{% url 'pages:dashboard_updates' %}">Open review queue →</a>{% else %}<span>Permission required</span>{% endif %}</article>
+  <article class="{% if join_count %}needs-attention{% endif %}"><span class="dashboard-stats__code">COM</span><strong>{{ join_count }}</strong><small>New memberships</small>{% if perms.pages.view_joinsubmission %}<a href="{% url 'pages:dashboard_submissions' %}">Review applications →</a>{% else %}<span>Permission required</span>{% endif %}</article>
+  <article><span class="dashboard-stats__code">ENQ</span><strong>{{ enquiry_count }}</strong><small>New enquiries</small><span>Managed in administration</span></article>
+  <article><span class="dashboard-stats__code">STO</span><strong>{{ blog_count }}</strong><small>Published stories</small>{% if perms.pages.view_blogpost %}<a href="{% url 'pages:dashboard_blog' %}">Manage stories →</a>{% else %}<span>View-only summary</span>{% endif %}</article>
+</div>
+
+<div class="command-grid">
+  <section class="command-panel command-panel--dark">
+    <div class="command-panel__head"><div><p class="eyebrow">Ecosystem radar</p><h2>What the platform can verify now.</h2></div><span class="command-signal"><i></i>Connected</span></div>
+    <div class="radar-list">
+      <div><span>Public programme signal</span><strong>Events, projects, stories</strong><small>Visible through publication-controlled records.</small></div>
+      <div><span>Community intake</span><strong>{{ join_count }} awaiting action</strong><small>Review consented applications and assign the correct pathway.</small></div>
+      <div><span>Build evidence</span><strong>{{ updates_pending }} in review queue</strong><small>Publish only after evidence, permissions, and private blockers are checked.</small></div>
+      <div><span>External interest</span><strong>{{ enquiry_count }} new enquiries</strong><small>Mentor, partner, sponsor, Academy, BuildLab, or investment workflows.</small></div>
+    </div>
+  </section>
+
+  <section class="command-panel">
+    <div class="command-panel__head"><div><p class="eyebrow">Instrumentation</p><h2>Metrics still needing capture.</h2></div></div>
+    <ul class="instrument-list">
+      <li><span>Friday attendance</span><strong>Not tracked yet</strong></li>
+      <li><span>Saturday attendance</span><strong>Not tracked yet</strong></li>
+      <li><span>Weekly active members</span><strong>Not tracked yet</strong></li>
+      <li><span>BuildLab team health</span><strong>Not tracked yet</strong></li>
+      <li><span>User interviews and tests</span><strong>Not tracked yet</strong></li>
+    </ul>
+    <p class="command-note">These values are intentionally not estimated. A later operations module should collect verified attendance, team, challenge, and weekly-scorecard records.</p>
+  </section>
+</div>
+
+<section class="command-panel quick-actions">
+  <div class="command-panel__head"><div><p class="eyebrow">Fast actions</p><h2>Keep Season 01 moving.</h2></div></div>
+  <div class="quick-actions__grid">
+    {% if perms.pages.add_event %}<a href="{% url 'pages:dashboard_events' %}"><span>01</span><strong>Publish an event</strong><small>Add only confirmed date, location, capacity, and registration information.</small></a>{% endif %}
+    {% if perms.pages.add_project %}<a href="{% url 'pages:dashboard_projects' %}"><span>02</span><strong>Create a BuildLab project</strong><small>Document the real problem, intended users, stage, and validated progress.</small></a>{% endif %}
+    {% if perms.pages.view_projectupdate %}<a href="{% url 'pages:dashboard_updates' %}"><span>03</span><strong>Review progress evidence</strong><small>Separate public progress from private blockers and review notes.</small></a>{% endif %}
+    {% if perms.pages.add_blogpost %}<a href="{% url 'pages:dashboard_blog' %}"><span>04</span><strong>Tell a verified story</strong><small>Share useful learning, field notes, programme news, and approved outcomes.</small></a>{% endif %}
+  </div>
+</section>
+
+{% if perms.pages.view_joinsubmission %}
+<section class="command-panel recent-applications">
+  <div class="command-panel__head"><div><p class="eyebrow">Community intake</p><h2>Recent applications.</h2></div><a href="{% url 'pages:dashboard_submissions' %}">Open all applications →</a></div>
+  <div class="table-wrap"><table><thead><tr><th>Name</th><th>Location</th><th>Interest</th><th>Status</th><th>Received</th></tr></thead><tbody>{% for item in recent_submissions %}<tr><td><strong>{{ item.full_name }}</strong></td><td>{{ item.city }}, {{ item.state }}</td><td>{{ item.tech_skill }}</td><td><span class="status">{{ item.get_status_display }}</span></td><td>{{ item.created_at|date:"j M Y" }}</td></tr>{% empty %}<tr><td colspan="5">No applications yet.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

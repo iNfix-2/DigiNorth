@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}DigiNorth Community{% endblock %}
+{% block content %}
+<section class="ref-community-hero">
+  <div class="ref-community-hero__copy">
+    <p class="ref-label">DN // COMMUNITY · BUILDER NETWORK</p>
+    <h1 class="ref-display">Find your people. <em>Learn together.</em> Build together.</h1>
+    <p class="ref-copy">DigiNorth is a network of builders—learners, practitioners, and problem-solvers—working together to grow skills, build solutions, and create real impact across Northern Nigeria.</p>
+    <div class="dn-actions"><a class="button button--light" href="{% url 'pages:community_register' %}">Join the Community</a><a class="button button--secondary" href="{% url 'pages:projects' %}?contribution=open">Find a project</a></div>
+  </div>
+  <div class="ref-community-hero__media"><img class="ref-img" src="{% static 'images/optimized/community-hero.webp' %}" alt="DigiNorth community gathering" fetchpriority="high"></div>
+</section>
+<section class="ref-community-body">
+  <div class="ref-shell">
+    <div class="ref-community-head"><h2>Three ways to participate. <em>One ecosystem.</em></h2><p>Whether you are just starting or already experienced, there is a place for you here. Jump in at any stage—every step strengthens the community.</p></div>
+    <div class="ref-community-chapters">
+      <article class="ref-community-chapter"><span class="ref-community-num">01</span><div class="ref-community-chapter__copy"><p class="ref-label">Discover</p><h3>Discover people, opportunities, and ideas.</h3><p>Meet others, join conversations, attend published events, and find opportunities that match your interests and goals.</p><div class="ref-community-links"><a href="{% url 'pages:community_register' %}">Introduce yourself</a><a href="{% url 'pages:community_register' %}">Join conversations</a><a href="{% url 'pages:events' %}">Explore opportunities</a></div></div><div class="ref-community-chapter__media"><img class="ref-img" src="https://images.unsplash.com/photo-1780847615169-a54b133ce421?auto=format&fit=crop&fm=jpg&q=88&w=1900" alt="Nigerian community members gathering and connecting" loading="lazy" style="object-position:center 45%"></div></article>
+      <article class="ref-community-chapter"><span class="ref-community-num">02</span><div class="ref-community-chapter__copy"><p class="ref-label">Practise</p><h3>Practise, learn, and grow with others.</h3><p>Strengthen your skills through hands-on practice, peer learning, mentorship, and shared resources.</p><div class="ref-community-links"><a href="{% url 'pages:academy' %}">Join study pathways</a><a href="{% url 'pages:community_register' %}">Find a mentor</a><a href="{% url 'pages:academy' %}">Access learning resources</a></div></div><div class="ref-community-chapter__media"><img class="ref-img" src="https://images.unsplash.com/photo-1547860664-b8537ca5f833?auto=format&fit=crop&fm=jpg&q=88&w=1900" alt="Nigerian developer practising software development at a coding workspace" loading="lazy" style="object-position:center 48%"></div></article>
+      <article class="ref-community-chapter"><span class="ref-community-num">03</span><div class="ref-community-chapter__copy"><p class="ref-label">Contribute</p><h3>Contribute your skills. Build what matters.</h3><p>Work on approved projects, contribute to useful solutions, and support others. Small contributions create meaningful progress.</p><div class="ref-community-links"><a href="{% url 'pages:projects' %}">Browse projects</a><a href="{% url 'pages:buildlab' %}">Join a project pathway</a><a href="{% url 'pages:community_register' %}">Share a resource</a></div></div><div class="ref-community-chapter__media"><img class="ref-img" src="https://images.pexels.com/photos/19805876/pexels-photo-19805876.jpeg?auto=compress&cs=tinysrgb&w=1800" alt="African software developer actively working across development screens" loading="lazy" style="object-position:center 48%"></div></article>
+    </div>
+
+    <div class="ref-community-path"><div><p class="ref-label">Part of a larger path</p><h3>Your community connection fuels the whole ecosystem.</h3><p>What you learn, build, and share here strengthens every part of DigiNorth—from the classroom to BuildLab to real-world impact.</p><a class="dn-text-link" href="{% url 'pages:ecosystem' %}">Explore the ecosystem <span>→</span></a></div><div class="ref-community-flow"><article><b>01</b><strong>You connect</strong><p>Join the community and discover opportunities.</p></article><article><b>02</b><strong>You learn & build</strong><p>Grow skills, build projects, and share knowledge.</p></article><article><b>03</b><strong>You create impact</strong><p>Real solutions reach more people and communities.</p></article></div></div>
+
+    <section class="community-live" aria-labelledby="community-live-title">
+      <div class="community-live__head">
+        <div><p class="ref-label">Live network</p><h3 id="community-live-title">See what you can plug into now.</h3></div>
+        <p>This area uses published DigiNorth records. When disciplines, events, contribution opportunities, or community leadership change in Django, the public page changes with them.</p>
+      </div>
+      <div class="community-live__grid">
+        <article class="community-live__panel community-live__panel--practice">
+          <p class="ref-label">Practice areas</p>
+          <h4>Find a capability direction.</h4>
+          {% if disciplines %}<div class="community-live__stack">{% for discipline in disciplines|slice:":6" %}<div><strong>{{ discipline.name }}</strong>{% if discipline.description %}<span>{{ discipline.description|truncatewords:18 }}</span>{% endif %}</div>{% endfor %}</div>{% else %}<p class="community-live__empty">Published practice areas will appear here when they are available.</p>{% endif %}
+          <a class="dn-text-link" href="{% url 'pages:academy' %}">Explore Academy <span>→</span></a>
+        </article>
+        <article class="community-live__panel community-live__panel--events">
+          <p class="ref-label">Next touchpoints</p>
+          <h4>Meet the ecosystem in motion.</h4>
+          {% if events %}<div class="community-live__links">{% for event in events %}<a href="{% url 'pages:event_detail' event.slug %}"><span>{{ event.date_label }}</span><strong>{{ event.title }}</strong></a>{% endfor %}</div>{% else %}<p class="community-live__empty">No published community events are available right now.</p>{% endif %}
+          <a class="dn-text-link" href="{% url 'pages:events' %}">View all events <span>→</span></a>
+        </article>
+        <article class="community-live__panel community-live__panel--projects">
+          <p class="ref-label">Open contribution</p>
+          <h4>Move from participation to useful work.</h4>
+          {% if projects %}<div class="community-live__links">{% for project in projects %}<a href="{% url 'pages:project_detail' project.slug %}"><span>{{ project.stage }}</span><strong>{{ project.title }}</strong></a>{% endfor %}</div>{% else %}<p class="community-live__empty">There are no approved public projects accepting contributors right now. BuildLab explains how work reaches the public catalogue.</p>{% endif %}
+          <a class="dn-text-link" href="{% url 'pages:buildlab' %}">Understand BuildLab <span>→</span></a>
+        </article>
+        <article class="community-live__panel community-live__panel--lead">
+          <p class="ref-label">Community coordination</p>
+          {% if community_lead %}<h4>{{ community_lead.full_name }}</h4><p class="community-live__role">{{ community_lead.role }}</p>{% if community_lead.short_bio %}<p>{{ community_lead.short_bio|truncatewords:34 }}</p>{% else %}<p>Community participation is coordinated through the published DigiNorth leadership structure.</p>{% endif %}<a class="dn-text-link" href="{% url 'pages:leadership' %}">Meet the leadership team <span>→</span></a>{% else %}<h4>Know where to start.</h4><p>Join the Community to introduce yourself, share your direction, and enter the ecosystem through the right pathway.</p><a class="dn-text-link" href="{% url 'pages:community_register' %}">Join DigiNorth <span>→</span></a>{% endif %}
+        </article>
+      </div>
+    </section>
+
+    <div class="ref-community-belong"><div><h3>You do not need to know everything before you belong.</h3><p>Everyone starts somewhere. This is a space for curiosity, questions, collaboration, and growth—at your own pace.</p><a class="dn-text-link" href="{% url 'pages:community_register' %}">Read our community guidelines <span>→</span></a></div><div class="ref-community-belong__media"><img class="ref-img" src="{% static 'images/optimized/community-discussion.webp' %}" alt="DigiNorth community members in conversation" loading="lazy" style="object-position:center 50%"></div></div>
+  </div>
+</section>
+<section class="ref-community-cta"><h2>Ready to get involved?</h2><a class="button button--light" href="{% url 'pages:community_register' %}">Join the Community</a><a class="button button--secondary" href="{% url 'pages:projects' %}">Find a project</a></section>
+{% endblock %}

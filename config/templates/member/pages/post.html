@@ -1,0 +1,8 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  <div class="m-pair">{% url 'community-feed' as back %}{% include "member/crumb.html" with url=back label="Community" %}{% include "member/about.html" %}</div>
+  {% include "member/parts/post.html" %}
+</div>
+{% endblock %}

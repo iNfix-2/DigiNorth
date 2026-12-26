@@ -1,0 +1,26 @@
+{% extends "engage/community_base.html" %}{% load ui engage %}
+{% block community %}
+<div class="grid community-grid">
+  <div class="stack">
+    {% if challenge_now %}<a class="panel challenge-strip" href="{% url 'challenge' challenge_now.pk %}"><span class="eyebrow">{% icon "flag" %}This week's challenge · {{ challenge_now.points }} points</span><strong>{{ challenge_now.title }}</strong><small>Take part by {{ challenge_now|closes }}</small></a>{% endif %}
+    {% include "engage/_composer.html" with placeholder="What are you working on?" prompt="What are you working on?" audience=True %}
+    <nav class="community-filter" aria-label="Show">{% for key, name in filters %}<a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+    {% if thin %}<p class="panel-note community-thin">{% icon "info" %}Not much for you yet, so here's everything.</p>{% endif %}
+    {% if starter %}<section class="panel community-starter">{% if starter.kind == "question" %}
+      <p class="eyebrow">{% icon "target" %}A question from {{ starter.item.project.title }}</p><p><strong>{{ starter.item.prompt }}</strong></p>
+      <p><a class="button" href="{% url 'question' starter.item.pk %}">Answer in {{ starter.item.minutes }} minute{{ starter.item.minutes|pluralize }}</a></p>
+      {% else %}<p class="eyebrow">{% icon "calendar-days" %}Next get-together</p><p><strong>{{ starter.item.title }}</strong> · {{ starter.item.starts|when }}</p>
+      <p><a class="button quiet" href="{% url 'operations:detail' 'meeting' starter.item.pk %}">See the details</a> <a class="text-link" href="#post-body" data-ask-help>Ask for help</a></p>{% endif %}
+    </section>{% endif %}
+    {% for post in posts %}{% include "engage/_post.html" %}{% empty %}
+      <div class="panel empty is-guided community-empty">{% icon "message-square" %}<span>{% if show == "all" or show == "foryou" %}Nothing here yet. Be the first: say hello, tell people what you're learning or what you'd like to build.{% elif show == "mine" %}You haven't posted yet. Write your first post above.{% elif show == "answer" %}Every post has a reply. Thank you!{% else %}No posts of this kind yet.{% endif %}</span></div>
+    {% endfor %}
+    {% if page.paginator.num_pages > 1 %}<nav class="pager community-pager" aria-label="Pages">
+      {% if page.has_previous %}<a class="button quiet small" href="?show={{ show }}&page={{ page.previous_page_number }}">{% icon "arrow-left" %}Newer</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="button quiet small" href="?show={{ show }}&page={{ page.next_page_number }}">Older{% icon "chevron-right" %}</a>{% endif %}
+    </nav>{% endif %}
+  </div>
+  <aside class="stack" aria-label="Your points and this week">{% include "engage/_side.html" %}</aside>
+</div>
+{% endblock %}

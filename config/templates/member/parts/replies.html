@@ -1,0 +1,14 @@
+{% load ui member_shell %}{% for c in post.shown_comments %}<div class="m-comment{% if c.hidden %} is-hidden{% endif %}" id="comment-{{ c.pk }}">{% include "member/parts/face.html" with person=c.author size=32 %}
+  <div class="m-grow"><b>{% if c.author_listed %}<a class="m-plain" href="{% url 'member-card' c.author.pk %}">{{ c.author_name }}</a>{% else %}{{ c.author_name }}{% endif %}</b> <span class="m-subtle">{{ c.created|since }}{% if c.hidden %} · Hidden{% endif %}</span>
+    <p class="m-copy">{{ c.body|urlizetrunc:50 }}</p>
+    {% if c.useful %}<p class="m-small m-green m-row">{% icon "badge-check" %}Marked useful by {{ post.author_name }}</p>{% endif %}
+    <div class="m-likes">{% if post.mine and not c.mine and not c.hidden %}<form method="post" action="{% url 'community-act' %}">{% csrf_token %}<input type="hidden" name="op" value="useful"><input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="comment" value="{{ c.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit">{% if c.useful %}Undo useful{% else %}{% icon "check" %}This helped{% endif %}</button></form>{% endif %}
+      {% if c.mine or can_moderate %}<form method="post" action="{% url 'community-act' %}">{% csrf_token %}<input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="comment" value="{{ c.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
+        {% if c.mine %}<button type="submit" name="op" value="delete-comment" data-confirm="Delete your reply?">Delete</button>{% endif %}
+        {% if can_moderate %}<button type="submit" name="op" value="{% if c.hidden %}show-comment{% else %}hide-comment{% endif %}">{% if c.hidden %}Show again{% else %}Hide{% endif %}</button>{% endif %}</form>{% endif %}</div>
+  </div></div>{% endfor %}
+<form method="post" action="{% url 'community-act' %}" class="m-flow" id="reply-{{ post.pk }}">{% csrf_token %}<input type="hidden" name="op" value="comment"><input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
+  <label class="m-field">Reply to the community<textarea id="reply-{{ post.pk }}-text" name="body" rows="3" maxlength="1500" required placeholder="Write a helpful answer…"></textarea></label>
+  <div><button type="submit" class="m-btn">Post reply</button></div>
+</form>

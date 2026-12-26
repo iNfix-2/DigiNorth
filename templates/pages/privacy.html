@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Privacy — DigiNorth{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--privacy">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <p class="system-hero__kicker">Privacy · Data stewardship</p>
+      <h1>Application information should remain <em>protected and purposeful.</em></h1>
+      <p class="lede">This page explains how DigiNorth uses information submitted through Community, programme, event, mentor, partnership, sponsorship, and investment workflows.</p>
+      <div class="system-hero__actions"><a class="button button--light" href="#privacy-guide">Read the privacy guide</a><a class="button button--secondary" href="{% url 'pages:join' %}">Participation pathways</a></div>
+      <div class="system-hero__meta"><span>Purpose limitation</span><span>Authorised access</span><span>Public/private separation</span></div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // PRIVACY" visual_title="Protected Data" visual_node_one="Collect" visual_node_two="Restrict" visual_node_three="Retain" visual_mode="PRIVACY" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Privacy principles"><div class="shell system-band__grid"><div class="system-band__item"><span>Collect</span><strong>Only what the workflow needs</strong><small>Forms request information relevant to participation and follow-up.</small></div><div class="system-band__item"><span>Use</span><strong>Operate the requested pathway</strong><small>Review applications, manage events, and respond to enquiries.</small></div><div class="system-band__item"><span>Restrict</span><strong>Authorised staff access</strong><small>Private contacts and submissions are not rendered publicly.</small></div><div class="system-band__item"><span>Review</span><strong>Correct or remove where allowed</strong><small>Requests remain subject to legal and operational retention requirements.</small></div></div></section>
+
+<section class="system-section" id="privacy-guide">
+  <div class="shell privacy-grid">
+    <aside class="privacy-index"><span>DN // DATA POLICY</span><h2>Privacy at a glance</h2><p>DigiNorth separates public ecosystem content from private applications, registrations, evidence, blockers, and review notes.</p><a class="text-link" href="{% url 'pages:join' %}">Return to participation pathways →</a></aside>
+    <div class="privacy-stack">
+      <section><h2>Information we collect</h2><p>DigiNorth collects the information you submit through community, programme, event, partnership, sponsorship, mentoring, and investment forms.</p></section>
+      <section><h2>Why we use it</h2><p>We use submitted information to review applications, manage registrations, respond to enquiries, operate programmes, prevent abuse, and communicate relevant next steps.</p></section>
+      <section><h2>Who can access it</h2><p>Application details, email addresses, phone numbers, private evidence, blockers, and review notes are restricted to authorised staff. They are not published on public member, project, event, or update pages.</p></section>
+      <section><h2>Public content controls</h2><p>Projects, stories, gallery images, leadership profiles, events, and progress updates become public only through their approved publication workflows.</p></section>
+      <section><h2>Your choices</h2><p>You may ask the DigiNorth team to correct or remove information where legal and operational retention requirements allow. Production administrators should configure the organisation's approved privacy contact before launch.</p></section>
+    </div>
+  </div>
+</section>
+{% endblock %}

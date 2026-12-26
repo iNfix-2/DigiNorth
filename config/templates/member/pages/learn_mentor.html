@@ -1,0 +1,28 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'learn' as back %}{% include "member/crumb.html" with url=back label="Learn" %}
+  <section class="m-card"><div class="m-dhead"><h2>{% if profile.status == "invited" or profile.status == "declined" %}Would you mentor someone?{% else %}Your mentor settings{% endif %}</h2>{% if profile.status == "paused" %}<span class="m-tag gray">Paused</span>{% endif %}</div>
+    <form method="post" class="m-dinner">{% csrf_token %}
+      {% if profile.status == "invited" or profile.status == "declined" %}
+      <p>Members are asking for help with what they're learning. A mentor is someone a few steps ahead who checks in, answers questions and looks at their work. You don't need to be an expert.</p>
+      {% if profile.offer %}<div class="m-note"><b>What you wrote when you applied</b><p>{{ profile.offer }}</p></div>{% endif %}
+      <ul class="l-points"><li>The DigiNorth team asks you before matching anyone with you. You can say no each time.</li><li>You talk in a shared space on DigiNorth. The team can read it if there's a concern. Phone numbers are never shared.</li><li>You choose how many people, and you can pause or stop any time.</li></ul>
+      {% endif %}
+      <fieldset class="m-choices"><legend>Topics you could help with</legend>
+        {% for track in tracks %}<label class="m-choice"><input type="checkbox" name="tracks" value="{{ track.pk }}"{% if track.pk in chosen %} checked{% endif %}><span>{{ track.name }}</span></label>{% endfor %}</fieldset>
+      <label class="m-field">Other topics <span class="m-optional">(optional)</span><input name="other_topics" maxlength="200" value="{{ profile.other_topics }}" placeholder="For example: quantum computing, school maths"></label>
+      <label class="m-field">A line about you for the people you mentor <span class="m-optional">(optional)</span><textarea name="about" rows="3" maxlength="600" placeholder="For example: 300-level electrical engineering; I build small robots with Arduino">{{ profile.about }}</textarea></label>
+      <div class="m-two-fields">
+        <label class="m-field">How many people at once<select name="capacity">{% for n in "12345" %}<option value="{{ n }}"{% if n|add:0 == profile.capacity %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+        <label class="m-field">When you're usually free <span class="m-optional">(optional)</span><input name="availability" maxlength="150" value="{{ profile.availability }}" placeholder="Weekends"></label>
+      </div>
+      <div class="m-actions"><button type="submit" name="op" value="yes" class="m-btn">{% if profile.status == "invited" or profile.status == "declined" %}Yes, I'll mentor{% else %}Save{% endif %}</button>
+        {% if profile.status == "invited" %}<button type="submit" name="op" value="no" class="m-btn outline" formnovalidate>Not now</button>{% endif %}
+        {% if profile.status == "active" %}<button type="submit" name="op" value="pause" class="m-btn outline" formnovalidate>Pause new requests</button>{% elif profile.status == "paused" %}<button type="submit" name="op" value="resume" class="m-btn outline" formnovalidate>Take new requests again</button>{% endif %}</div>
+      {% if profile.status == "active" or profile.status == "paused" %}<p class="m-subtle">You're mentoring {{ open }} {% if open == 1 %}person{% else %}people{% endif %} now. Pausing doesn't end those; you can end one from its space.</p>{% endif %}
+    </form></section>
+</div>
+{% endblock %}

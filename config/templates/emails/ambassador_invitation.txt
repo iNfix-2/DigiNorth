@@ -1,0 +1,11 @@
+Dear {{ invitation.first_name|default:"future ambassador" }},
+
+Congratulations. DigiNorth Management has appointed you as an Ambassador for {{ invitation.get_scope_display }}.
+{% if invitation.responsibility %}Responsibilities: {{ invitation.responsibility }}{% endif %}
+
+Review the appointment and activate your account:
+{{ accept_url }}
+
+This secure link expires after {{ expiry_hours }} hours.
+
+DigiNorth Management

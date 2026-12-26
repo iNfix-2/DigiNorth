@@ -1,0 +1,199 @@
+"""Generate a machine-readable contract for the bundled client."""
+
+import json
+from pathlib import Path
+
+READ = {
+    "registration": "Current start form schema, choices and consent",
+    "me": "Identity, active member spaces, intake and mentoring capabilities",
+    "sessions": "Own signed-in devices and expiry dates",
+    "application": "Current application section or submitted receipt",
+    "application/{step}": "Authorised section, saved values, version and attachment policy",
+    "home": "Django next action, onboarding requirements and unread count",
+    "profile": "Editable fields and current values",
+    "work": "Assigned tasks with status and due time",
+    "questions/{id}": "Visible starter question, team and own answer",
+    "work/{id}": "Private draft, parts, latest feedback and preview",
+    "work/{id}/feedback": "Eligible recipients and requested extracts",
+    "feedback": "Incoming requests for feedback addressed to this workspace",
+    "learning": "Track choices, plan, approved steps, progress, mentor status",
+    "mentorships": "Active relationships and invitations addressed to this mentor",
+    "mentorships/{id}": "Authorised conversation and WAT meeting",
+    "posts": "Newest 15 visible posts, optional before cursor",
+    "posts/{id}": "Thread including visible replies and cheer state",
+    "projects": "Openings, follow state, assigned teams and pending decisions",
+    "reviews": "Pending revisions assigned to this reviewer, including earlier versions",
+    "studio/{id}": "Own contribution to a project with active membership",
+    "showcase/{id}": "Public subset of an approved and shared contribution",
+    "notices": "Latest 50 personal notices and authorised destinations",
+    "ideas": "Own ideas",
+    "events": "Upcoming accessible meetings",
+}
+WRITE = {
+    "activate": "email token password1 password2 platform confirm",
+    "link": "email token platform confirm",
+    "login": "email password platform",
+    "registration": "full_name email phone whatsapp? institution field current_status current_status_other? consent",
+    "logout": "",
+    "device": "token",
+    "sessions": "id",
+    "profile": "first_name last_name",
+    "application/{step}": "version skip? confirm? attachment64?",
+    "onboarding/{id}": "version confirm",
+    "work/{id}/save": "version",
+    "work/{id}/first": "who why audience",
+    "questions/{id}": "choice? text?",
+    "work/{id}/share": "version confirm",
+    "work/{id}/submit": "version confirm",
+    "work/{id}/feedback": "version recipient extract question",
+    "feedback/{id}": "reply",
+    "learning/plan": "track level hours goal?",
+    "learning/complete": "step note? knew? share? match?",
+    "learning/ask": "goal topic? when",
+    "learning/withdraw": "request",
+    "learning/pause": "paused",
+    "learning/invite": "accept topics? availability? about? capacity?",
+    "mentorships/{id}/answer": "decision reason?",
+    "mentorships/{id}/entry": "kind body",
+    "mentorships/{id}/meeting": "when where?",
+    "mentorships/{id}/end": "reason?",
+    "posts": "kind body link?",
+    "posts/{id}/reply": "body",
+    "posts/{id}/cheer": "on",
+    "projects/{id}/answer": "question choice? text?",
+    "projects/{id}/follow": "on",
+    "projects/{id}/ask": "message?",
+    "projects/{id}/withdraw": "",
+    "projects/{id}/accept": "request",
+    "projects/{id}/decline": "request",
+    "studio/{id}/research": "version need finding criterion",
+    "studio/{id}/build": "version from? to? time0? time1? time2? time3? report?",
+    "studio/{id}/test": "version check",
+    "studio/{id}/submit": "version confirm summary",
+    "studio/{id}/finish": "version reflection",
+    "studio/{id}/visibility": "version publish",
+    "reviews/{id}/approve": "feedback",
+    "reviews/{id}/changes": "feedback",
+    "notices/{id}": "",
+    "ideas": "title problem solution",
+    "events/{id}": "attend",
+}
+
+
+def contract():
+    doc = {
+        "openapi": "3.0.3",
+        "info": {"title": "DigiNorth mobile lab", "version": "1.0.0"},
+        "servers": [{"url": "/api/mobile/v1"}],
+        "security": [{"device": []}],
+        "components": {
+            "securitySchemes": {"device": {"type": "http", "scheme": "bearer"}},
+            "responses": {
+                "Result": {
+                    "description": "Server receipt or resource",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["ok", "at"],
+                                "properties": {
+                                    "ok": {"type": "boolean"},
+                                    "at": {"type": "string", "format": "date-time"},
+                                    "replayed": {"type": "boolean"},
+                                },
+                                "additionalProperties": True,
+                            }
+                        }
+                    },
+                },
+                "Error": {
+                    "description": "400 invalid input, 401 expired, 403 forbidden, 404 unavailable, 409 conflict, 413 too large, 422 invalid fields, 429 throttled",
+                    "content": {
+                        "application/json": {
+                            "example": {
+                                "ok": False,
+                                "error": "Check your answers.",
+                                "fields": {"goal": ["This field is required."]},
+                            }
+                        }
+                    },
+                },
+            },
+        },
+        "paths": {},
+    }
+    for method, table in (("get", READ), ("post", WRITE)):
+        for path, description in table.items():
+            params = []
+            for key in ("id", "step"):
+                if "{" + key + "}" in path:
+                    params.append(
+                        {
+                            "name": key,
+                            "in": "path",
+                            "required": True,
+                            "schema": {"type": "integer" if key == "id" else "string"},
+                        }
+                    )
+            if method == "get" and path == "posts":
+                params.append(
+                    {"name": "before", "in": "query", "schema": {"type": "integer"}}
+                )
+            public = path in ("login", "registration", "activate", "link")
+            if not public:
+                params.append(
+                    {
+                        "name": "X-Workspace",
+                        "in": "header",
+                        "schema": {"type": "integer"},
+                    }
+                )
+            operation = {
+                "parameters": params,
+                "responses": {
+                    "200": {"$ref": "#/components/responses/Result"},
+                    "default": {"$ref": "#/components/responses/Error"},
+                },
+            }
+            if method == "get" and path == "mentorships/{id}":
+                params.append({
+                    "name": "revision",
+                    "in": "query",
+                    "schema": {"type": "string"},
+                    "description": "Previous conversation revision. If unchanged, the result omits entries and sets unchanged to true.",
+                })
+            if public:
+                operation["security"] = []
+            if method == "post":
+                if not public and path not in ("sessions", "device", "logout"):
+                    params.append(
+                        {
+                            "name": "Idempotency-Key",
+                            "in": "header",
+                            "required": True,
+                            "schema": {"type": "string", "format": "uuid"},
+                        }
+                    )
+                fields = description.split()
+                schema = {
+                    "type": "object",
+                    "properties": {f.rstrip("?"): {"type": "string"} for f in fields},
+                    "additionalProperties": True,
+                }
+                required = [f for f in fields if not f.endswith("?")]
+                if required:
+                    schema["required"] = required
+                operation["requestBody"] = {
+                    "content": {"application/json": {"schema": schema}}
+                }
+                operation["summary"] = "Save " + path
+            else:
+                operation["summary"] = description
+            doc["paths"].setdefault("/" + path, {})[method] = operation
+    return doc
+
+
+if __name__ == "__main__":
+    Path(__file__).with_name("openapi.json").write_text(
+        json.dumps(contract(), indent=2) + "\n", encoding="utf8"
+    )

@@ -1,0 +1,15 @@
+{% load static ui %}
+<section class="banner on-field">
+  <div class="banner-copy">
+    <p class="banner-date"><time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"l j F Y" }}</time>{% if workspace.identity.development_only %}<span class="tag info">Demo data</span>{% endif %}</p>
+    <h1>{{ heading }}</h1>
+    {% if journey and not journey.complete and workspace.role != "management" %}<p class="banner-progress">You have done {{ journey.done }} of {{ journey.total }} getting-started steps.</p>
+    {% elif attention %}<p class="banner-progress">{{ attention|length }} thing{{ attention|length|pluralize }} need{{ attention|length|pluralize:"s," }} your attention.</p>{% endif %}
+    <div class="next-step" data-tour="next-step">
+      {% icon "north" %}
+      <div><small>Your next step</small><strong>{{ next_step.title }}</strong><p>{{ next_step.detail|truncatechars:130 }}</p>{% if next_step.minutes %}<p class="next-time">{% icon "clock" %}About {{ next_step.minutes }} minutes</p>{% endif %}</div>
+      <a class="button next" href="{{ next_step.url }}">{{ next_step.label }}{% icon "arrow-right" %}</a>
+    </div>
+  </div>
+  <div class="trace-photo banner-photo"><img src="{% static photo %}" width="810" height="450" alt="{{ alt }}" fetchpriority="high"></div>
+</section>

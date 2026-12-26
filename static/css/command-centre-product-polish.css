@@ -1,0 +1,526 @@
+/* DigiNorth Command Centre — product-design refinement pass
+   This file intentionally sits after command-centre-v2.css and only adjusts
+   presentation. It does not alter backend behaviour or data flow. */
+
+:root {
+    --cmd-shell-width: 232px;
+    --cmd-content-max: 1480px;
+    --cmd-panel: color-mix(in srgb, var(--bg-card) 94%, transparent);
+    --cmd-panel-quiet: color-mix(in srgb, var(--bg-card-raised) 84%, transparent);
+    --cmd-divider: color-mix(in srgb, var(--border-color) 76%, transparent);
+    --cmd-focus: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+/* 1. Reduce visual noise in the app shell. */
+.circuit-bg {
+    opacity: .012 !important;
+    filter: saturate(.7);
+}
+
+.cmd-sidebar {
+    width: var(--cmd-shell-width) !important;
+    background: color-mix(in srgb, var(--bg-sidebar) 97%, #020817 3%) !important;
+    box-shadow: none !important;
+}
+
+.cmd-main {
+    margin-left: var(--cmd-shell-width) !important;
+}
+
+.sidebar-brand {
+    min-height: 72px !important;
+    padding: 18px 18px !important;
+}
+
+.brand-logo-img {
+    width: 30px !important;
+    height: 30px !important;
+}
+
+.brand-name {
+    font-size: 17px !important;
+    letter-spacing: -.35px !important;
+}
+
+.brand-tagline {
+    margin-top: 2px;
+    font-size: 8px !important;
+    letter-spacing: .9px !important;
+}
+
+.sidebar-section-title {
+    padding: 22px 18px 8px !important;
+    color: var(--text-muted) !important;
+    opacity: .72;
+}
+
+.sidebar-nav {
+    padding: 0 10px 18px !important;
+}
+
+.nav-item {
+    min-height: 40px !important;
+    padding: 0 12px !important;
+    margin: 2px 0 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    color: color-mix(in srgb, var(--text-body) 92%, transparent) !important;
+    position: relative;
+}
+
+.nav-item:hover {
+    background: color-mix(in srgb, var(--bg-card-raised) 72%, transparent) !important;
+    box-shadow: none !important;
+}
+
+.nav-item.active {
+    color: var(--text-dark) !important;
+    background: color-mix(in srgb, var(--primary) 12%, var(--bg-sidebar)) !important;
+    box-shadow: none !important;
+}
+
+.nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--primary);
+}
+
+.nav-item.active svg {
+    color: var(--primary);
+}
+
+.sidebar-system-card {
+    margin: 0 12px 14px !important;
+    padding: 12px !important;
+    background: transparent !important;
+    border-color: var(--cmd-divider) !important;
+    box-shadow: none !important;
+}
+
+/* Identity already exists in the top-right profile menu. Avoid duplication. */
+.cmd-sidebar > .system-status {
+    display: none !important;
+}
+
+/* 2. Make the top bar feel like navigation rather than another card. */
+.cmd-header {
+    height: 66px !important;
+    padding: 0 24px !important;
+    background: color-mix(in srgb, var(--bg-header) 94%, transparent) !important;
+    border-bottom-color: var(--cmd-divider) !important;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--border-color) 48%, transparent);
+}
+
+.header-search {
+    width: min(360px, 34vw) !important;
+}
+
+.header-search input {
+    height: 36px !important;
+    border-radius: 10px !important;
+    background: color-mix(in srgb, var(--bg-card) 72%, transparent) !important;
+    border-color: var(--cmd-divider) !important;
+    box-shadow: none !important;
+}
+
+.header-search input:focus {
+    background: var(--bg-card) !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px var(--cmd-focus) !important;
+}
+
+.header-search kbd {
+    opacity: .72;
+}
+
+.event-tag-code {
+    color: var(--text-muted) !important;
+    letter-spacing: .65px !important;
+}
+
+.event-tag-name {
+    font-size: 11px !important;
+}
+
+.dn-theme-control {
+    background: transparent !important;
+    border-color: var(--cmd-divider) !important;
+    padding: 2px !important;
+}
+
+.user-profile {
+    border-left-color: var(--cmd-divider) !important;
+}
+
+/* 3. Stronger page hierarchy and more useful whitespace. */
+.cmd-body {
+    width: 100% !important;
+    max-width: var(--cmd-content-max) !important;
+    padding: 30px 34px 52px !important;
+}
+
+.page-header {
+    margin-bottom: 26px !important;
+}
+
+.page-eyebrow,
+.technical-label {
+    margin-bottom: 7px !important;
+    font-size: 10px !important;
+    letter-spacing: 1.15px !important;
+    opacity: .9;
+}
+
+.page-title {
+    font-size: clamp(28px, 2.7vw, 36px) !important;
+    letter-spacing: -1.15px !important;
+    line-height: 1.08 !important;
+}
+
+.page-subtitle {
+    margin-top: 9px !important;
+    max-width: 720px !important;
+    color: color-mix(in srgb, var(--text-body) 88%, transparent) !important;
+    line-height: 1.6 !important;
+}
+
+/* 4. Avoid the 'every block has the same card treatment' effect. */
+.cmd-card,
+.pipeline-card,
+.stat-card,
+.usage-card,
+.composer-section,
+.provider-card {
+    border-color: var(--cmd-divider) !important;
+    box-shadow: none !important;
+}
+
+.cmd-card,
+.pipeline-card {
+    background: var(--cmd-panel) !important;
+    border-radius: 14px !important;
+}
+
+.cmd-card-header {
+    min-height: 54px;
+    padding: 15px 18px !important;
+    border-bottom-color: var(--cmd-divider) !important;
+}
+
+.cmd-card-title,
+.pipeline-card-title {
+    font-size: 11px !important;
+    letter-spacing: .85px !important;
+    color: color-mix(in srgb, var(--text-dark) 88%, var(--text-muted)) !important;
+}
+
+/* 5. KPI cards become concise readouts, not miniature panels. */
+.stat-grid {
+    gap: 14px !important;
+    margin-bottom: 22px !important;
+}
+
+.stat-card {
+    min-height: 132px;
+    padding: 18px !important;
+    gap: 10px !important;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--bg-card) 98%, transparent), color-mix(in srgb, var(--bg-card-raised) 88%, transparent)) !important;
+    border-radius: 13px !important;
+    overflow: hidden;
+}
+
+.stat-card::after {
+    content: '';
+    position: absolute;
+    inset: auto 18px 0 18px;
+    height: 2px;
+    border-radius: 999px 999px 0 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 80%, transparent), transparent 72%);
+    opacity: .45;
+}
+
+.stat-card:hover {
+    transform: none !important;
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--border-color)) !important;
+    box-shadow: none !important;
+}
+
+.stat-header {
+    align-items: flex-start !important;
+}
+
+.stat-label {
+    max-width: 74%;
+    font-size: 9px !important;
+    letter-spacing: .8px !important;
+    line-height: 1.4;
+}
+
+.stat-icon-wrapper {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
+}
+
+.stat-value {
+    margin-top: 2px;
+    font-size: clamp(30px, 2.6vw, 38px) !important;
+}
+
+.stat-trend {
+    margin-top: auto;
+    font-size: 10px !important;
+}
+
+/* 6. Pipeline reads as a process, with proper visual progression. */
+.pipeline-scroll {
+    padding: 2px 18px 18px !important;
+}
+
+.pipeline-strip {
+    min-width: 900px !important;
+    gap: 0;
+    align-items: stretch !important;
+    padding: 8px 0 4px !important;
+}
+
+.pipeline-strip::before {
+    top: 31px !important;
+    left: 7% !important;
+    right: 7% !important;
+    height: 1px !important;
+    background: color-mix(in srgb, var(--primary) 28%, var(--border-color)) !important;
+}
+
+.pipeline-step {
+    width: auto !important;
+    flex: 1 1 0;
+    min-width: 130px;
+    padding: 0 10px;
+}
+
+.pipeline-step .step-label,
+.pipeline-step .step-name {
+    min-height: 34px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    font-size: 10px !important;
+    line-height: 1.3;
+    color: var(--text-body) !important;
+}
+
+.pipeline-step .step-count {
+    margin-top: 8px;
+    font-size: 24px !important;
+    line-height: 1;
+}
+
+.pipeline-step .step-pct {
+    margin-top: 8px !important;
+    background: color-mix(in srgb, var(--bg-subtle) 70%, transparent) !important;
+    border: 1px solid var(--cmd-divider);
+}
+
+.pipeline-arrow {
+    align-self: center;
+    margin-top: 24px;
+    color: var(--text-muted);
+    opacity: .55;
+}
+
+/* 7. Tables: easier scanning, less spreadsheet-like noise. */
+.cmd-card > div[style*="overflow-x:auto"],
+.table-shell {
+    border-radius: 0 0 14px 14px;
+}
+
+.cmd-table th {
+    padding: 11px 16px !important;
+    background: color-mix(in srgb, var(--bg-card-raised) 72%, transparent) !important;
+    border-bottom-color: var(--cmd-divider) !important;
+    color: color-mix(in srgb, var(--text-muted) 92%, transparent) !important;
+    font-size: 9px !important;
+    letter-spacing: .9px !important;
+}
+
+.cmd-table td {
+    padding: 14px 16px !important;
+    border-bottom-color: color-mix(in srgb, var(--border-color) 62%, transparent) !important;
+}
+
+.cmd-table tbody tr:last-child td {
+    border-bottom: 0 !important;
+}
+
+.cmd-table tr:hover td {
+    background: color-mix(in srgb, var(--primary) 4%, var(--bg-card)) !important;
+}
+
+.badge {
+    padding: 3px 8px !important;
+    font-size: 9px !important;
+    letter-spacing: .35px !important;
+}
+
+/* 8. Filters behave like a toolbar rather than another content card. */
+.filters-bar {
+    padding: 12px 14px !important;
+    background: color-mix(in srgb, var(--bg-card) 74%, transparent) !important;
+    border-color: var(--cmd-divider) !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+}
+
+.filter-select,
+.search-input-wrapper input {
+    min-height: 36px !important;
+}
+
+/* 9. Forms and communication composer: clearer steps and quieter surfaces. */
+.composer-section {
+    padding: 18px !important;
+    background: color-mix(in srgb, var(--bg-card) 66%, transparent) !important;
+    border-radius: 12px !important;
+}
+
+.composer-section-title {
+    margin-bottom: 14px !important;
+}
+
+.composer-section-number {
+    min-width: 26px;
+    text-align: center;
+    border-radius: 7px !important;
+}
+
+.recipient-mode-grid {
+    gap: 8px !important;
+}
+
+.recipient-mode-card {
+    min-height: 94px;
+    padding: 12px !important;
+    background: color-mix(in srgb, var(--bg-card-raised) 66%, transparent) !important;
+    border-color: var(--cmd-divider) !important;
+}
+
+.recipient-mode input[type="radio"]:checked + .recipient-mode-card {
+    background: color-mix(in srgb, var(--primary) 10%, var(--bg-card)) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 34%, transparent);
+}
+
+.preview-panel {
+    background: color-mix(in srgb, var(--bg-main) 58%, transparent) !important;
+    border-color: var(--cmd-divider) !important;
+}
+
+.provider-card {
+    background: color-mix(in srgb, var(--success) 5%, var(--bg-card)) !important;
+}
+
+/* 10. Quick actions should look actionable without competing with content. */
+.quick-actions-grid {
+    gap: 10px !important;
+}
+
+.quick-action-btn {
+    min-height: 92px;
+    padding: 14px !important;
+    background: color-mix(in srgb, var(--bg-card-raised) 64%, transparent) !important;
+    border-color: var(--cmd-divider) !important;
+    box-shadow: none !important;
+}
+
+.quick-action-btn:hover {
+    transform: none !important;
+    background: color-mix(in srgb, var(--primary) 6%, var(--bg-card-raised)) !important;
+    border-color: color-mix(in srgb, var(--primary) 26%, var(--border-color)) !important;
+    box-shadow: none !important;
+}
+
+/* 11. Settings becomes intentionally calm now that RBAC has been removed. */
+.settings-account-grid,
+.settings-tab-pane {
+    max-width: 100%;
+}
+
+.settings-tab-pane .cmd-card {
+    background: color-mix(in srgb, var(--bg-card) 94%, transparent) !important;
+}
+
+/* 12. Buttons: less decoration, stronger hierarchy. */
+.btn-cmd {
+    min-height: 34px;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+}
+
+.btn-cmd-primary {
+    box-shadow: 0 7px 18px color-mix(in srgb, var(--primary) 20%, transparent) !important;
+}
+
+.btn-cmd-primary:hover {
+    transform: none !important;
+}
+
+.btn-cmd-secondary {
+    background: transparent !important;
+    border-color: var(--cmd-divider) !important;
+}
+
+.btn-cmd-secondary:hover {
+    background: color-mix(in srgb, var(--bg-card-raised) 72%, transparent) !important;
+}
+
+/* 13. Empty states use space deliberately and do not look like errors. */
+.empty-state {
+    padding: 54px 28px !important;
+}
+
+.empty-state-icon {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 11px !important;
+}
+
+.empty-state h3 {
+    margin-bottom: 7px !important;
+}
+
+/* 14. Responsive behaviour. */
+@media (max-width: 1180px) {
+    :root { --cmd-shell-width: 218px; }
+    .cmd-body { padding: 26px 24px 46px !important; }
+    .header-search { width: min(320px, 32vw) !important; }
+}
+
+@media (max-width: 920px) {
+    .cmd-main { margin-left: 0 !important; }
+    .cmd-sidebar { width: 252px !important; }
+    .cmd-header { padding: 0 14px !important; }
+    .cmd-body { padding: 22px 18px 38px !important; }
+    .header-search { width: auto !important; }
+}
+
+@media (max-width: 640px) {
+    .cmd-body { padding: 18px 14px 34px !important; }
+    .page-header { margin-bottom: 20px !important; }
+    .page-title { font-size: 27px !important; }
+    .stat-card { min-height: 118px; }
+    .cmd-card-header { padding: 13px 14px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-item,
+    .stat-card,
+    .quick-action-btn,
+    .btn-cmd {
+        transition: none !important;
+    }
+}

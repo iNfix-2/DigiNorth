@@ -1,0 +1,33 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/community.css' %}">{% endblock %}
+{% block head %}{% include "components/banner.html" with photo="images/site/banner-ambassador.webp" alt="DigiNorth members and ambassadors together" %}{% endblock %}
+{% block content %}
+{% include "guide/checklist.html" %}
+{% include "components/home_stats.html" %}
+{% include "components/quick.html" %}
+<div class="grid">
+  <div class="stack">
+    <section class="panel">
+      <header class="panel-head"><h2>My assignments</h2><a href="{% url 'operations:index' 'work' %}">All work</a></header>
+      {% include "operations/rows.html" with rows=tasks none="No open assignments." %}
+    </section>
+    {% include "components/updates.html" %}
+  </div>
+  <div class="stack">
+    {% include "engage/community_panel.html" %}
+    <section class="panel">
+      <header class="panel-head"><h2>Outreach progress</h2><a href="{% url 'operations:index' 'community' %}">Campaigns</a></header>
+      <div class="panel-body">
+        {% if outreach %}{% include "components/meter.html" with label="Verified activities" value=outreach_percent %}
+        <p class="panel-note">{{ verified }} of {{ outreach_total }} recorded activit{{ outreach_total|pluralize:"y,ies" }} verified so far.</p>
+        {% else %}<p class="panel-note">No outreach activities recorded.</p>{% endif %}
+        <a class="text-link" href="{% url 'people:index' %}">{% icon "users" %}{{ support_count }} assigned member{{ support_count|pluralize }}</a>
+      </div>
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>Coming up</h2><a href="{% url 'operations:index' 'meetings' %}">All meetings</a></header>
+      {% include "operations/rows.html" with rows=coming_up none="No meetings scheduled." quiet=True %}
+    </section>
+  </div>
+</div>
+{% endblock %}

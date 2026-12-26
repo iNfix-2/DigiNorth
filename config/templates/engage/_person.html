@@ -1,0 +1,12 @@
+{% load ui %}<li class="person{% if card.me %} is-me{% endif %}">
+  <a class="person-link" href="{% url 'member-card' card.workspace.pk %}">
+    {% include "engage/_avatar.html" with person=card.workspace photo=card.photo name=card.name large=True %}
+    <span class="person-main"><strong>{{ card.name }}</strong>
+      <span class="person-facts">{% if card.staff %}<span class="tag info">{{ card.role }}</span>{% endif %}{% if card.active %}<span class="person-active">Active this week</span>{% endif %}</span>
+      {% if card.institution %}<small>{{ card.institution }}</small>{% endif %}</span>
+  </a>
+  {% if card.skills %}<p class="person-skills" aria-label="Skills">{% for skill in card.skills|slice:":5" %}<span>{{ skill }}</span>{% endfor %}</p>{% endif %}
+  {% if card.projects %}<p class="person-line">{% icon "folder-kanban" %}<span>{{ card.projects|join:", " }}</span></p>{% endif %}
+  {% if card.cohort %}<p class="person-line">{% icon "users" %}<span>{{ card.cohort }}</span></p>{% endif %}
+  {% if card.points %}<p class="person-line">{% icon "trophy" %}<span>{{ card.points }} points this month</span></p>{% endif %}
+</li>

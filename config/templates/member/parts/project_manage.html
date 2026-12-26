@@ -1,0 +1,23 @@
+{% load ui %}<section class="m-card m-pad m-flow" id="manage" aria-labelledby="manage-title"><h2 id="manage-title">Run this project</h2>
+  {% if manage.waiting %}<div class="m-stacks" id="requests"><h3>Waiting for your answer</h3>
+    {% for row in manage.waiting %}<div class="m-stacks m-line" style="padding-top:12px">{% include "member/parts/person.html" with person=row.member role="Asked to join" at=row.created %}
+      {% if row.message %}<p class="m-fact">{{ row.message }}</p>{% endif %}
+      <form method="post" action="{% url 'open-projects' %}" class="m-actions">{% csrf_token %}<input type="hidden" name="request" value="{{ row.pk }}"><input type="hidden" name="next" value="{{ here }}">
+        <button type="submit" name="op" value="accept" class="m-btn sm">Say yes</button>
+        <button type="submit" name="op" value="decline" class="m-btn outline sm" data-confirm="Decline this request?">Decline</button></form></div>{% endfor %}</div>
+  {% else %}<p class="m-small">No requests are waiting.</p>{% endif %}
+  {% for q in manage.questions %}<a class="m-link" href="{% url 'question-review' q.pk %}">{% icon "clipboard-check" %}Review answers: {{ q.prompt|truncatechars:48 }}</a>{% endfor %}
+  <div class="m-actions"><a class="m-btn soft sm" href="{% url 'question-lead' %}">{% icon "list-todo" %}Weekly questions</a>
+    <a class="m-btn outline sm" href="{% url 'community-feed' %}?project={{ project.pk }}#post-body">{% icon "message-square" %}Post an update</a></div>
+  <details><summary class="m-link">{% if manage.opening %}{% icon "pencil" %}What the team needs{% else %}{% icon "user-round-plus" %}Open it to new members{% endif %}</summary>
+    <form method="post" action="{% url 'open-projects' %}" class="m-flow" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="op" value="{% if manage.opening %}edit{% else %}open{% endif %}"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ here }}">
+      <label class="m-field">Who the team is looking for <span class="m-optional">(optional)</span><input name="looking_for" maxlength="300" value="{{ manage.last.looking_for|default:'' }}"></label>
+      <label class="m-field">Roles the team needs<textarea name="roles" rows="3" maxlength="600">{{ manage.last.roles|default:'' }}</textarea><small>One role per line. Members see each as a tag.</small></label>
+      <label class="m-field">A first task for someone new<textarea name="first_task" rows="3" maxlength="600">{{ manage.last.first_task|default:'' }}</textarea></label>
+      <label class="m-field">Who replies to newcomers<select name="responder"><option value="">The lead</option>{% for person in manage.contacts %}<option value="{{ person.pk }}"{% if manage.last.responder_id == person.pk %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></label>
+      <label class="m-field">Backup when they're away <span class="m-optional">(optional)</span><select name="backup"><option value="">No backup</option>{% for person in manage.contacts %}<option value="{{ person.pk }}"{% if manage.last.backup_id == person.pk %} selected{% endif %}>{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select></label>
+      <label class="m-field">Largest team size <span class="m-optional">(optional)</span><input name="capacity" type="number" min="1" max="200" value="{{ manage.last.capacity|default:'' }}"></label>
+      <button type="submit" class="m-btn">{% if manage.opening %}Save{% else %}Open to members{% endif %}</button></form></details>
+  {% if manage.opening %}<form method="post" action="{% url 'open-projects' %}">{% csrf_token %}<input type="hidden" name="op" value="close"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ here }}">
+    <button type="submit" class="m-link gray">Close to new requests</button></form>{% endif %}
+</section>

@@ -1,0 +1,173 @@
+{% extends "dashboard/base.html" %}
+{% block dashboard_label %}Festival intake{% endblock %}
+{% block dashboard_content %}
+<header class="dashboard-page-head">
+  <div>
+    <span class="dashboard-page-head__code">DN // FESTIVAL INTAKE</span>
+    <h1>Festival registrations & Hackathon</h1>
+    <p>Review attendees, manage hackathon applicants, and send invitation links to approved participants.</p>
+  </div>
+  <div class="dashboard-page-head__actions">
+    <a class="button button--secondary" href="{% url 'admin:pages_festivalregistration_changelist' %}">Open Django administration</a>
+  </div>
+</header>
+
+<div class="dashboard-brief" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+  <article>
+    <span>Total Registered</span>
+    <strong>{{ total_count }} attendee{{ total_count|pluralize }}</strong>
+    <small>All registered festival participants.</small>
+  </article>
+  <article>
+    <span>Hackathon Interest</span>
+    <strong>{{ hackathon_count }} applicant{{ hackathon_count|pluralize }}</strong>
+    <small>Expressed interest in competing.</small>
+  </article>
+  <article>
+    <span>Approved</span>
+    <strong>{{ approved_count }} selected</strong>
+    <small>Selected and invited to hackathon.</small>
+  </article>
+  <article>
+    <span>Email Sent</span>
+    <strong>{{ email_sent_count }} delivered</strong>
+    <small>Invitation links delivered via email.</small>
+  </article>
+</div>
+
+<div class="dashboard-notice" style="margin-bottom: 2rem;">
+  <strong>Management note:</strong> Approving an applicant automatically sends a congratulations email with the main hackathon registration link to their email address. Make sure their contact info is correct before approving.
+</div>
+
+<section class="dashboard-record-section" style="background: var(--color-surface); border-radius: var(--radius-sm); border: 1px solid var(--color-border); padding: 1.5rem; margin-bottom: 2rem;">
+  <div class="dashboard-table-head" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 1.4rem; color: var(--color-light); margin: 0;">Filters & Search</h2>
+      <p style="margin: 0; font-size: 0.9rem; color: var(--color-text-muted);">Refine registrations list</p>
+    </div>
+  </div>
+
+  <form method="get" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1rem;">
+    <div style="flex: 1 1 250px;">
+      <label for="search-input" style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.35rem;">Search Name, Email, or Phone</label>
+      <input id="search-input" type="text" name="q" value="{{ filters.q }}" placeholder="Type keywords..." style="width: 100%; padding: 0.6rem; border-radius: var(--radius-xs); border: 1px solid var(--color-border); background: rgba(255,255,255,0.05); color: var(--color-light);">
+    </div>
+    <div style="flex: 1 1 150px;">
+      <label for="hackathon-filter" style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.35rem;">Hackathon Interest</label>
+      <select id="hackathon-filter" name="hackathon" style="width: 100%; padding: 0.6rem; border-radius: var(--radius-xs); border: 1px solid var(--color-border); background: rgba(255,255,255,0.05); color: var(--color-light);">
+        <option value="">All</option>
+        <option value="yes" {% if filters.hackathon == 'yes' %}selected{% endif %}>Yes</option>
+        <option value="no" {% if filters.hackathon == 'no' %}selected{% endif %}>No</option>
+      </select>
+    </div>
+    <div style="flex: 1 1 150px;">
+      <label for="status-filter" style="display: block; font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0.35rem;">Status</label>
+      <select id="status-filter" name="status" style="width: 100%; padding: 0.6rem; border-radius: var(--radius-xs); border: 1px solid var(--color-border); background: rgba(255,255,255,0.05); color: var(--color-light);">
+        <option value="">All</option>
+        <option value="new" {% if filters.status == 'new' %}selected{% endif %}>New</option>
+        <option value="approved" {% if filters.status == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="declined" {% if filters.status == 'declined' %}selected{% endif %}>Declined</option>
+      </select>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <button class="button" type="submit" style="padding: 0.65rem 1.25rem;">Apply Filters</button>
+      <a class="button button--secondary" href="{% url 'pages:dashboard_festival' %}" style="padding: 0.65rem 1.25rem; display: inline-flex; align-items: center; justify-content: center;">Reset</a>
+    </div>
+  </form>
+</section>
+
+<div class="dashboard-records">
+  <section class="dashboard-record-section">
+    <div class="dashboard-table-head">
+      <div>
+        <h2>Attendees and Hackathon Candidates</h2>
+        <p>Manage selection for candidates interested in the hackathon.</p>
+      </div>
+      <span class="dashboard-table-head__code">FESTIVAL INTAKE</span>
+    </div>
+    
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Contact</th>
+            <th>Location</th>
+            <th>Tech Skill</th>
+            <th>Hackathon Interest</th>
+            <th>Status</th>
+            <th>Email Sent</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>
+              <span class="record-title" style="font-weight: 600; color: var(--color-light);">{{ item.full_name }}</span>
+              <br>
+              <span class="record-code" style="font-size: 0.75rem;">Registered: {{ item.created_at|date:"j M Y, H:i" }}</span>
+            </td>
+            <td>
+              {{ item.email }}
+              <br>
+              <span class="record-subtitle">{{ item.phone }}</span>
+            </td>
+            <td>{{ item.city }}, {{ item.state }}</td>
+            <td>
+              <span style="background: rgba(255,255,255,0.08); padding: 0.2rem 0.5rem; border-radius: var(--radius-xs); font-size: 0.8rem;">
+                {{ item.tech_skill|default:"—" }}
+              </span>
+            </td>
+            <td>
+              {% if item.interested_in_hackathon == 'yes' %}
+                <span class="status status--active" style="background: rgba(40, 167, 69, 0.15); color: #28a745; padding: 0.2rem 0.5rem; border-radius: var(--radius-xs); font-weight: 600;">Yes</span>
+              {% else %}
+                <span class="status" style="background: rgba(255, 255, 255, 0.05); color: var(--color-text-muted); padding: 0.2rem 0.5rem; border-radius: var(--radius-xs);">No</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.status == 'approved' %}
+                <span class="status status--active" style="background: rgba(40, 167, 69, 0.2); color: #28a745; border: 1px solid rgba(40,167,69,0.3); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-weight: 600;">Approved</span>
+              {% elif item.status == 'declined' %}
+                <span class="status status--inactive" style="background: rgba(220, 53, 69, 0.2); color: #dc3545; border: 1px solid rgba(220,53,69,0.3); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-weight: 600;">Declined</span>
+              {% else %}
+                <span class="status" style="background: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid rgba(ff,193,7,0.3); padding: 0.25rem 0.6rem; border-radius: var(--radius-sm); font-weight: 600;">New</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.email_sent %}
+                <span style="color: #28a745; display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 500;">✓ Delivered</span>
+              {% else %}
+                <span style="color: var(--color-text-muted);">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                {% if item.status != 'approved' %}
+                  <form method="post" action="{% url 'pages:dashboard_festival_approve' item.pk %}">
+                    {% csrf_token %}
+                    <button class="button button--small" type="submit" style="background: #28a745; border-color: #28a745; padding: 0.4rem 0.8rem; font-size: 0.8rem;">Approve</button>
+                  </form>
+                {% endif %}
+                
+                {% if item.status != 'declined' %}
+                  <form method="post" action="{% url 'pages:dashboard_festival_reject' item.pk %}">
+                    {% csrf_token %}
+                    <button class="button button--secondary button--small" type="submit" style="background: transparent; border-color: #dc3545; color: #dc3545; padding: 0.4rem 0.8rem; font-size: 0.8rem;">Decline</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 2rem; color: var(--color-text-muted);">No festival registrations found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

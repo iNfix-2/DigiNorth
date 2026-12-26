@@ -1,0 +1,6 @@
+{% load ui %}<p class="dropdown-heading">Switch workspace</p>
+<form method="post" action="{% url 'switch_workspace' %}">{% csrf_token %}
+  {% if people_page %}<input type="hidden" name="destination" value="people">{% elif module %}<input type="hidden" name="destination" value="{{ module }}">{% endif %}
+  {% for option in workspaces %}<button class="dropdown-item" type="submit" name="workspace" value="{{ option.pk }}"{% if option.pk == workspace.pk %} aria-current="true"{% endif %}>
+    <span><strong>{{ option.get_scope_display }}</strong><small>{{ option.get_role_display }}</small></span>{% if option.pk == workspace.pk %}{% icon "check" %}{% endif %}</button>{% endfor %}
+</form>

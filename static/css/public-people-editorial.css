@@ -1,0 +1,68 @@
+/* DigiNorth people editorial system — VibePrompts-inspired, data-safe */
+
+.people-editorial{position:relative;overflow:hidden;background:#f7f9fc;color:#071a38;border-top:1px solid #dce4ee;border-bottom:1px solid #dce4ee}
+.people-editorial::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 78% 18%,rgba(40,125,239,.09),transparent 30%),linear-gradient(90deg,rgba(4,34,67,.035) 1px,transparent 1px),linear-gradient(rgba(4,34,67,.035) 1px,transparent 1px);background-size:auto,68px 68px,68px 68px}
+.people-editorial>.shell{position:relative;z-index:1}
+.people-editorial__head{display:grid;grid-template-columns:minmax(0,.82fr) minmax(320px,.58fr);gap:70px;align-items:end;margin-bottom:42px}
+.people-editorial__head h2{max-width:760px;margin:0;color:#071a38;font:600 clamp(42px,5vw,72px)/.96 "Space Grotesk",sans-serif;letter-spacing:-.05em}
+.people-editorial__head h2 span{color:#2577e8;font-style:italic}
+.people-editorial__head>p{margin:0 0 6px;color:#526377;font-size:15px;line-height:1.65}
+.people-editorial__meta{display:flex;flex-wrap:wrap;gap:9px 18px;margin-top:20px;color:#65758a;font:600 9px/1 "Space Grotesk",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.people-editorial__meta span::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin:0 7px 1px 0;background:#4b9cff;box-shadow:0 0 8px rgba(75,156,255,.45)}
+
+.people-mosaic{display:grid;grid-template-columns:1.16fr .84fr .84fr;grid-template-rows:310px 250px;gap:14px}
+.people-mosaic__item{position:relative;overflow:hidden;min-width:0;background:#071a38;border:1px solid #cbd8e7;text-decoration:none;color:#fff;isolation:isolate}
+.people-mosaic__item:first-child{grid-row:1/3}
+.people-mosaic__item:nth-child(4){grid-column:2/4}
+.people-mosaic__item img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .35s ease}
+.people-mosaic__item::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,transparent 45%,rgba(1,18,36,.88) 100%);pointer-events:none}
+.people-mosaic__item:hover img,.people-mosaic__item:focus-within img{transform:scale(1.025)}
+.people-mosaic__item:focus-visible{outline:3px solid #4b9cff;outline-offset:4px}
+.people-mosaic__label{position:absolute;z-index:2;left:18px;right:18px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px}
+.people-mosaic__label span:first-child{display:grid;gap:5px}.people-mosaic__label b{font:600 10px/1 "Space Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8dc1ff}.people-mosaic__label strong{font:600 19px/1.15 "Space Grotesk",sans-serif;color:#fff}.people-mosaic__label small{color:#c2d1df;font-size:11px;line-height:1.35;text-align:right}
+.people-mosaic__item--tight img{object-position:center 24%}.people-mosaic__item--head img{object-position:center 21%}.people-mosaic__item--chest img{object-position:center 18%}.people-mosaic__item--full img{object-position:center 16%}
+
+.people-route{display:grid;grid-template-columns:auto repeat(5,1fr);gap:0;align-items:stretch;margin-top:18px;border-top:1px solid #cfd9e5;border-bottom:1px solid #cfd9e5}
+.people-route__label{display:grid;align-content:center;padding:17px 26px 17px 0;color:#1767e8;font:600 9px/1 "Space Grotesk",sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.people-route span{position:relative;display:grid;place-items:center;min-height:56px;padding:10px;border-left:1px solid #d7e0ea;color:#526377;font:600 9px/1.2 "Space Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.people-route span::before{content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;border-radius:50%;transform:translateX(-50%);background:#4b9cff}
+
+.people-home-preview{background:#fff}
+.people-home-preview .people-editorial__head{margin-bottom:34px}
+.people-home-preview .people-mosaic{grid-template-columns:1.1fr .9fr .9fr;grid-template-rows:420px}
+.people-home-preview .people-mosaic__item:first-child{grid-row:auto}.people-home-preview .people-mosaic__item:nth-child(4){grid-column:auto}
+.people-home-preview .people-mosaic__item:nth-child(n+4){display:none}
+.people-home-preview__footer{display:flex;justify-content:space-between;align-items:center;gap:28px;margin-top:28px;padding-top:22px;border-top:1px solid #d5dee8}
+.people-home-preview__footer p{max-width:700px;margin:0;color:#5d6d80;font-size:13px;line-height:1.6}
+
+.people-about{padding:96px 0 88px}
+.people-about .people-mosaic{grid-template-columns:1.1fr .8fr .8fr .8fr;grid-template-rows:330px 260px}
+.people-about .people-mosaic__item:first-child{grid-row:1/3;grid-column:1/2}
+.people-about .people-mosaic__item:nth-child(2){grid-column:2/4}
+.people-about .people-mosaic__item:nth-child(3){grid-column:4/5}
+.people-about .people-mosaic__item:nth-child(4){grid-column:2/3}
+.people-about .people-mosaic__item:nth-child(5){grid-column:3/4}
+.people-about .people-mosaic__item:nth-child(6){grid-column:4/5}
+.people-about .people-mosaic__item:nth-child(7){display:none}
+.people-about__seventh{display:grid;grid-template-columns:minmax(270px,.55fr) 1fr;gap:44px;align-items:center;margin-top:16px;padding:28px;border:1px solid #cfdae7;background:#fff}
+.people-about__seventh-media{height:420px;overflow:hidden;background:#eef3f8}.people-about__seventh-media img{width:100%;height:100%;object-fit:contain;object-position:center center;background:#fff}
+.people-about__seventh-copy .ref-label{color:#1767e8}.people-about__seventh-copy h3{margin:12px 0 14px;color:#071a38;font:600 clamp(31px,3.2vw,46px)/1 "Space Grotesk",sans-serif;letter-spacing:-.035em}.people-about__seventh-copy p{max-width:600px;margin:0;color:#596a7d;font-size:14px;line-height:1.7}.people-about__seventh-copy .button{margin-top:24px}
+
+/* Desktop art direction: portrait 05 is the dedicated full-body feature,
+   while portrait 07 stays visible in the mosaic. Each portrait appears once. */
+@media(min-width:1051px){
+  .people-about .people-mosaic__item:nth-child(5){display:none}
+  .people-about .people-mosaic__item:nth-child(6){grid-column:3/4}
+  .people-about .people-mosaic__item:nth-child(7){display:block;grid-column:4/5}
+}
+
+.ref-about-leaders--editorial{padding-top:72px}.ref-about-leaders--editorial .leadership-grid{margin-top:30px}
+.ref-about-leaders--editorial .leadership-card{border-radius:0;box-shadow:none;border-color:#d5dfe9;background:#fff}
+.ref-about-leaders--editorial .leadership-card__portrait{aspect-ratio:4/4.7;overflow:hidden;background:#eef3f8}.ref-about-leaders--editorial .leadership-card__portrait img{width:100%;height:100%;object-fit:cover}.ref-about-leaders--editorial .leadership-card__body{padding:20px 18px 22px}.ref-about-leaders--editorial .leadership-card__body>p:not(.eyebrow):not(.leadership-card__role):not(.leadership-card__links){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+@media(max-width:1050px){
+  .people-editorial__head{grid-template-columns:1fr;gap:18px}.people-about .people-mosaic{grid-template-columns:repeat(2,1fr);grid-template-rows:360px 280px 280px}.people-about .people-mosaic__item:first-child,.people-about .people-mosaic__item:nth-child(2),.people-about .people-mosaic__item:nth-child(3),.people-about .people-mosaic__item:nth-child(4),.people-about .people-mosaic__item:nth-child(5),.people-about .people-mosaic__item:nth-child(6){grid-column:auto;grid-row:auto}.people-about .people-mosaic__item:nth-child(7){display:block}.people-about__seventh{display:none}.people-route{grid-template-columns:repeat(3,1fr)}.people-route__label{grid-column:1/-1;padding:14px 0}.people-route span{border-top:1px solid #d7e0ea}.people-home-preview .people-mosaic{grid-template-columns:1.15fr .85fr;grid-template-rows:360px 260px}.people-home-preview .people-mosaic__item:nth-child(3){grid-column:1/-1}.people-home-preview__footer{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:680px){
+  .people-about{padding:64px 0}.people-editorial__head h2{font-size:clamp(40px,12vw,60px)}.people-mosaic,.people-about .people-mosaic,.people-home-preview .people-mosaic{display:grid;grid-template-columns:1fr;grid-template-rows:none}.people-mosaic__item,.people-about .people-mosaic__item,.people-home-preview .people-mosaic__item{height:330px;grid-column:auto!important;grid-row:auto!important}.people-home-preview .people-mosaic__item:nth-child(3){grid-column:auto}.people-about .people-mosaic__item:nth-child(7){display:block}.people-route{grid-template-columns:1fr 1fr}.people-route__label{grid-column:1/-1}.people-mosaic__label{left:15px;right:15px}.people-mosaic__label small{display:none}.people-home-preview__footer .button{width:100%;justify-content:center}
+}

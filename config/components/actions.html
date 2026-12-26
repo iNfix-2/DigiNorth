@@ -1,0 +1,5 @@
+{% comment %}What can be done with a record. The next step is orange; the less common ones wait under More.{% endcomment %}{% load ui %}{% if actions %}<div class="actions">
+  {% for label, url in actions|slice:":3" %}<a class="button {% if forloop.first and next_action %}next{% else %}quiet{% endif %}" href="{{ url }}"{% if url|slice:":4" == "http" %} target="_blank" rel="noopener"{% endif %}>{{ label }}</a>{% endfor %}
+  {% if actions|length == 4 %}{% for label, url in actions|slice:"3:" %}<a class="button quiet" href="{{ url }}">{{ label }}</a>{% endfor %}
+  {% elif actions|length > 4 %}<details class="disclosure"><summary class="button quiet">More{% icon "chevron-down" %}</summary><div class="dropdown">{% for label, url in actions|slice:"3:" %}<a class="dropdown-item" href="{{ url }}">{{ label }}</a>{% endfor %}</div></details>{% endif %}
+</div>{% endif %}

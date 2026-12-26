@@ -1,0 +1,2913 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="{% static 'js/public-form-theme.js' %}"></script>
+    <script defer src="{% static 'js/public-form-motion.js' %}"></script>
+    <title>Submit Your Hackathon Idea — DigiNorth</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --brand-blue: #0052FF;
+            --brand-blue-hover: #0043CC;
+            --brand-blue-light: #E8F0FF;
+            --brand-blue-border: #D1E0FF;
+            --navy-dark: #0A142F;
+            --navy-light: #1E293B;
+            --gray-50: #F8FAFC;
+            --gray-100: #F1F5F9;
+            --gray-200: #E2E8F0;
+            --gray-300: #CBD5E1;
+            --gray-400: #94A3B8;
+            --gray-500: #64748B;
+            --gray-600: #475569;
+            --white: #FFFFFF;
+            --error: #EF4444;
+            --success: #10B981;
+            --success-light: #D1FAE5;
+
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -1px rgb(0 0 0 / 0.03);
+            --shadow-lg: 0 15px 35px -10px rgba(0, 50, 150, 0.05), 0 0 1px 1px rgba(0, 0, 0, 0.03);
+
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+            --radius-2xl: 24px;
+
+            --transition: all 0.2s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #f4f8ff;
+            font-family: 'Outfit', sans-serif;
+            color: var(--navy-dark);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Background Aesthetics */
+        .bg-watermark {
+            position: fixed;
+            right: -100px;
+            top: 20%;
+            width: 800px;
+            height: 800px;
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 0;
+            background-image: url("{% static 'images/digi.png' %}");
+            background-repeat: no-repeat;
+            background-size: contain;
+            background-position: center right;
+            transform: rotate(5deg);
+        }
+
+        .tech-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url("{% static 'images/diginorth-circuit-field.webp' %}") center/cover no-repeat;
+            opacity: 0.24;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Header */
+        .portal-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 3rem;
+            position: relative;
+            z-index: 100;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .portal-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--navy-dark);
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+
+        .portal-brand img {
+            height: 38px;
+            animation: hackathon-mark-ready .7s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        .portal-brand-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.12rem;
+        }
+
+        .portal-brand-copy>span:first-child {
+            line-height: 1;
+        }
+
+        .portal-system {
+            color: var(--brand-blue);
+            font: 500 0.58rem/1.2 'JetBrains Mono', monospace;
+            letter-spacing: .03em;
+            opacity: 0;
+            animation: hackathon-system-ready .35s .65s ease forwards;
+        }
+
+        @keyframes hackathon-mark-ready {
+            from {
+                opacity: 0;
+                transform: translateY(6px) scale(.94);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        @keyframes hackathon-system-ready {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .invite-approved-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--white);
+            color: var(--gray-600);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .invite-approved-pill .check-icon {
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1.5px solid var(--success);
+        }
+
+        .invite-approved-pill .check-icon svg {
+            width: 10px;
+            height: 10px;
+            stroke-width: 3;
+        }
+
+        /* Main Container */
+        .portal-container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem 4rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* WELCOME SCREEN */
+        .welcome-screen {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 5rem;
+            align-items: center;
+            padding: 2rem 0;
+        }
+
+        .hackathon-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: transparent;
+            color: var(--brand-blue);
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border: 1px solid var(--brand-blue-border);
+            margin-bottom: 2rem;
+        }
+
+        .hackathon-pill svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .welcome-title {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.02em;
+            color: var(--navy-dark);
+            margin-bottom: 1.5rem;
+        }
+
+        .welcome-title .highlight {
+            color: var(--brand-blue);
+        }
+
+        .welcome-desc {
+            font-size: 1.125rem;
+            line-height: 1.6;
+            color: var(--gray-500);
+            margin-bottom: 3rem;
+            max-width: 520px;
+        }
+
+        .welcome-status-cards {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .welcome-status-card {
+            flex: 1;
+            padding: 1rem;
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .w-status-icon {
+            color: var(--brand-blue);
+        }
+
+        .w-status-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .w-status-title {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--navy-dark);
+        }
+
+        .w-status-sub {
+            font-size: 0.75rem;
+            color: var(--gray-400);
+        }
+
+        .benefits-list {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 3rem;
+        }
+
+        .benefit-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .benefit-item:last-child {
+            border-bottom: none;
+        }
+
+        .benefit-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--white);
+            border: 1px solid var(--brand-blue-border);
+            color: var(--brand-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .benefit-icon svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .benefit-text {
+            font-size: 0.95rem;
+            color: var(--navy-dark);
+            font-weight: 500;
+        }
+
+        .confidential-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            margin-bottom: 2rem;
+            max-width: 300px;
+        }
+
+        .confidential-notice svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .welcome-right {
+            position: relative;
+        }
+
+        .hero-emblem-card {
+            width: 100%;
+            aspect-ratio: 1;
+            background: var(--white);
+            border-radius: var(--radius-2xl);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-emblem-card img {
+            width: 100%;
+            height: auto;
+        }
+
+        .code-deco-top {
+            position: absolute;
+            top: -40px;
+            left: -30px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--gray-400);
+        }
+
+        .code-deco-lines {
+            position: absolute;
+            top: -20px;
+            left: -20px;
+            width: 120px;
+            height: 60px;
+            border-left: 1px solid var(--brand-blue-border);
+            border-top: 1px solid var(--brand-blue-border);
+            z-index: 1;
+        }
+
+        .code-deco-lines::before {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--brand-blue);
+            top: -3px;
+            left: -3px;
+        }
+
+        .terminal-box {
+            position: absolute;
+            bottom: -20px;
+            left: -40px;
+            background: var(--white);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--brand-blue-border);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            color: var(--brand-blue);
+            line-height: 1.6;
+            z-index: 3;
+        }
+
+        /* FORM CARD CONTAINER */
+        .form-wrapper {
+            display: block;
+        }
+
+        .form-card {
+            background: var(--white);
+            border-radius: var(--radius-2xl);
+            padding: 3.5rem 4.5rem;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(209, 224, 255, .75);
+            position: relative;
+        }
+
+        .floating-dev-label {
+            position: absolute;
+            left: -180px;
+            top: 150px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .floating-dev-label::after {
+            content: '';
+            width: 40px;
+            height: 20px;
+            border-right: 1px solid var(--brand-blue-border);
+            border-top: 1px solid var(--brand-blue-border);
+            margin-top: 0.5rem;
+        }
+
+        /* Progress Indicator */
+        .progress-wrapper {
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .progress-line {
+            position: absolute;
+            top: 16px;
+            left: 10%;
+            right: 10%;
+            height: 1px;
+            background-color: var(--gray-200);
+            z-index: 1;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--brand-blue);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.42rem;
+            width: 126px;
+        }
+
+        .step-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 7px;
+            background-color: var(--white);
+            border: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font: 700 0.72rem/1 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: var(--gray-400);
+            transition: var(--transition);
+        }
+
+        .step-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--gray-400);
+            text-align: center;
+        }
+
+        .step-code {
+            color: var(--gray-400);
+            font: 600 0.61rem/1 'JetBrains Mono', monospace;
+            letter-spacing: .07em;
+        }
+
+        .step-item.active .step-circle {
+            border-color: var(--brand-blue);
+            background-color: var(--brand-blue);
+            color: var(--white);
+        }
+
+        .step-item.active .step-label {
+            color: var(--brand-blue);
+            font-weight: 600;
+        }
+
+        .step-item.active .step-code {
+            color: var(--brand-blue);
+        }
+
+        .step-item.completed .step-circle {
+            border-color: var(--brand-blue);
+            background-color: var(--brand-blue);
+            color: transparent;
+        }
+
+        .step-item.completed .step-circle::after {
+            content: "";
+            position: absolute;
+            width: 10px;
+            height: 5px;
+            border-left: 2px solid white;
+            border-bottom: 2px solid white;
+            transform: rotate(-45deg);
+            margin-top: -2px;
+        }
+
+        .step-item.completed .step-label {
+            color: var(--gray-500);
+        }
+
+        /* Steps */
+        .step-content {
+            display: none;
+            opacity: 0;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        .step-header {
+            margin-bottom: 2.5rem;
+            position: relative;
+        }
+
+        .dev-pill {
+            display: inline-block;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--brand-blue);
+            background: var(--brand-blue-light);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+            font-weight: 500;
+        }
+
+        .dev-pill-right {
+            position: absolute;
+            top: 0;
+            right: 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--gray-400);
+        }
+
+        .step-title {
+            font-size: 2.25rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--navy-dark);
+            letter-spacing: -0.01em;
+            scroll-margin-top: 100px;
+        }
+
+        .step-title .highlight {
+            color: var(--brand-blue);
+        }
+
+        .step-desc {
+            color: var(--gray-500);
+            font-size: 0.95rem;
+        }
+
+        /* Form Fields */
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            color: var(--navy-dark);
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 0.9375rem;
+            color: var(--navy-dark);
+            background-color: var(--white);
+            transition: var(--transition);
+            outline: none;
+        }
+
+        input:focus,
+        textarea:focus {
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px var(--brand-blue-light);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: var(--gray-400);
+            font-weight: 300;
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .help-text {
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            margin-top: 0.5rem;
+            display: block;
+        }
+
+        /* Cards - Generic */
+        .card-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .card-grid-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .card-grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .card-grid-4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .card-grid-auto {
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        }
+
+        .select-card {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            background-color: var(--white);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            user-select: none;
+        }
+
+        .select-card:hover {
+            border-color: var(--brand-blue-border);
+            background: #f8fbff;
+        }
+
+        .select-card.selected {
+            border-color: var(--brand-blue);
+            background-color: var(--white);
+            box-shadow: 0 0 0 1px var(--brand-blue);
+        }
+
+        .select-card input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        /* Card specific layouts */
+        .card-icon-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex: 1;
+        }
+
+        .card-icon-wrapper {
+            color: var(--brand-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-icon-wrapper svg {
+            width: 20px;
+            height: 20px;
+            stroke-width: 1.5;
+        }
+
+        .card-text-wrapper {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--navy-dark);
+        }
+
+        .card-subtitle {
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            margin-top: 2px;
+        }
+
+        .indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+            border: 1.5px solid var(--gray-300);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .indicator.radio {
+            border-radius: 50%;
+        }
+
+        .select-card.selected .indicator {
+            border-color: var(--brand-blue);
+            background: var(--brand-blue);
+        }
+
+        .select-card.selected .indicator.radio::after {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--white);
+        }
+
+        .select-card.selected .indicator:not(.radio)::after {
+            content: "✓";
+            color: var(--white);
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        /* Custom specific card styles */
+        .role-card {
+            padding: 0.875rem 1rem;
+        }
+
+        .role-card .card-icon-wrapper {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: var(--white);
+            border: 1px solid var(--gray-100);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .role-card .card-icon-wrapper svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .category-card {
+            padding: 0.75rem 1rem;
+        }
+
+        .category-card .card-icon-wrapper {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: var(--gray-50);
+            color: var(--gray-400);
+        }
+
+        .category-card .card-icon-wrapper svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .category-card.selected {
+            background-color: var(--brand-blue-light);
+        }
+
+        .role-card .card-icon-wrapper,
+        .category-card .card-icon-wrapper {
+            color: var(--gray-400);
+            transition: color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .role-card.selected .card-icon-wrapper,
+        .category-card.selected .card-icon-wrapper,
+        .role-card:focus-within .card-icon-wrapper,
+        .category-card:focus-within .card-icon-wrapper {
+            color: var(--brand-blue);
+        }
+
+        /* Implementation Tasks */
+        .task-card {
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .task-number {
+            background: var(--brand-blue-light);
+            color: var(--brand-blue);
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .task-card textarea {
+            border: none;
+            padding: 0;
+            min-height: 80px;
+            background: transparent;
+        }
+
+        .task-card textarea:focus {
+            box-shadow: none;
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 1.5px dashed var(--gray-300);
+            border-radius: var(--radius-lg);
+            padding: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            background: var(--white);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--brand-blue);
+            background: var(--gray-50);
+        }
+
+        .upload-icon {
+            color: var(--brand-blue);
+        }
+
+        .upload-icon svg {
+            width: 36px;
+            height: 36px;
+            stroke-width: 1.5;
+        }
+
+        .upload-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upload-title {
+            font-weight: 500;
+            color: var(--navy-dark);
+            font-size: 0.95rem;
+        }
+
+        .upload-title span {
+            color: var(--brand-blue);
+            font-weight: 600;
+        }
+
+        .upload-sub {
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            margin-top: 0.25rem;
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .or-divider {
+            text-align: center;
+            color: var(--gray-300);
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 1.5rem 0;
+            position: relative;
+        }
+
+        .or-divider::before,
+        .or-divider::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: var(--gray-200);
+        }
+
+        .or-divider::before {
+            left: 0;
+        }
+
+        .or-divider::after {
+            right: 0;
+        }
+
+        .url-input-wrapper {
+            position: relative;
+        }
+
+        .url-input-wrapper svg {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-400);
+            width: 16px;
+            height: 16px;
+        }
+
+        .url-input-wrapper input {
+            padding-left: 2.75rem;
+        }
+
+        /* Minimal Checkboxes for Step 6 */
+        .minimal-radio {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .minimal-radio input {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 1.5px solid var(--gray-300);
+            border-radius: 50%;
+            outline: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--white);
+        }
+
+        .minimal-radio input:checked {
+            border-color: var(--brand-blue);
+            background: var(--white);
+        }
+
+        .minimal-radio input:checked::after {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--brand-blue);
+            border-radius: 50%;
+        }
+
+        .minimal-radio-label {
+            font-size: 0.9rem;
+            color: var(--navy-dark);
+        }
+
+        .agreement-card {
+            display: flex;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            background: var(--white);
+            margin-bottom: 0.75rem;
+        }
+
+        .agreement-card input {
+            width: 18px;
+            height: 18px;
+            border: 1.5px solid var(--gray-300);
+            border-radius: 4px;
+            appearance: none;
+            cursor: pointer;
+            margin-right: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .agreement-card input:checked {
+            background: var(--brand-blue);
+            border-color: var(--brand-blue);
+        }
+
+        .agreement-card input:checked::after {
+            content: '✓';
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .bottom-privacy-notice {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.5rem;
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            margin-top: 2rem;
+            font-size: 0.8125rem;
+            color: var(--gray-500);
+        }
+
+        .bottom-privacy-notice svg {
+            color: var(--brand-blue);
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Actions */
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--gray-100);
+            position: relative;
+        }
+
+        .action-decoration {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            color: var(--gray-300);
+            font-family: 'JetBrains Mono', monospace;
+            letter-spacing: 2px;
+            font-size: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.875rem 2rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background-color: var(--brand-blue);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--brand-blue-hover);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--navy-dark);
+            border: 1px solid var(--gray-300);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--gray-50);
+        }
+
+        .has-error input,
+        .has-error textarea,
+        .has-error .select-card {
+            border-color: var(--error);
+        }
+
+        .error-msg {
+            color: var(--error);
+            font-size: 0.75rem;
+            margin-top: 0.35rem;
+            display: none;
+        }
+
+        .has-error .error-msg {
+            display: block;
+        }
+
+        .validation-summary {
+            display: none;
+            margin: 0 0 1.5rem;
+            padding: 0.85rem 1rem;
+            border: 1px solid #fecaca;
+            border-left: 3px solid var(--error);
+            border-radius: var(--radius-md);
+            background: #fff7f7;
+            color: #991b1b;
+            font-size: 0.9rem;
+        }
+
+        .validation-summary.visible {
+            display: block;
+        }
+
+        .select-card:focus-within,
+        .agreement-card:focus-within,
+        .minimal-radio:focus-within {
+            outline: 3px solid var(--brand-blue-light);
+            outline-offset: 2px;
+        }
+
+        /* Success Screen */
+        .success-screen {
+            display: none;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .success-icon-wrapper {
+            position: relative;
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .success-icon {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background-color: var(--success);
+            color: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 8px var(--success-light);
+        }
+
+        .success-icon svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .success-screen h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--navy-dark);
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.01em;
+        }
+
+        .success-screen p {
+            color: var(--gray-500);
+            font-size: 1.05rem;
+            max-width: 580px;
+            margin: 0 auto 2rem;
+            line-height: 1.6;
+        }
+
+        .submission-id-pill {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+            min-width: 250px;
+            padding: 1rem 1.15rem;
+            background: var(--white);
+            color: var(--navy-dark);
+            border: 1px solid var(--brand-blue-border);
+            border-radius: 6px;
+            font-family: var(--font-mono, 'JetBrains Mono', monospace);
+            margin-bottom: 2.5rem;
+            text-align: left;
+        }
+
+        .submission-id-pill span {
+            color: var(--gray-500);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+        }
+
+        .submission-id-pill strong {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--navy-dark);
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .submission-id-pill i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .success-reassurance {
+            max-width: 510px !important;
+            font-size: 0.95rem !important;
+        }
+
+        .success-screen .success-steps-grid,
+        .success-screen .terminal-footer,
+        .success-screen .bottom-privacy-notice,
+        .success-screen .success-redirect-note {
+            display: none;
+        }
+
+        .success-steps-header {
+            position: relative;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .success-steps-header span {
+            background: var(--white);
+            padding: 0 1rem;
+            color: var(--gray-400);
+            font-size: 0.8125rem;
+            font-weight: 500;
+            position: relative;
+            z-index: 2;
+        }
+
+        .success-steps-header::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--gray-200);
+            z-index: 1;
+        }
+
+        .success-steps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            text-align: left;
+            margin-bottom: 2rem;
+        }
+
+        .success-step-card {
+            padding: 1.5rem;
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .ssc-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--brand-blue-light);
+            color: var(--brand-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ssc-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .ssc-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--navy-dark);
+        }
+
+        .ssc-desc {
+            font-size: 0.8125rem;
+            color: var(--gray-500);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 900px) {
+            .portal-nav {
+                padding: 1.15rem 1.5rem;
+            }
+
+            .portal-container {
+                padding: .5rem 1rem 3rem;
+            }
+
+            .form-card {
+                padding: 2.5rem 2rem;
+            }
+
+            .floating-dev-label {
+                display: none;
+            }
+
+            .card-grid-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .card-grid-3,
+            .card-grid-auto {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .success-steps-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 620px) {
+            .portal-brand {
+                font-size: 1.08rem;
+            }
+
+            .portal-brand img {
+                height: 32px;
+            }
+
+            .portal-system {
+                display: none;
+            }
+
+            .invite-approved-pill {
+                padding: .45rem .65rem;
+                font-size: .72rem;
+            }
+
+            .portal-container {
+                padding-inline: .65rem;
+            }
+
+            .form-card {
+                padding: 1.65rem 1rem;
+                border-radius: var(--radius-xl);
+            }
+
+            .progress-wrapper {
+                margin-bottom: 2.25rem;
+                overflow: hidden;
+            }
+
+            .progress-line {
+                left: 8%;
+                right: 8%;
+                top: 14px;
+            }
+
+            .progress-steps {
+                gap: .25rem;
+            }
+
+            .step-item {
+                min-width: 0;
+                width: auto;
+                flex: 1;
+            }
+
+            .step-circle {
+                width: 28px;
+                height: 28px;
+            }
+
+            .step-code {
+                display: none;
+            }
+
+            .step-label {
+                max-width: 100%;
+                font-size: .54rem;
+                white-space: normal;
+                line-height: 1.15;
+            }
+
+            .step-title {
+                font-size: 1.65rem;
+            }
+
+            .form-row,
+            .card-grid-2,
+            .card-grid-3,
+            .card-grid-4,
+            .card-grid-auto {
+                grid-template-columns: 1fr;
+            }
+
+            .select-card {
+                min-height: 48px;
+                padding: .85rem .9rem;
+            }
+
+            .form-actions {
+                gap: .7rem;
+            }
+
+            .action-decoration {
+                display: none;
+            }
+
+            .btn {
+                padding: .8rem 1rem;
+                font-size: .84rem;
+            }
+
+            .success-screen h2 {
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+
+            .portal-brand img,
+            .portal-system {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .terminal-footer {
+            background: var(--gray-50);
+            border: 1px dashed var(--gray-300);
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        .terminal-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+
+        .success-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/public-form-theme.css' %}">
+</head>
+
+<body class="hackathon-form-page">
+
+    <div class="tech-grid"></div>
+    <div class="bg-watermark"></div>
+
+    <nav class="portal-nav">
+        <a href="{% url 'pages:home' %}" class="portal-brand">
+            <img src="{% static 'images/digi.png' %}" alt="DigiNorth Logo">
+            <span>DigiNorth</span>
+        </a>
+        <div class="public-form-context">
+            <strong>Hackathon Submission</strong>
+            <small>Build your idea. Form your team. Create impact.</small>
+        </div>
+        <div class="portal-nav-actions">
+            <div class="dn-theme-control" data-theme-control role="group" aria-label="Appearance">
+                <span class="dn-sr-only">Appearance</span>
+                <button class="dn-theme-option" type="button" data-theme-option="system"
+                    aria-pressed="false">System</button>
+                <button class="dn-theme-option" type="button" data-theme-option="light"
+                    aria-pressed="false">Light</button>
+                <button class="dn-theme-option" type="button" data-theme-option="dark"
+                    aria-pressed="false">Dark</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="portal-container hackathon-layout">
+
+        <aside class="desktop-identity-panel hackathon-identity-panel" aria-label="DigiNorth Hackathon build status">
+            <p class="identity-eyebrow">DIGINORTH_HACKATHON / 2026</p>
+            <div class="build-visual" data-dn-build="hackathon" aria-hidden="true">
+                <span class="build-node build-node--identity">// builder<br>.identify()</span>
+                <span class="build-node build-node--stack">// team<br>.compose()</span>
+                <img class="build-mark" src="{% static 'images/digi.png' %}" alt="">
+                <span class="build-node build-node--network">// idea<br>.compile()</span>
+                <span class="build-node build-node--community">// project<br>.submit()</span>
+            </div>
+            <div class="system-sequence" aria-hidden="true">
+                <span>&gt; hackathon.initialize()</span>
+                <span>&gt; builder.identify()</span>
+                <span>&gt; team.compose()</span>
+                <span>&gt; build.plan()</span>
+                <span>&gt; ✓ builder.ready</span>
+            </div>
+            <h1 class="identity-title">Build. Ship.<br><span>Impact.</span></h1>
+            <div class="identity-divider"></div>
+            <p class="identity-description">Turn your ideas into real-world solutions. Build for the future, ship with
+                purpose.</p>
+        </aside>
+
+        <!-- FORM APPLICATION PORTAL -->
+        <div class="form-wrapper" id="form-wrapper">
+
+            <div class="floating-dev-label">
+                // participant submission access
+            </div>
+
+            <div class="form-card">
+                <!-- Progress Indicator -->
+                <div class="progress-wrapper">
+                    <div class="progress-line">
+                        <div class="progress-fill" id="progress-bar"></div>
+                    </div>
+
+                    <div class="progress-steps">
+                        <div class="step-item active" id="indicator-1">
+                            <div class="step-circle">01</div>
+                            <div class="step-code">BUILDER_01</div>
+                            <div class="step-label">Participant</div>
+                        </div>
+                        <div class="step-item" id="indicator-2">
+                            <div class="step-circle">02</div>
+                            <div class="step-code">TEAM_02</div>
+                            <div class="step-label">Skills & Team</div>
+                        </div>
+                        <div class="step-item" id="indicator-3">
+                            <div class="step-circle">03</div>
+                            <div class="step-code">IDEA_03</div>
+                            <div class="step-label">Idea</div>
+                        </div>
+                        <div class="step-item" id="indicator-4">
+                            <div class="step-circle">04</div>
+                            <div class="step-code">BUILD_04</div>
+                            <div class="step-label">Implementation</div>
+                        </div>
+                        <div class="step-item" id="indicator-5">
+                            <div class="step-circle">05</div>
+                            <div class="step-code">SUBMIT_05</div>
+                            <div class="step-label">Submission</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="hackathon-form" method="post"
+                    action="{% if token %}{% url 'pages:hackathon_submit_token' token=token %}{% elif is_standalone_registration %}{% url 'pages:hackathon_register' %}{% else %}{% url 'pages:hackathon_submit' %}{% endif %}"
+                    enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="validation-summary" id="hackathon-validation-summary" role="alert" aria-live="polite">
+                    </div>
+
+                    <!-- STEP 1: PARTICIPANT INFORMATION -->
+                    <div class="step-content active" id="step-1">
+                        <div class="step-header">
+                            <div class="dev-pill">builder.identify()</div>
+                            <h2 class="step-title" tabindex="-1">Participant <span class="highlight">Information</span>
+                            </h2>
+                            <p class="step-desc">Tell us about yourself and your team.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="full_name">1. Full name</label>
+                            <input type="text" id="full_name" name="full_name" required
+                                placeholder="Enter your full name">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="email">2. Email address</label>
+                            <input type="email" id="email" name="email" required placeholder="Enter your email address">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="phone">3. Phone number or preferred contact handle</label>
+                            <input type="text" id="phone" name="phone" required
+                                placeholder="Enter phone number or handle (e.g., +234 800 123 4567 or @yourhandle)">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required" for="location">4. Location (City, Country)</label>
+                            <input type="text" id="location" name="location" required
+                                placeholder="Enter your city and country">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">5. Are you submitting this idea as an individual or as a
+                                team?</label>
+                            <div class="card-grid card-grid-2">
+                                <label class="select-card selected">
+                                    <input type="radio" name="submission_type" value="Individual" checked required>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="background:var(--brand-blue-light); border:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="12" cy="7" r="4"></circle>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title">Individual</span>
+                                            <span class="card-subtitle">Submitting as a solo participant</span>
+                                        </div>
+                                    </div>
+                                    <div class="indicator radio"></div>
+                                </label>
+                                <label class="select-card">
+                                    <input type="radio" name="submission_type" value="Team">
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper" style="border:none; color:var(--gray-400);"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="9" cy="7" r="4"></circle>
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title" style="color:var(--gray-600);">Team</span>
+                                            <span class="card-subtitle">Submitting as a team</span>
+                                        </div>
+                                    </div>
+                                    <div class="indicator radio"></div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div id="team-fields-group" style="display: none;">
+                            <div class="form-group">
+                                <label class="required" for="team_name">6. If you are submitting as a team, what is your team name?</label>
+                                <input type="text" id="team_name" name="team_name" placeholder="Enter your team name" value="{{ form.team_name.value|default:'' }}">
+                            </div>
+                            <div class="form-group" id="team-members-section">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                                    <label class="required" style="margin-bottom: 0;">7. List the names and contact details of your team members.</label>
+                                    <span id="team-members-count-badge" style="font-size: 0.8rem; font-weight: 600; color: var(--blue-400, #38bdf8); background: rgba(56, 189, 248, 0.1); padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.25);">1 / 5</span>
+                                </div>
+                                <textarea id="team_members" name="team_members" style="display: none;">{{ form.team_members.value|default:'' }}</textarea>
+                                <div id="team-members-container" style="display: flex; flex-direction: column; gap: 14px;">
+                                    <!-- Dynamic member cards -->
+                                </div>
+                                <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between;">
+                                    <button type="button" id="btn-add-team-member" class="button button--secondary button--small" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; border-color: rgba(56, 189, 248, 0.35); color: var(--blue-300, #7dd3fc);">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                                        Add team member
+                                    </button>
+                                    <span id="max-team-members-msg" style="display: none; font-size: 0.82rem; color: var(--gray-400, #94a3b8); font-weight: 500;">Maximum 5 team members</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: SKILLS & TEAM -->
+                    <div class="step-content" id="step-2">
+                        <div class="step-header">
+                            <div class="dev-pill">team.compose()</div>
+                            <h2 class="step-title" tabindex="-1">Skills & <span class="highlight">Team</span></h2>
+                            <p class="step-desc">Help us understand your role and what your team needs.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">8. What role would you like to play during the hackathon? (If as a
+                                team, pick for all)</label>
+                            <div class="card-grid card-grid-4">
+                                {% for option in roles %}
+                                <label class="select-card role-card technical-card" data-discipline="{{ option }}">
+                                    <input type="checkbox" name="roles" value="{{ option }}">
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"><svg viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor">
+                                                <polyline points="16 18 22 12 16 6"></polyline>
+                                                <polyline points="8 6 2 12 8 18"></polyline>
+                                            </svg></div>
+                                        <span class="card-title">{{ option }}</span>
+                                    </div>
+                                    <div class="indicator"></div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="roles_error">Select at least one role</div>
+                        </div>
+
+                        <div class="form-group" id="role_other_group" style="display: none;">
+                            <label for="role_other" class="required">Please specify your role</label>
+                            <input type="text" id="role_other" name="role_other"
+                                placeholder="e.g., Blockchain Developer">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">9. How would you describe your experience level?</label>
+                            <div class="card-grid card-grid-4">
+                                <label class="select-card">
+                                    <input type="radio" name="experience_level" value="Beginner" required>
+                                    <div class="indicator radio" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="border:none; width:auto; height:auto; background:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6">
+                                                </path>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title">Beginner</span>
+                                            <span class="card-subtitle">New to the field</span>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="select-card">
+                                    <input type="radio" name="experience_level" value="Intermediate" required>
+                                    <div class="indicator radio" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="border:none; width:auto; height:auto; background:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title">Intermediate</span>
+                                            <span class="card-subtitle">Some experience</span>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="select-card">
+                                    <input type="radio" name="experience_level" value="Advanced" required>
+                                    <div class="indicator radio" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="border:none; width:auto; height:auto; background:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <polygon
+                                                    points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                                                </polygon>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title">Advanced</span>
+                                            <span class="card-subtitle">Very experienced</span>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="select-card">
+                                    <input type="radio" name="experience_level" value="Professional" required>
+                                    <div class="indicator radio" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="border:none; width:auto; height:auto; background:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title">Professional</span>
+                                            <span class="card-subtitle">Industry expert</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">10. Do you need additional team members?</label>
+                            <div class="card-grid card-grid-2">
+                                <label class="select-card selected">
+                                    <input type="radio" name="need_team_members" value="Yes" checked required>
+                                    <div class="indicator radio" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="border:none; width:auto; height:auto; background:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="9" cy="7" r="4"></circle>
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                            </svg></div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title">Yes</span>
+                                            <span class="card-subtitle">I need more team members</span>
+                                        </div>
+                                    </div>
+                                </label>
+                                <label class="select-card">
+                                    <input type="radio" name="need_team_members" value="No">
+                                    <div class="indicator radio" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="border:none; width:auto; height:auto; background:none; color:var(--gray-400);">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="12" cy="7" r="4"></circle>
+                                            </svg>
+                                        </div>
+                                        <div class="card-text-wrapper">
+                                            <span class="card-title" style="color:var(--gray-600);">No</span>
+                                            <span class="card-subtitle">I have a complete team</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="looking_skills_group">
+                            <label for="looking_for_skills">11. If yes, what skills are you looking for?</label>
+                            <textarea id="looking_for_skills" name="looking_for_skills"
+                                placeholder="e.g., Backend developer, UI/UX designer, Data scientist..."
+                                style="min-height: 80px;"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: HACKATHON IDEA -->
+                    <div class="step-content" id="step-3">
+                        <div class="step-header">
+                            <div class="dev-pill">idea.compile()</div>
+                            <h2 class="step-title" tabindex="-1">Hackathon Idea</h2>
+                            <p class="step-desc">Define the problem, solution, and impact you want to create.</p>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="idea_title">13. What is the title of your idea?</label>
+                                <input type="text" id="idea_title" name="idea_title" required
+                                    placeholder="Enter a short, catchy title for your idea">
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="one_sentence_description">14. Describe your idea in one
+                                    sentence.</label>
+                                <input type="text" id="one_sentence_description" name="one_sentence_description"
+                                    required placeholder="Summarize your idea in a single, clear sentence">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="problem_solved">15. What problem does your idea
+                                    solve?</label>
+                                <textarea id="problem_solved" name="problem_solved" required
+                                    placeholder="Describe the problem your idea addresses"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="who_experiences_problem">16. Who experiences this
+                                    problem?</label>
+                                <textarea id="who_experiences_problem" name="who_experiences_problem" required
+                                    placeholder="Identify the people, groups, or communities affected"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="current_handling">17. How is this problem currently being
+                                    handled?</label>
+                                <textarea id="current_handling" name="current_handling" required
+                                    placeholder="Explain the current solutions or approaches in place"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="proposed_solution">18. Describe your proposed
+                                    solution.</label>
+                                <textarea id="proposed_solution" name="proposed_solution" required
+                                    placeholder="Explain how your solution addresses the problem"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="main_features">19. What are the main features of your
+                                    proposed solution?</label>
+                                <textarea id="main_features" name="main_features" required
+                                    placeholder="List the key features and functionalities"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="differentiation">20. What makes your solution different or
+                                    better than existing alternatives?</label>
+                                <textarea id="differentiation" name="differentiation" required
+                                    placeholder="Highlight what sets your solution apart"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">21. Which category best describes your idea?</label>
+                            <div class="card-grid card-grid-auto">
+                                {% for cat in categories %}
+                                <label class="select-card category-card technical-card" data-discipline="{{ cat }}">
+                                    <input type="radio" name="category" value="{{ cat }}" required>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"><svg viewBox="0 0 24 24" fill="none"
+                                                stroke="currentColor">
+                                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                            </svg></div>
+                                        <span class="card-title">{{ cat }}</span>
+                                    </div>
+                                    <div class="indicator radio" aria-hidden="true"></div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group" id="category_other_group" style="display: none;">
+                            <label for="category_other" class="required">If Other, specify</label>
+                            <input type="text" id="category_other" name="category_other" placeholder="Specify category">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required" for="target_beneficiaries">22. Who are the expected users or
+                                    beneficiaries of this solution?</label>
+                                <textarea id="target_beneficiaries" name="target_beneficiaries" required
+                                    placeholder="Describe the target users and beneficiaries"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="required" for="impact_created">23. What impact could this solution
+                                    create?</label>
+                                <textarea id="impact_created" name="impact" required
+                                    placeholder="Describe the potential impact and outcomes"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: IMPLEMENTATION PLAN -->
+                    <div class="step-content" id="step-4">
+                        <div class="step-header">
+                            <div class="dev-pill">build.plan()</div>
+                            <h2 class="step-title" tabindex="-1">Implementation <span class="highlight">Plan</span></h2>
+                            <p class="step-desc">Show how your team plans to turn this idea into reality.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">28. What are the three most important tasks your team must
+                                complete?</label>
+                            <div class="card-grid card-grid-3">
+                                <div class="task-card">
+                                    <div class="task-header">
+                                        <div class="task-number">1</div>
+                                        <span class="task-title">Task 1</span>
+                                    </div>
+                                    <textarea name="top_tasks" required placeholder="Describe this task..."></textarea>
+                                </div>
+                                <div class="task-card">
+                                    <div class="task-header">
+                                        <div class="task-number">2</div>
+                                        <span class="task-title">Task 2</span>
+                                    </div>
+                                    <textarea name="top_tasks" required placeholder="Describe this task..."></textarea>
+                                </div>
+                                <div class="task-card">
+                                    <div class="task-header">
+                                        <div class="task-number">3</div>
+                                        <span class="task-title">Task 3</span>
+                                    </div>
+                                    <textarea name="top_tasks" required placeholder="Describe this task..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">30. Do you already have any supporting materials?</label>
+                            <div class="card-grid card-grid-4">
+                                {% for mat in material_types %}
+                                <label class="select-card role-card" style="padding: 0.75rem;">
+                                    <input type="checkbox" name="supporting_materials_types" value="{{ mat }}">
+                                    <div class="indicator" style="margin-right: 0.75rem;"></div>
+                                    <div class="card-icon-left">
+                                        <div class="card-icon-wrapper"
+                                            style="width:24px;height:24px;border:none;box-shadow:none;"><svg
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z">
+                                                </path>
+                                            </svg></div>
+                                        <span class="card-title" style="font-size: 0.85rem;">{{ mat }}</span>
+                                    </div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                            <div class="error-msg" id="materials_error">Select at least one option (or "None")</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>31. Upload or share a link to any supporting materials.</label>
+
+                            <div class="upload-zone">
+                                <div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17 8 12 3 7 8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg></div>
+                                <div class="upload-text">
+                                    <span class="upload-title">Drag and drop files here, or <span>click to
+                                            browse</span></span>
+                                    <span class="upload-sub">Supports PDF, PPTX, DOCX, ZIP, PNG, JPG (Max 25MB per
+                                        file)</span>
+                                </div>
+                                <input type="file" name="supporting_file">
+                            </div>
+
+                            <div class="or-divider">OR</div>
+
+                            <div class="url-input-wrapper">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                                </svg>
+                                <input type="text" id="supporting_materials_link" name="supporting_materials_link"
+                                    placeholder="https://example.com/your-materials">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 5: SUBMISSION AND PARTICIPATION -->
+                    <div class="step-content" id="step-5">
+                        <div class="step-header">
+                            <div class="dev-pill">project.submit()</div>
+                            <h2 class="step-title" tabindex="-1">Submission & <span
+                                    class="highlight">Participation</span></h2>
+                            <p class="step-desc">Final checks before submitting your innovation.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">36. Have you worked on this idea before?</label>
+                            <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                                {% for option in previous_work_stages %}
+                                <label class="minimal-radio">
+                                    <input type="radio" name="worked_on_before" value="{{ option }}" required>
+                                    <span class="minimal-radio-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">37. What stage is the idea currently in?</label>
+                            <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                                {% for option in current_product_stages %}
+                                <label class="minimal-radio">
+                                    <input type="radio" name="current_stage" value="{{ option }}" required>
+                                    <span class="minimal-radio-label">{{ option }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">38. Can your team attend and participate for the full hackathon
+                                period?</label>
+                            <div style="display: flex; gap: 3rem;">
+                                <label class="minimal-radio">
+                                    <input type="radio" name="can_attend_full_period" value="Yes" checked required>
+                                    <span class="minimal-radio-label">Yes</span>
+                                </label>
+                                <label class="minimal-radio">
+                                    <input type="radio" name="can_attend_full_period" value="No">
+                                    <span class="minimal-radio-label">No</span>
+                                </label>
+                                <label class="minimal-radio">
+                                    <input type="radio" name="can_attend_full_period" value="Not sure">
+                                    <span class="minimal-radio-label">Not sure</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="required">39. Is your team willing to present the idea and demonstrate the
+                                prototype?</label>
+                            <div style="display: flex; gap: 3rem;">
+                                <label class="minimal-radio">
+                                    <input type="radio" name="willing_to_present" value="Yes" checked required>
+                                    <span class="minimal-radio-label">Yes</span>
+                                </label>
+                                <label class="minimal-radio">
+                                    <input type="radio" name="willing_to_present" value="No">
+                                    <span class="minimal-radio-label">No</span>
+                                </label>
+                                <label class="minimal-radio">
+                                    <input type="radio" name="willing_to_present" value="Not sure">
+                                    <span class="minimal-radio-label">Not sure</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 2rem;">
+                            <label class="agreement-card">
+                                <input type="checkbox" name="agree_review" required>
+                                <span class="card-title">40. Do you agree that the submitted idea may be reviewed by the
+                                    hackathon organizers and judges?</span>
+                            </label>
+                            <label class="agreement-card">
+                                <input type="checkbox" name="agree_rules" required>
+                                <span class="card-title">41. Do you agree to follow the hackathon rules and respect
+                                    other participants?</span>
+                            </label>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="additional_info">42. Is there anything else the organizers should know about
+                                your idea or team?</label>
+                            <textarea id="additional_info" name="additional_notes"
+                                placeholder="Share any additional context, constraints, or special requests..."></textarea>
+                        </div>
+
+                        <div class="bottom-privacy-notice">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            Your idea remains confidential and will only be reviewed by DigiNorth organizers and judges.
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-outline" id="btn-prev" style="visibility: hidden;">
+                            ← Back
+                        </button>
+
+                        <div class="action-decoration">&lt; / &gt;</div>
+
+                        <button type="button" class="btn btn-primary" id="btn-next">
+                            <span id="hackathon-next-label">Continue to Skills &amp; Team →</span>
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="btn-submit" style="display: none;">
+                            <span class="btn-text">Submit Hackathon Idea →</span>
+                            <span class="loader"></span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- SUCCESS PAGE -->
+                <div class="success-screen" id="success-screen">
+                    <div class="success-icon-wrapper">
+                        <div class="success-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <h2>Registration submitted successfully</h2>
+                    <p>Thank you for registering for the DigiNorth Hackathon. We have received your details and will review your registration. The DigiNorth team will contact you using the information you provided with the next steps.</p>
+
+                    <div class="submission-id-pill" aria-label="Registration status: Received">
+                        <span>REGISTRATION STATUS</span>
+                        <strong><i aria-hidden="true"></i>Received</strong>
+                    </div>
+
+                    <div class="success-steps-header">
+                        <span>You do not need to submit this form again. Please keep an eye on the email address and phone number you provided.</span>
+                    </div>
+
+                    <div class="success-steps-grid">
+                        <div class="success-step-card">
+                            <div class="ssc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg></div>
+                            <div>
+                                <div class="ssc-title">Idea Review</div>
+                                <div class="ssc-desc">Our judges will carefully review your idea based on innovation,
+                                    impact, and feasibility.</div>
+                            </div>
+                        </div>
+                        <div class="success-step-card">
+                            <div class="ssc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg></div>
+                            <div>
+                                <div class="ssc-title">Team Confirmation</div>
+                                <div class="ssc-desc">If you're part of a team, our system will confirm all members and
+                                    validate your submission.</div>
+                            </div>
+                        </div>
+                        <div class="success-step-card">
+                            <div class="ssc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg></div>
+                            <div>
+                                <div class="ssc-title">Hackathon Updates</div>
+                                <div class="ssc-desc">We'll keep you informed about important updates, shortlists, and
+                                    the next steps.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="terminal-footer">
+                        <div>
+                            <span style="color:var(--brand-blue);">></span> submission.received(); <span
+                                style="opacity:0.3;margin:0 0.5rem;">|</span> status: <span
+                                style="color:var(--navy-dark);">queued_for_review</span> <span
+                                style="opacity:0.3;margin:0 0.5rem;">|</span> timestamp: <span id="time_stamp"></span>
+                        </div>
+                        <div class="terminal-dot"></div>
+                    </div>
+
+                    <div class="success-actions">
+                        <a href="{% url 'pages:home' %}" class="btn btn-primary"
+                            style="padding: 0.875rem 2.5rem;">Return to DigiNorth →</a>
+                    </div>
+                    <p class="success-redirect-note" role="status">Your registration remains received for review.</p>
+
+                    <div class="bottom-privacy-notice"
+                        style="justify-content: center; background: transparent; border: none; padding: 0;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        Your idea remains confidential and will only be reviewed by DigiNorth organizers and judges.
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const formWrapper = document.getElementById('form-wrapper');
+
+            const form = document.getElementById('hackathon-form');
+            const steps = document.querySelectorAll('.step-content');
+            const indicators = document.querySelectorAll('.step-item');
+            const progressBarFill = document.getElementById('progress-bar');
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            const btnSubmit = document.getElementById('btn-submit');
+            const successScreen = document.getElementById('success-screen');
+            const validationSummary = document.getElementById('hackathon-validation-summary');
+            const nextLabel = document.getElementById('hackathon-next-label');
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const successStorageKey = `diginorth:hackathon-registration-success:${window.location.pathname}`;
+            const nextLabels = [
+                'Continue to Skills & Team →',
+                'Continue to Idea →',
+                'Continue to Implementation →',
+                'Review Submission →',
+            ];
+
+            let currentStep = 0;
+            const totalSteps = steps.length;
+
+            const showSuccessState = ({ persist = false, scroll = false } = {}) => {
+                form.style.display = 'none';
+                document.querySelector('.progress-wrapper').style.display = 'none';
+                document.querySelector('.floating-dev-label').style.display = 'none';
+
+                const topPill = document.getElementById('top-status-badge');
+                if (topPill) {
+                    topPill.style.color = 'var(--success)';
+                    topPill.style.borderColor = 'var(--success-light)';
+                    topPill.querySelector('span').textContent = 'Registration Received';
+                }
+
+                successScreen.style.display = 'block';
+                if (persist) {
+                    try { window.sessionStorage.setItem(successStorageKey, 'received'); } catch (error) { /* Storage is optional. */ }
+                }
+                if (scroll) successScreen.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+            };
+
+            try {
+                if (window.sessionStorage.getItem(successStorageKey) === 'received') showSuccessState();
+            } catch (error) { /* Storage is optional. */ }
+
+            // Team member cards dynamic system
+            const submissionTypeTeam = document.querySelector('input[name="submission_type"][value="Team"]');
+            const teamFieldsGroup = document.getElementById('team-fields-group');
+            const teamNameInput = document.getElementById('team_name');
+            const teamMembersInput = document.getElementById('team_members');
+            const teamMembersContainer = document.getElementById('team-members-container');
+            const btnAddTeamMember = document.getElementById('btn-add-team-member');
+            const maxTeamMembersMsg = document.getElementById('max-team-members-msg');
+            const teamMembersCountBadge = document.getElementById('team-members-count-badge');
+
+            let teamMembersData = [];
+
+            const initTeamMembersData = () => {
+                const existingVal = (teamMembersInput?.value || '').trim();
+                const postedNames = Array.from(document.querySelectorAll('input[name="team_member_name"]')).map(el => el.value);
+                const postedContacts = Array.from(document.querySelectorAll('input[name="team_member_contact"]')).map(el => el.value);
+
+                if (postedNames.length > 0) {
+                    teamMembersData = [];
+                    for (let i = 0; i < postedNames.length; i++) {
+                        if (postedNames[i] || postedContacts[i]) {
+                            teamMembersData.push({ name: postedNames[i] || '', contact: postedContacts[i] || '' });
+                        }
+                    }
+                } else if (existingVal) {
+                    const lines = existingVal.split('\n').map(l => l.trim()).filter(Boolean);
+                    teamMembersData = lines.map(line => {
+                        const parts = line.split(/\s*[\u2014\u2013-]\s*/);
+                        if (parts.length >= 2) {
+                            return { name: parts[0], contact: parts.slice(1).join(' - ') };
+                        }
+                        return { name: line, contact: '' };
+                    });
+                }
+
+                if (teamMembersData.length === 0) {
+                    teamMembersData = [{ name: '', contact: '' }];
+                }
+                if (teamMembersData.length > 5) {
+                    teamMembersData = teamMembersData.slice(0, 5);
+                }
+            };
+
+            const syncTeamMembersInput = () => {
+                if (!teamMembersInput) return;
+                const formatted = teamMembersData
+                    .filter(m => m.name.trim() || m.contact.trim())
+                    .map(m => (m.name.trim() && m.contact.trim()) ? `${m.name.trim()} — ${m.contact.trim()}` : (m.name.trim() || m.contact.trim()));
+                teamMembersInput.value = formatted.join('\n');
+            };
+
+            const renderTeamMembers = () => {
+                if (!teamMembersContainer) return;
+                teamMembersContainer.innerHTML = '';
+
+                const count = teamMembersData.length;
+                if (teamMembersCountBadge) {
+                    teamMembersCountBadge.textContent = `${count} / 5`;
+                }
+
+                if (count >= 5) {
+                    if (btnAddTeamMember) btnAddTeamMember.style.display = 'none';
+                    if (maxTeamMembersMsg) maxTeamMembersMsg.style.display = 'inline-block';
+                } else {
+                    if (btnAddTeamMember) btnAddTeamMember.style.display = 'inline-flex';
+                    if (maxTeamMembersMsg) maxTeamMembersMsg.style.display = 'none';
+                }
+
+                teamMembersData.forEach((member, index) => {
+                    const card = document.createElement('div');
+                    card.className = 'team-member-card';
+                    card.setAttribute('data-index', index);
+                    card.style.cssText = 'background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; padding: 16px; transition: opacity 0.25s ease, transform 0.25s ease;';
+
+                    const showRemove = count > 1;
+
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <span style="font-weight: 600; font-size: 0.85rem; color: var(--gray-200, #e2e8f0); text-transform: uppercase; letter-spacing: 0.05em;">
+                                <span style="color: var(--blue-400, #38bdf8); margin-right: 6px;">0${index + 1}</span> Team Member
+                            </span>
+                            ${showRemove ? `
+                                <button type="button" class="btn-remove-team-member" data-index="${index}" aria-label="Remove team member ${index + 1}" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 4px; opacity: 0.85; transition: opacity 0.2s ease;">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    Remove
+                                </button>
+                            ` : ''}
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+                            <div>
+                                <label style="font-size: 0.8rem; font-weight: 500; color: var(--gray-300, #cbd5e1); margin-bottom: 4px; display: block;">Name <span style="color: #f87171;">*</span></label>
+                                <input type="text" name="team_member_name" class="team-member-name-input" data-index="${index}" placeholder="Enter team member's name" value="${member.name.replace(/"/g, '&quot;')}" style="width: 100%; border-radius: 6px; padding: 8px 12px; font-size: 0.88rem; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); color: #fff;">
+                            </div>
+                            <div>
+                                <label style="font-size: 0.8rem; font-weight: 500; color: var(--gray-300, #cbd5e1); margin-bottom: 4px; display: block;">Contact details <span style="color: #f87171;">*</span></label>
+                                <input type="text" name="team_member_contact" class="team-member-contact-input" data-index="${index}" placeholder="Enter phone number, email, or contact handle" value="${member.contact.replace(/"/g, '&quot;')}" style="width: 100%; border-radius: 6px; padding: 8px 12px; font-size: 0.88rem; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); color: #fff;">
+                            </div>
+                        </div>
+                    `;
+
+                    teamMembersContainer.appendChild(card);
+                });
+
+                teamMembersContainer.querySelectorAll('.team-member-name-input').forEach(input => {
+                    input.addEventListener('input', (e) => {
+                        const idx = parseInt(e.target.dataset.index, 10);
+                        if (teamMembersData[idx]) {
+                            teamMembersData[idx].name = e.target.value;
+                            syncTeamMembersInput();
+                        }
+                    });
+                });
+
+                teamMembersContainer.querySelectorAll('.team-member-contact-input').forEach(input => {
+                    input.addEventListener('input', (e) => {
+                        const idx = parseInt(e.target.dataset.index, 10);
+                        if (teamMembersData[idx]) {
+                            teamMembersData[idx].contact = e.target.value;
+                            syncTeamMembersInput();
+                        }
+                    });
+                });
+
+                teamMembersContainer.querySelectorAll('.btn-remove-team-member').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const idx = parseInt(e.currentTarget.dataset.index, 10);
+                        if (teamMembersData.length > 1) {
+                            teamMembersData.splice(idx, 1);
+                            renderTeamMembers();
+                            syncTeamMembersInput();
+                        }
+                    });
+                });
+
+                syncTeamMembersInput();
+            };
+
+            initTeamMembersData();
+            renderTeamMembers();
+
+            if (btnAddTeamMember) {
+                btnAddTeamMember.addEventListener('click', () => {
+                    if (teamMembersData.length < 5) {
+                        teamMembersData.push({ name: '', contact: '' });
+                        renderTeamMembers();
+                        const newNameInputs = teamMembersContainer.querySelectorAll('.team-member-name-input');
+                        if (newNameInputs.length > 0) {
+                            newNameInputs[newNameInputs.length - 1].focus();
+                        }
+                    }
+                });
+            }
+
+            document.querySelectorAll('input[name="submission_type"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    if (submissionTypeTeam && submissionTypeTeam.checked) {
+                        teamFieldsGroup.style.display = 'block';
+                        if (teamNameInput) teamNameInput.required = true;
+                        if (teamMembersData.length === 0) {
+                            teamMembersData = [{ name: '', contact: '' }];
+                            renderTeamMembers();
+                        }
+                    } else {
+                        teamFieldsGroup.style.display = 'none';
+                        if (teamNameInput) {
+                            teamNameInput.required = false;
+                            teamNameInput.value = '';
+                        }
+                        teamMembersData = [{ name: '', contact: '' }];
+                        renderTeamMembers();
+                        if (teamMembersInput) teamMembersInput.value = '';
+                    }
+                });
+            });
+
+            if (submissionTypeTeam && submissionTypeTeam.checked) {
+                teamFieldsGroup.style.display = 'block';
+                if (teamNameInput) teamNameInput.required = true;
+            }
+
+            // Roles Other logic
+            const roleOtherCheckbox = document.querySelector('input[name="roles"][value="Other"]');
+            const roleOtherGroup = document.getElementById('role_other_group');
+            const roleOtherInput = document.getElementById('role_other');
+
+            if (roleOtherCheckbox) {
+                document.querySelectorAll('input[name="roles"]').forEach(cb => {
+                    cb.addEventListener('change', () => {
+                        if (roleOtherCheckbox.checked) {
+                            roleOtherGroup.style.display = 'block';
+                            roleOtherInput.required = true;
+                        } else {
+                            roleOtherGroup.style.display = 'none';
+                            roleOtherInput.required = false;
+                            roleOtherInput.value = '';
+                        }
+                    });
+                });
+            }
+
+            // Need Team Members logic
+            const needTeamYes = document.querySelector('input[name="need_team_members"][value="Yes"]');
+            const lookingSkillsGroup = document.getElementById('looking_skills_group');
+            const lookingSkillsInput = document.getElementById('looking_for_skills');
+
+            document.querySelectorAll('input[name="need_team_members"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    if (needTeamYes && needTeamYes.checked) {
+                        lookingSkillsGroup.style.display = 'block';
+                        lookingSkillsInput.required = true;
+                    } else {
+                        lookingSkillsGroup.style.display = 'none';
+                        lookingSkillsInput.required = false;
+                        lookingSkillsInput.value = '';
+                    }
+                });
+            });
+
+            // Category Other logic
+            const categoryOtherRadio = document.querySelector('input[name="category"][value="Other"]');
+            const categoryOtherGroup = document.getElementById('category_other_group');
+            const categoryOtherInput = document.getElementById('category_other');
+
+            if (categoryOtherRadio) {
+                document.querySelectorAll('input[name="category"]').forEach(r => {
+                    r.addEventListener('change', () => {
+                        if (categoryOtherRadio.checked) {
+                            categoryOtherGroup.style.display = 'block';
+                            categoryOtherInput.required = true;
+                        } else {
+                            categoryOtherGroup.style.display = 'none';
+                            categoryOtherInput.required = false;
+                            categoryOtherInput.value = '';
+                        }
+                    });
+                });
+            }
+
+            const disciplineIcon = (discipline) => {
+                const value = discipline.toLowerCase();
+                const paths = value.includes('frontend') ? '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8M12 18v4M9 9l-2 2 2 2M15 9l2 2-2 2"/>' :
+                    value.includes('backend') ? '<rect x="4" y="3" width="16" height="6" rx="2"/><rect x="4" y="15" width="16" height="6" rx="2"/><path d="M8 6h.01M8 18h.01M12 9v6"/>' :
+                        value.includes('mobile') ? '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>' :
+                            value.includes('data analyst') ? '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>' :
+                                value.includes('data scientist') ? '<ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5M5 12v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7"/>' :
+                                    value.includes('artificial') || value.includes('machine learning') ? '<path d="M9 3v3M15 3v3M6 9H3M6 15H3M21 9h-3M21 15h-3M9 21v-3M15 21v-3"/><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 12h6M12 9v6"/>' :
+                                        value.includes('cyber') || value.includes('security') || value.includes('defence') ? '<path d="M12 3 4.5 6v5c0 4.7 3.2 8.2 7.5 10 4.3-1.8 7.5-5.3 7.5-10V6L12 3Z"/><path d="m9 12 2 2 4-4"/>' :
+                                            value.includes('ui/ux') ? '<path d="m14 4 6 6-9.5 9.5-5-5L14 4Z"/><path d="m12 6 6 6M4 20l4-4"/>' :
+                                                value.includes('business') || value.includes('market') ? '<circle cx="10" cy="10" r="5"/><path d="m14 14 6 6M7 10h6M10 7v6"/>' :
+                                                    value.includes('product') ? '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>' :
+                                                        value.includes('writing') ? '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h5"/>' :
+                                                            value.includes('presenter') ? '<rect x="4" y="4" width="16" height="11" rx="1"/><path d="M12 15v5M8 20h8M8 8h8"/>' :
+                                                                value.includes('education') ? '<path d="m3 9 9-5 9 5-9 5-9-5Z"/><path d="M7 12v4c2.5 2 7.5 2 10 0v-4M21 9v6"/>' :
+                                                                    value.includes('health') ? '<path d="M20.8 8.5c0 6-8.8 11.5-8.8 11.5S3.2 14.5 3.2 8.5A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.8 1.5Z"/>' :
+                                                                        value.includes('finance') ? '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>' :
+                                                                            value.includes('governance') || value.includes('civic') ? '<path d="m3 10 9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>' :
+                                                                                value.includes('climate') || value.includes('environment') ? '<path d="M20 4C11 4 5 8 5 15c0 3 2 5 5 5 7 0 10-8 10-16Z"/><path d="M4 20c3-4 6-6 11-9"/>' :
+                                                                                    value.includes('transport') ? '<path d="M3 7h12v9H3zM15 10h3l3 3v3h-6z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>' :
+                                                                                        value.includes('social') ? '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M15 20v-1a4 4 0 0 1 5-3.9"/>' :
+                                                                                            '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>';
+                return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+            };
+
+            document.querySelectorAll('.technical-card').forEach(card => {
+                const wrapper = card.querySelector('.card-icon-wrapper');
+                if (wrapper) wrapper.innerHTML = disciplineIcon(card.dataset.discipline);
+            });
+
+            // Add selected class to cards
+            document.querySelectorAll('.select-card input').forEach(input => {
+                if (input.checked) input.closest('.select-card')?.classList.add('selected');
+                input.addEventListener('change', (e) => {
+                    const card = e.target.closest('.select-card');
+                    if (input.type === 'radio') {
+                        document.querySelectorAll(`input[name="${input.name}"]`).forEach(r => {
+                            r.closest('.select-card').classList.remove('selected');
+                            // For styling non-selected icons
+                            const iconWrapper = r.closest('.select-card').querySelector('.card-icon-wrapper');
+                            if (iconWrapper) iconWrapper.style.color = 'var(--gray-400)';
+                        });
+                        if (input.checked) {
+                            card.classList.add('selected');
+                            const iconWrapper = card.querySelector('.card-icon-wrapper');
+                            if (iconWrapper && !iconWrapper.style.background) iconWrapper.style.color = 'var(--brand-blue)';
+                        }
+                    } else {
+                        if (input.checked) card.classList.add('selected');
+                        else card.classList.remove('selected');
+                    }
+                });
+            });
+
+            lookingSkillsInput.required = Boolean(needTeamYes && needTeamYes.checked);
+
+            const clearValidationSummary = () => {
+                validationSummary.textContent = '';
+                validationSummary.classList.remove('visible');
+            };
+
+            const scrollToStepTop = () => {
+                const heading = steps[currentStep].querySelector('.step-title');
+                formWrapper.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+                if (heading) window.setTimeout(() => heading.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+            };
+
+            const showValidationFailure = (targets) => {
+                const uniqueTargets = [...new Set(targets)];
+                const count = uniqueTargets.length;
+                validationSummary.textContent = `Please review ${count} required field${count === 1 ? '' : 's'} before continuing.`;
+                validationSummary.classList.add('visible');
+                const first = uniqueTargets[0];
+                if (!first) return;
+                first.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+                window.setTimeout(() => first.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+            };
+
+            const updateUI = () => {
+                steps.forEach((step, index) => {
+                    if (index === currentStep) {
+                        step.classList.add('active');
+                    } else {
+                        step.classList.remove('active');
+                    }
+                });
+
+                indicators.forEach((indicator, index) => {
+                    indicator.classList.remove('active', 'completed');
+
+                    if (index < currentStep) {
+                        indicator.classList.add('completed');
+                    } else if (index === currentStep) {
+                        indicator.classList.add('active');
+                    }
+                });
+
+                const progress = (currentStep / (totalSteps - 1)) * 100;
+                progressBarFill.style.width = `${progress}%`;
+                document.dispatchEvent(new CustomEvent('diginorth:form-step', { detail: { scope: 'hackathon', step: currentStep } }));
+
+                btnPrev.style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+
+                if (currentStep === totalSteps - 1) {
+                    btnNext.style.display = 'none';
+                    btnSubmit.style.display = 'inline-flex';
+                } else {
+                    btnNext.style.display = 'inline-flex';
+                    btnSubmit.style.display = 'none';
+                    nextLabel.textContent = nextLabels[currentStep];
+                }
+            };
+
+            const validateCheckboxes = (name, errorId, invalidTargets) => {
+                const checked = document.querySelectorAll(`input[name="${name}"]:checked`).length > 0;
+                const errorEl = document.getElementById(errorId);
+                const group = errorEl?.closest('.form-group');
+                if (errorEl) {
+                    if (!checked) {
+                        errorEl.style.display = 'block';
+                        group?.classList.add('has-error');
+                        const grid = group?.querySelector('.card-grid');
+                        if (grid) {
+                            grid.setAttribute('tabindex', '-1');
+                            invalidTargets.push(grid);
+                        }
+                        return false;
+                    }
+                    errorEl.style.display = 'none';
+                    group?.classList.remove('has-error');
+                }
+                return true;
+            };
+
+            const validateStep = (stepIndex) => {
+                const step = steps[stepIndex];
+                const inputs = step.querySelectorAll('input[required], select[required], textarea[required]');
+                let isValid = true;
+                const invalidTargets = [];
+
+                inputs.forEach(input => {
+                    if (!input.checkValidity()) {
+                        isValid = false;
+                        const group = input.closest('.form-group');
+                        group?.classList.add('has-error');
+                        let error = group?.querySelector('.error-msg');
+                        if (!error && group) {
+                            error = document.createElement('div');
+                            error.className = 'error-msg';
+                            group.appendChild(error);
+                        }
+                        if (error && !error.id) error.textContent = input.validationMessage || 'This field is required.';
+                        if (input.type === 'radio') {
+                            const target = group?.querySelector('.card-grid') || input;
+                            target.setAttribute('tabindex', '-1');
+                            invalidTargets.push(target);
+                        } else {
+                            invalidTargets.push(input);
+                        }
+                    } else {
+                        input.closest('.form-group')?.classList.remove('has-error');
+                    }
+                });
+
+                if (stepIndex === 0 && submissionTypeTeam && submissionTypeTeam.checked) {
+                    if (teamNameInput && !teamNameInput.value.trim()) {
+                        isValid = false;
+                        teamNameInput.closest('.form-group')?.classList.add('has-error');
+                        invalidTargets.push(teamNameInput);
+                    }
+                    let hasValidMember = false;
+                    let memberError = false;
+                    teamMembersData.forEach((m, idx) => {
+                        const nameEmpty = !m.name.trim();
+                        const contactEmpty = !m.contact.trim();
+                        if (nameEmpty && contactEmpty) {
+                            // ignore completely blank optional cards
+                        } else if (nameEmpty || contactEmpty) {
+                            memberError = true;
+                        } else {
+                            hasValidMember = true;
+                        }
+                    });
+                    if (memberError || !hasValidMember) {
+                        isValid = false;
+                        const sec = document.getElementById('team-members-section');
+                        sec?.classList.add('has-error');
+                        let error = sec?.querySelector('.error-msg');
+                        if (!error && sec) {
+                            error = document.createElement('div');
+                            error.className = 'error-msg';
+                            sec.appendChild(error);
+                        }
+                        if (error) {
+                            error.textContent = memberError
+                                ? 'Both name and contact details are required for each team member.'
+                                : 'Please list at least one team member.';
+                        }
+                        if (teamMembersContainer && teamMembersContainer.firstElementChild) {
+                            invalidTargets.push(teamMembersContainer.firstElementChild);
+                        }
+                    } else {
+                        document.getElementById('team-members-section')?.classList.remove('has-error');
+                    }
+                } else if (stepIndex === 1) {
+                    if (!validateCheckboxes('roles', 'roles_error', invalidTargets)) isValid = false;
+                } else if (stepIndex === 3) {
+                    if (!validateCheckboxes('supporting_materials_types', 'materials_error', invalidTargets)) isValid = false;
+                }
+
+                if (isValid) clearValidationSummary();
+                else showValidationFailure(invalidTargets);
+                return isValid;
+            };
+
+            btnNext.addEventListener('click', () => {
+                if (validateStep(currentStep)) {
+                    currentStep++;
+                    updateUI();
+                    scrollToStepTop();
+                }
+            });
+
+            btnPrev.addEventListener('click', () => {
+                if (currentStep > 0) {
+                    currentStep--;
+                    updateUI();
+                    scrollToStepTop();
+                }
+            });
+
+            document.querySelectorAll('input, select, textarea').forEach(input => {
+                input.addEventListener('input', () => {
+                    input.closest('.form-group')?.classList.remove('has-error');
+                    clearValidationSummary();
+                });
+                input.addEventListener('change', () => {
+                    input.closest('.form-group')?.classList.remove('has-error');
+                    clearValidationSummary();
+                });
+            });
+
+            const resetSubmitState = () => {
+                const btnText = btnSubmit.querySelector('.btn-text');
+                const loader = btnSubmit.querySelector('.loader');
+                btnSubmit.disabled = false;
+                if (btnText) btnText.textContent = 'Submit Hackathon Idea →';
+                if (loader) loader.style.display = 'none';
+            };
+
+            const showServerErrors = (payload) => {
+                const errors = payload?.errors || {};
+                const firstFieldName = Object.keys(errors).find(name => name !== '__all__');
+                const firstInput = firstFieldName ? form.querySelector(`[name="${firstFieldName}"]`) : null;
+                if (!firstInput) return false;
+                const owningStep = firstInput.closest('.step-content');
+                const stepIndex = [...steps].indexOf(owningStep);
+                if (stepIndex >= 0) {
+                    currentStep = stepIndex;
+                    updateUI();
+                }
+                const group = firstInput.closest('.form-group');
+                group?.classList.add('has-error');
+                let errorEl = group?.querySelector('.error-msg');
+                if (!errorEl && group) {
+                    errorEl = document.createElement('div');
+                    errorEl.className = 'error-msg';
+                    group.appendChild(errorEl);
+                }
+                if (errorEl) errorEl.textContent = errors[firstFieldName][0];
+                const focusTarget = group?.querySelector('.card-grid') || firstInput;
+                focusTarget.setAttribute('tabindex', '-1');
+                focusTarget.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+                window.setTimeout(() => focusTarget.focus({ preventScroll: true }), reduceMotion ? 0 : 250);
+                return true;
+            };
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+
+                if (validateStep(currentStep)) {
+                    btnSubmit.disabled = true;
+                    const btnText = btnSubmit.querySelector('.btn-text');
+                    const loader = btnSubmit.querySelector('.loader');
+
+                    if (btnText) btnText.textContent = 'Submitting...';
+                    if (loader) loader.style.display = 'inline-block';
+
+                    const formData = new FormData(form);
+                    fetch(form.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                        .then(async response => {
+                            const payload = await response.json().catch(() => ({ success: false, message: 'The server returned an invalid response.' }));
+                            if (response.ok && payload.success) {
+                                document.dispatchEvent(new CustomEvent('diginorth:form-success', { detail: { scope: 'hackathon' } }));
+                                showSuccessState({ persist: true, scroll: true });
+                            } else {
+                                const error = new Error(payload.message || 'We could not submit your idea. Please review the form and try again.');
+                                error.payload = payload;
+                                throw error;
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            validationSummary.textContent = error.message || 'There was an error submitting your hackathon idea. Please try again.';
+                            validationSummary.classList.add('visible');
+                            showServerErrors(error.payload);
+                            resetSubmitState();
+                        });
+                } else {
+                    resetSubmitState();
+                }
+            });
+
+            updateUI();
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}The DigiNorth Ecosystem{% endblock %}
+{% block content %}
+<section class="vibe-eco-hero ref-grid-bg">
+  <div class="vibe-eco-glow" aria-hidden="true"></div>
+  <div class="ref-shell vibe-eco-hero__grid">
+    <div class="vibe-eco-copy">
+      <span class="vibe-hero-pill">DN // CONNECTED ECOSYSTEM</span>
+      <h1>One system for people to <em>learn, connect, build,</em> and launch.</h1>
+      <p>DigiNorth connects community, practical learning, problem validation, public work, and opportunities so each part of the ecosystem can hand useful progress to the next.</p>
+      <div class="vibe-eco-actions"><a class="button button--light" href="#ecosystem-entry">Find your place</a><a class="dn-text-link" href="{% url 'pages:community_register' %}">Join DigiNorth <span>→</span></a></div>
+      <div class="vibe-eco-principles" aria-label="Ecosystem principles"><span>Open entry</span><span>Connected pathways</span><span>Return loop</span></div>
+    </div>
+    <div class="vibe-eco-architecture" aria-label="Connected DigiNorth ecosystem pathway">
+      <div class="vibe-eco-architecture__label">Discover</div>
+      <div class="vibe-eco-node-row">
+        <a class="vibe-eco-node" href="{% url 'pages:community' %}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20v-1.5A4.5 4.5 0 0 1 7 14h3a4.5 4.5 0 0 1 4.5 4.5V20m1-6h1.5a4.5 4.5 0 0 1 4.5 4.5V20"/></svg></span><strong>Community</strong><small>Discover & connect</small></a>
+        <a class="vibe-eco-node" href="{% url 'pages:academy' %}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3 9 9-5 9 5-9 5-9-5Zm4 3.2V17c2.9 2.1 7.1 2.1 10 0v-4.8M21 9v6"/></svg></span><strong>Academy</strong><small>Learn & practise</small></a>
+        <a class="vibe-eco-node" href="{% url 'pages:buildlab' %}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M14.5 5.5a5 5 0 0 0-6.6 6.6L3 17l4 4 4.9-4.9a5 5 0 0 0 6.6-6.6l-3 3-4-4 3-3Z"/></svg></span><strong>BuildLab</strong><small>Validate & build</small></a>
+        <a class="vibe-eco-node" href="{% url 'pages:projects' %}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m8.5 7-5 5 5 5m7-10 5 5-5 5M14 4l-4 16"/></svg></span><strong>Projects</strong><small>Publish approved work</small></a>
+        <a class="vibe-eco-node" href="{% url 'pages:events' %}"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8h16v11H4V8Zm4 0V5h8v3M3 12h18M9 12v2h6v-2"/></svg></span><strong>Opportunities</strong><small>Meet, show & connect</small></a>
+      </div>
+      <div class="vibe-eco-loop" aria-label="Ecosystem return loop"><span>Learn</span><span>Build</span><span>Contribute</span><span>Return</span></div>
+    </div>
+  </div>
+</section>
+<section class="ref-eco-cards" id="ecosystem-pathways">
+  <div class="ref-shell">
+    <div class="ref-eco-cards__rail" aria-hidden="true"></div>
+    <div class="ref-eco-cards__grid">
+      <article class="ref-eco-card"><div class="ref-eco-card__copy"><p class="ref-label">Community</p><h3>Discover & connect</h3><p>Find people, events, and opportunities that match your interests and goals.</p></div><div class="ref-eco-card__media"><img class="ref-img" src="https://images.pexels.com/photos/33001996/pexels-photo-33001996.jpeg?auto=compress&cs=tinysrgb&w=1800" alt="Community members gathered at a community centre in Nigeria" loading="lazy"></div></article>
+      <article class="ref-eco-card"><div class="ref-eco-card__copy"><p class="ref-label">Academy</p><h3>Learn & practise</h3><p>Strengthen your skills through hands-on learning, mentorship, and peer practice.</p></div><div class="ref-eco-card__media"><img class="ref-img" src="https://images.pexels.com/photos/19895774/pexels-photo-19895774.jpeg?auto=compress&cs=tinysrgb&w=1800" alt="Students using laptops in a collaborative technical class" loading="lazy"></div></article>
+      <article class="ref-eco-card"><div class="ref-eco-card__copy"><p class="ref-label">BuildLab</p><h3>Build & launch</h3><p>Turn ideas into working products with tools, guidance, evidence, and a supportive environment.</p></div><div class="ref-eco-card__media"><img class="ref-img" src="https://images.pexels.com/photos/19895773/pexels-photo-19895773.jpeg?auto=compress&cs=tinysrgb&w=1800" alt="Developer coding beside electronics tools at a technical workbench" loading="lazy"></div></article>
+    </div>
+  </div>
+</section>
+<section class="eco-entry ref-grid-bg" id="ecosystem-entry">
+  <div class="ref-shell">
+    <div class="eco-entry__head"><div><p class="ref-label">Find your place in the ecosystem</p><h2>Start with what you need <em>right now.</em></h2></div><p>You do not have to move through DigiNorth in one fixed order. Choose the part of the ecosystem that matches your next useful step, then move across the system as your needs change.</p></div>
+    <div class="eco-entry__grid">
+      <a href="{% url 'pages:community' %}"><span>01</span><strong>I need people and opportunities.</strong><p>Meet builders, discover activity, and find where you can participate.</p><b>Enter Community →</b></a>
+      <a href="{% url 'pages:academy' %}"><span>02</span><strong>I need practical capability.</strong><p>Use structured learning and practice to strengthen what you can actually do.</p><b>Explore Academy →</b></a>
+      <a href="{% url 'pages:buildlab' %}"><span>03</span><strong>I have a problem or idea to test.</strong><p>Move from assumptions to evidence, prototypes, testing, and documented learning.</p><b>Enter BuildLab →</b></a>
+      <a href="{% url 'pages:projects' %}"><span>04</span><strong>I want to see or contribute to real work.</strong><p>Explore approved public project records and contribution opportunities when available.</p><b>Browse Projects →</b></a>
+      <a href="{% url 'pages:events' %}"><span>05</span><strong>I want to join live activity.</strong><p>See published events, programmes, showcases, workshops, and registration status.</p><b>View Events →</b></a>
+    </div>
+    <div class="eco-entry__handoff"><div><p class="ref-label">How the system hands work forward</p><h3>People become capable. Capability becomes evidence. Evidence becomes public work.</h3></div><ol><li><b>Community</b><span>creates connection and context</span></li><li><b>Academy</b><span>strengthens practical capability</span></li><li><b>BuildLab</b><span>turns problems into tested evidence</span></li><li><b>Projects</b><span>makes approved work visible and contributable</span></li></ol></div>
+    <div class="eco-entry__cta"><div><strong>Not sure where to begin?</strong><span>Community is the broadest entry point if you want to explore before choosing a pathway.</span></div><a class="button button--light" href="{% url 'pages:community_register' %}">Join DigiNorth</a></div>
+  </div>
+</section>
+{% endblock %}

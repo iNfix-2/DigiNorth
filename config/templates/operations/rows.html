@@ -1,0 +1,11 @@
+{% load ui %}{% if rows %}<ul class="records">
+  {% for row in rows %}<li><a href="{{ row.url }}">
+    {% if row.day %}<time class="day" datetime="{{ row.day|date:'c' }}" aria-hidden="true"><b>{{ row.day|date:"j" }}</b>{{ row.day|date:"M" }}</time>{% elif row.photo %}<img class="avatar" src="{{ row.photo }}" alt="" width="44" height="44" loading="lazy">{% elif row.person %}<span class="avatar" aria-hidden="true">{{ row.title|initials }}</span>{% else %}<span class="record-icon">{% icon row.icon %}</span>{% endif %}
+    <span class="record-main"><strong>{{ row.title }}</strong>
+      {% if row.facts %}<span class="record-facts">{% for icon_name, text in row.facts %}<span{% if icon_name == "circle-alert" %} class="is-late"{% elif not icon_name %} class="is-reference"{% endif %}>{% if icon_name %}{% icon icon_name %}{% endif %}<span>{{ text }}</span></span>{% endfor %}</span>{% endif %}
+      {% if row.description %}<span class="record-note">{{ row.description }}</span>{% endif %}</span>
+    {% if row.progress is not None %}<span class="record-progress{% if row.progress_label %} is-labelled{% endif %}"><progress value="{{ row.progress }}" max="100" aria-label="{{ row.progress_label|default:'Progress' }}"></progress><small>{% if row.progress_label %}{{ row.progress_label }} {% endif %}{{ row.progress }}%</small></span>{% endif %}
+    {% if row.status and not quiet %}<span class="record-state"><span class="tag {{ row.status|tone }}">{{ row.status }}</span></span>{% endif %}
+    {% icon "chevron-right" %}</a></li>{% endfor %}
+</ul>{% elif why %}<div class="empty is-guided">{% icon "inbox" %}<div><p><strong>{{ none }}</strong></p><p>{{ why }}</p>{% if link %}<a class="button quiet small" href="{{ link.1 }}">{{ link.0 }}{% icon "arrow-right" %}</a>{% endif %}</div></div>
+{% else %}<p class="empty">{% icon "inbox" %}<span>{{ none|default:"No matching records in this workspace." }}{% if link %} <a href="{{ link.1 }}">{{ link.0 }}</a>{% endif %}</span></p>{% endif %}

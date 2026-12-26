@@ -1,0 +1,16 @@
+{% load ui %}<form method="post" enctype="multipart/form-data" class="{% if not bare %}panel {% endif %}composer"{% if action %} action="{{ action }}"{% endif %} data-composer>
+  {% csrf_token %}
+  <div class="composer-row">
+    {% if my_photo %}<img class="avatar" src="{% url 'people:own_photo' %}" alt="" width="40" height="40">{% else %}<span class="avatar" aria-hidden="true">{{ my_initials }}</span>{% endif %}
+    <div class="composer-text"><label for="post-body" class="visually-hidden">{{ prompt|default:"Write a post" }}</label>
+      <textarea id="post-body" name="body" rows="3" maxlength="3000" required placeholder="{{ placeholder }}" data-grow></textarea></div>
+  </div>
+  <div class="composer-tools">
+    {% if not entry %}<label class="composer-select"><span class="visually-hidden">Kind of post</span><select name="kind"><option value="update">Update</option><option value="question">Question</option><option value="showcase">Show and tell</option></select></label>
+    {% if projects %}<label class="composer-select"><span class="visually-hidden">Project</span><select name="project"><option value="">Not about a project</option>{% for p in projects %}<option value="{{ p.pk }}"{% if p.pk == chosen_project %} selected{% endif %}>Update on {{ p.title }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
+    <label class="button quiet small composer-file">{% icon "image" %}<span data-picked-label>Add a picture</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-shrink class="visually-hidden"></label>
+    <details class="composer-link"><summary class="button quiet small">{% icon "link" %}<span>Add a link</span></summary><label class="visually-hidden" for="post-link">Link</label><input id="post-link" type="url" name="link" maxlength="500" placeholder="https://"></details>
+    {% if audience %}<small class="composer-audience">{% icon "users" %}Everyone in DigiNorth can see it</small>{% endif %}
+    <button type="submit" class="button composer-send">{% icon "send" %}{{ button|default:"Post" }}</button>
+  </div>
+</form>

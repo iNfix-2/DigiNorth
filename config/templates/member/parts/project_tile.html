@@ -1,0 +1,6 @@
+{% load static ui %}{% url 'project-page' row.project.pk as open_url %}<article class="m-card m-projecttile">
+  <div class="m-cover"><a href="{{ open_url }}" tabindex="-1" aria-hidden="true"><img src="{% static 'images/member/cover-'|add:row.cover_name %}" alt="" width="400" height="150" loading="lazy"></a>
+    {% include "member/parts/save_button.html" with project=row.project saved=row.saved %}</div>
+  <a class="m-pcopy" href="{{ open_url }}"><h3>{{ row.project.title }}</h3>{% if row.blurb %}<p>{{ row.blurb }}</p>{% endif %}
+    <span class="m-pair m-row"><span class="m-chips">{% for tag in row.tags %}<span class="m-tag {% if row.good %}good{% else %}gray{% endif %}">{{ tag }}</span>{% endfor %}</span>{% if row.minutes %}<small>{{ row.minutes }} min</small>{% endif %}</span></a>
+</article>

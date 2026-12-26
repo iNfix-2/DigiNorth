@@ -1,0 +1,35 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% comment %}Member Home, as approved in the member design (screens 01–04). Wide: two columns, two-thirds / one-third.
+At 960 px and below one column: greeting, next step, activity, progress, meeting, projects, collaborators.
+Every panel comes from dashboard/member_home.home(). Nothing here is sample data.{% endcomment %}
+{% block body_class %} m-home{% endblock %}
+{% block extra_assets %}{% if home.learning %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endif %}{% endblock %}
+{% block page_guide %}{% endblock %}
+{% block head %}
+<div class="m-pair m-hello">
+  <h1>{{ heading }} <span class="m-wave" aria-hidden="true">👋</span></h1>
+  <p class="m-date m-row">{% icon "calendar-days" %}<time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"l, j F Y" }}</time>{% if workspace.identity.development_only %} <span class="m-tag gray">Demo data</span>{% endif %}</p>
+</div>
+{% endblock %}
+{% block content %}
+<div class="m-columns m-homegrid">
+  <div class="m-stack">
+    {% include "member/parts/next_step.html" with act=home.action %}
+    {% include "member/parts/activity.html" with feed=home.activity %}
+    <section class="m-homeprojects" aria-labelledby="m-projects-title">
+      <div class="m-pair m-section-title"><h2 id="m-projects-title">Projects for you</h2><a class="m-link" href="{% url 'open-projects' %}">All projects</a></div>
+      {% if home.projects %}<div class="m-two">{% for card in home.projects %}{% include "member/parts/project_card.html" %}{% endfor %}</div>
+      {% else %}<div class="m-card">{% include "member/parts/empty.html" with icon_name="folder-kanban" text="No project matches you right now. See every team that’s looking for people on Projects." %}</div>{% endif %}
+    </section>
+  </div>
+  <div class="m-stack">
+    {% if home.progress %}{% include "member/parts/progress.html" with work=home.progress firsts=home.firsts %}
+    {% else %}<section class="m-card m-progress" aria-labelledby="m-progress-title"><div class="m-pair m-progress-head"><h2 id="m-progress-title">My progress</h2></div>
+      {% include "member/parts/empty.html" with icon_name="clipboard-list" text="No open assignments. New work from your cohort will appear here." %}</section>{% endif %}
+    {% if home.learning %}{% include "member/parts/learning_card.html" with learn=home.learning %}{% endif %}
+    {% if home.meeting %}{% include "member/parts/meeting.html" with meeting=home.meeting %}
+    {% else %}<section class="m-card m-rsvp"><h2>Coming up</h2>{% include "member/parts/empty.html" with icon_name="calendar-days" text="Waiting for the team to schedule the next meeting. It will appear here." %}</section>{% endif %}
+    {% include "member/parts/collaborators.html" with people=home.people %}
+  </div>
+</div>
+{% endblock %}

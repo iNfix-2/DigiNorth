@@ -1,0 +1,14 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block tools %}<a class="m-link" href="{% url 'people:action' 'profile' 0 %}?field=interests">{% icon "sliders-horizontal" %}Edit interests</a>{% endblock %}
+{% block content %}
+{% if waiting_total %}<p class="m-note m-row" id="requests-note">{% icon "bell" %}<span>{{ waiting_total }} request{{ waiting_total|pluralize }} to join your projects {% if waiting_total == 1 %}is{% else %}are{% endif %} waiting. Open the project to answer.</span></p>{% endif %}
+<div class="m-stack">
+  <nav class="m-tabs" aria-label="Which projects">{% for key, label, on, count in tabs %}<a href="?tab={{ key }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  {% if tiles %}<div class="m-projectgrid">{% for row in tiles %}{% include "member/parts/project_tile.html" %}{% endfor %}</div>
+  {% else %}<section class="m-card m-empty-state"><span class="m-circle">{% icon "folder-kanban" %}</span><p>{{ empty }}</p>
+    {% if tab == "for-you" %}<a class="m-btn soft sm" href="{% url 'people:action' 'profile' 0 %}?field=interests">Add interests</a>{% elif tab != "all" %}<a class="m-link" href="?tab=all">See all projects</a>{% endif %}</section>{% endif %}
+  {% if mine %}<section class="m-card m-pad m-stacks" aria-labelledby="lead-title"><h2 id="lead-title">Projects you lead</h2>
+    <ul class="m-list">{% for item in mine %}<li><a class="m-rowlink" href="{% url 'project-page' item.project.pk %}"><span class="m-circle">{% icon "folder-kanban" %}</span>
+      <span><b>{{ item.project.title }}</b><small>{% if item.waiting %}{{ item.waiting|length }} request{{ item.waiting|pluralize }} waiting · {% endif %}{% if item.opening %}Open to new members{% else %}Not open to new members{% endif %}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

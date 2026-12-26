@@ -1,0 +1,65 @@
+{% extends "member/page.html" %}{% load ui static member_shell %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'learn' as back %}{% include "member/crumb.html" with url=back label="Learn" %}
+  <section class="m-card m-pad m-flow" aria-labelledby="space-title">
+    <div class="m-pair m-wrap"><span class="m-tag{% if match.status == 'active' %} good{% elif match.status == 'proposed' %} gold{% else %} gray{% endif %}">{{ match.get_status_display }}</span>{% if match.started %}<span class="m-subtle">Since {{ match.started|date:"j F Y" }}</span>{% endif %}</div>
+    <h1 id="space-title" class="l-steptitle">{% if role == "mentor" %}Mentoring {{ learner_name }}{% else %}{{ mentor_name }}, your mentor{% endif %}</h1>
+    <p>{{ match.request.goal }}</p>
+    <p class="m-subtle">{% if match.request.track %}{{ match.request.track.name }}{% elif match.request.topic %}{{ match.request.topic }}{% endif %}{% if match.request.help %} · {{ match.request.help|join:", " }}{% endif %}{% if match.request.when %} · Free: {{ match.request.when }}{% endif %} · {{ match.request.get_mode_display }}</p>
+    {% if role == "learner" and profile.about %}<p class="m-row m-subtle">{% icon "user-round" %}<span>{{ profile.about }}</span></p>{% endif %}
+  </section>
+
+  {% if match.status == "proposed" and role == "mentor" %}<section class="m-card"><div class="m-dhead"><h2>Would you mentor {{ learner_name }}?</h2></div>
+    <div class="m-dinner">
+      {% if match.note_to_mentor %}<div class="m-note"><b>From the DigiNorth team</b><p>{{ match.note_to_mentor }}</p></div>{% endif %}
+      {% if learner_state.plan %}<p class="m-subtle">Learning {{ learner_state.plan.track.name }}{% if learner_state.steps %} · {{ learner_state.finished }} of {{ learner_state.steps|length }} steps done{% endif %}.</p>{% endif %}
+      <p>If you say yes, you'll both get a shared space here to plan, ask and check in. You can end it any time.</p>
+      <form method="post" class="m-actions">{% csrf_token %}<button class="m-btn" name="op" value="accept">Yes, I'll mentor {{ learner_name }}</button></form>
+      <details class="l-details"><summary class="m-link gray">I can't right now</summary>
+        <form method="post" class="m-dinner l-inline">{% csrf_token %}<label class="m-field">A reason for the DigiNorth team <span class="m-optional">(optional; {{ learner_name }} won't see it)</span><input name="reason" maxlength="300"></label><button class="m-btn outline" name="op" value="decline">Say no</button></form></details>
+    </div></section>
+  {% else %}
+
+  <p class="m-note m-row">{% icon "circle-alert" %}<span>Only you two write here. The DigiNorth team can read it if there's a concern. Never share your phone number or passwords.</span></p>
+
+  {% if match.status == "active" %}<section class="m-card m-pad m-stacks" aria-labelledby="next-title">
+    <h2 id="next-title">Next time you talk</h2>
+    {% if match.next_meeting %}<p class="m-row">{% icon "calendar-clock" %}<span><b>{{ match.next_meeting|date:"l j F, H:i" }}</b> WAT{% if match.next_where %} · {{ match.next_where }}{% endif %}</span></p>{% else %}<p class="m-subtle">Not agreed yet. Agree a time, then save it here so you both see it.</p>{% endif %}
+    <details class="l-details"><summary class="m-link">{% if match.next_meeting %}Change{% else %}Set a time{% endif %}</summary>
+      <form method="post" class="l-meet">{% csrf_token %}<input type="hidden" name="op" value="meeting">
+        <div class="m-two-fields"><label class="m-field">Day<input type="date" name="day" min="{{ today|date:'Y-m-d' }}" required></label><label class="m-field">Time (WAT)<input type="time" name="hour" value="17:00" required></label></div>
+        <label class="m-field">Where <span class="m-optional">(optional)</span><input name="where" maxlength="200" placeholder="For example: a Google Meet link, or the DigiNorth hub"></label>
+        <button class="m-btn soft">Save</button></form></details>
+  </section>{% endif %}
+
+  {% if role == "mentor" and learner_state %}<section class="m-card m-pad m-stacks" aria-labelledby="progress-title">
+    <h2 id="progress-title">{{ learner_name }}'s learning</h2>
+    {% if learner_state.plan %}<p>{{ learner_state.plan.track.name }} · {{ learner_state.plan.get_level_display }}{% if learner_state.plan.hours %} · about {{ learner_state.plan.hours }} h a week{% endif %}</p>
+      {% if learner_state.plan.goal %}<p class="m-subtle">Goal: {{ learner_state.plan.goal }}</p>{% endif %}
+      {% if learner_state.steps %}<div class="m-progressbar" role="img" aria-label="{{ learner_state.percent }}% of the path done"><i style="width:{{ learner_state.percent }}%"></i></div>
+      <p class="m-subtle">{{ learner_state.finished }} of {{ learner_state.steps|length }} steps done{% if learner_state.next %} · next: {{ learner_state.next.title }}{% endif %}</p>{% endif %}
+    {% else %}<p class="m-subtle">No learning plan yet. You could help them choose a track.</p>{% endif %}
+  </section>{% endif %}
+
+  <section class="m-card" aria-labelledby="thread-title"><div class="m-dhead"><h2 id="thread-title">Your space</h2></div>
+    <ol class="l-thread">{% for entry in entries %}<li id="entry-{{ entry.pk }}" class="l-entry{% if entry.kind == 'system' %} l-system{% elif entry.author_id == workspace.pk %} l-mine{% endif %}">
+      <div class="m-pair m-wrap"><b>{% if entry.kind == "system" %}DigiNorth{% elif entry.author_id == workspace.pk %}You{% else %}{{ entry.author.identity.user.get_full_name|default:"DigiNorth team" }}{% endif %}</b>
+        <span class="m-subtle">{% if entry.kind != "note" and entry.kind != "system" %}<span class="m-tag gray">{{ entry.get_kind_display }}</span> {% endif %}{{ entry.created|since }}</span></div>
+      <p>{{ entry.body|linebreaksbr }}</p></li>{% empty %}<li class="l-entry l-system"><p>Nothing here yet.</p></li>{% endfor %}</ol>
+    {% if can_write %}<form method="post" class="m-dinner l-compose">{% csrf_token %}<input type="hidden" name="op" value="write">
+      <div class="l-kinds" role="radiogroup" aria-label="What is it?">{% for value, label in kinds %}<label class="m-choice"><input type="radio" name="kind" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</div>
+      <label class="m-field">Write to {{ partner_name }}<textarea name="body" rows="4" maxlength="2000" required placeholder="{% if role == 'mentor' %}A question, a suggestion, or what to try next{% else %}What you did, what you're stuck on, or a question{% endif %}"></textarea></label>
+      <button class="m-btn">Send</button></form>
+    {% elif match.status == "ended" %}<p class="m-dinner m-subtle">This mentorship ended on {{ match.ended|date:"j F Y" }}. You can still read it.</p>{% endif %}
+  </section>
+
+  {% if match.status == "active" %}<details class="l-details l-end"><summary class="m-link gray">End this mentorship</summary>
+    <form method="post" class="m-dinner">{% csrf_token %}<input type="hidden" name="op" value="end">
+      <label class="m-field">Why? <span class="m-optional">(optional; {{ partner_name }} will see this)</span><input name="reason" maxlength="300" placeholder="For example: we reached the goal"></label>
+      <button class="m-btn red">End mentorship</button></form></details>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

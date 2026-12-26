@@ -1,0 +1,13 @@
+{% load static ui %}<aside class="m-sidebar" aria-label="Sidebar">
+  <a class="m-brand" href="{% url 'dashboard' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="36" height="36">DigiNorth</a>
+  <nav class="m-nav" aria-label="Main navigation">{% for row in menu.main %}
+    <a class="m-navitem" href="{{ row.url }}" data-tour="nav-{{ row.tour }}"{% if row.active %} aria-current="page"{% endif %}>{% icon row.icon %}<span>{{ row.label }}</span>{% if row.count %}<span class="m-counter" aria-label="{{ row.count }} to do">{{ row.count }}</span>{% endif %}</a>{% endfor %}
+  </nav>
+  <p class="m-nav-label" id="m-personal">Personal</p>
+  <nav class="m-nav" aria-labelledby="m-personal">{% for row in menu.personal %}
+    <a class="m-navitem" href="{{ row.url }}"{% if row.active %} aria-current="page"{% endif %}>{% icon row.icon %}<span>{{ row.label }}</span></a>{% endfor %}
+  </nav>
+  <div class="m-side-end">
+    <button class="m-navitem" type="button" data-guide-help data-tour="help" aria-haspopup="dialog" aria-controls="help-panel">{% icon "circle-help" %}<span>Help &amp; support</span></button>
+  </div>
+</aside>

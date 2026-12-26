@@ -1,0 +1,50 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'open-projects' %}">{% icon "arrow-left" %}Projects</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  {% for change in changes %}{% if mine and change.mine or mine and change.kind == "looking" %}<section class="panel question-change{% if change.mine %} is-mine{% endif %}" id="change-{{ change.pk }}" tabindex="-1">
+    <header class="panel-head"><h2>{% if change.kind == "change" %}{% icon "badge-check" %}{% if change.mine %}The team tried your suggestion{% else %}What the team changed{% endif %}{% else %}{% icon "hourglass" %}Still investigating{% endif %}</h2><span class="panel-note">{{ change.author.identity.user.get_full_name }} · {{ change.created|when }}</span></header>
+    <div class="panel-body">
+      <p>{{ change.summary|linebreaksbr }}</p>
+      {% if change.sample %}<p class="eyebrow">The updated version</p><blockquote>{{ change.sample|linebreaksbr }}</blockquote>{% endif %}
+      {% if change.link %}<p><a href="{{ change.link }}" target="_blank" rel="noopener">{% icon "external-link" %}See it</a></p>{% endif %}
+      {% if change.my_reply %}<p class="message note">{% icon "circle-check" %}<span>You replied {{ change.my_reply.created|when }}: “{{ change.my_reply.body|truncatechars:140 }}”</span></p>
+      {% else %}<form method="post" class="form">{% csrf_token %}<input type="hidden" name="op" value="feedback"><input type="hidden" name="change" value="{{ change.pk }}">
+        <div class="field is-wide"><label for="feedback-{{ change.pk }}">{% if change.follow_up %}{{ change.follow_up }}{% else %}Does this help? What would you change?{% endif %}</label>
+          <textarea id="feedback-{{ change.pk }}" name="body" rows="3" maxlength="1000" required></textarea></div>
+        <button type="submit" class="button">{% icon "reply" %}Give feedback</button></form>{% endif %}
+    </div>
+  </section>{% endif %}{% endfor %}
+
+  <section class="panel question-card" id="after" tabindex="-1">
+    <header class="panel-head"><h2>{{ item.prompt }}</h2>{% if item.minutes %}<span class="panel-note">{% icon "clock" %}About {{ item.minutes }} minute{{ item.minutes|pluralize }}</span>{% endif %}</header>
+    <div class="panel-body">
+      {% if item.detail %}<p>{{ item.detail|linebreaksbr }}</p>{% endif %}
+      {% if mine %}<p class="message note">{% icon "circle-check" %}<span>You answered {{ mine.updated|when }}{% if mine.choice %}: <strong>{{ mine.choice }}</strong>{% endif %}{% if mine.text %} · “{{ mine.text|truncatechars:120 }}”{% endif %}<br>{{ responder.identity.user.get_full_name|default:"The team" }} will reply here.</span></p>{% endif %}
+      {% if open %}<form method="post" class="form">{% csrf_token %}<input type="hidden" name="op" value="answer">
+        {% if options %}<fieldset class="field is-wide choices"><legend class="visually-hidden">{{ item.prompt }}</legend>
+          {% for option in options %}<label class="choice question-option"><input type="radio" name="choice" value="{{ option }}" required{% if mine.choice == option %} checked{% endif %}><span>{{ option }}</span></label>{% endfor %}</fieldset>{% endif %}
+        {% if item.allow_text or not options %}<div class="field is-wide"><label for="answer-text">{% if options %}Why? <span class="optional">(optional)</span>{% else %}Your answer{% endif %}</label>
+          <textarea id="answer-text" name="text" rows="3" maxlength="1000"{% if not options %} required{% endif %}>{{ mine.text|default:'' }}</textarea></div>{% endif %}
+        <p class="panel-note">{% icon "lock" %}Only {{ audience }} will see your answer. Answering doesn't add you to a team.</p>
+        <button type="submit" class="button wide">{% icon "send" %}{% if mine %}Update my answer{% elif item.project %}Share with {{ item.project.title }}{% else %}Share my answer{% endif %}</button>
+      </form>
+      {% elif not mine %}<p class="message note">{% icon "info" %}<span>This question isn't open right now.</span></p>{% endif %}
+    </div>
+  </section>
+
+  {% if mine %}<section class="panel">
+    <header class="panel-head"><h2>What next?</h2></header>
+    <ul class="link-list home-explore">
+      {% if week1 %}<li><a href="{% url 'work-draft' week1.pk %}?step=0">{% icon "square-pen" %}<span><strong>{% if week1_draft.data %}Continue my Week 1 draft{% else %}Start a Week 1 draft{% endif %}</strong><small>Turn what you noticed into the problem you want to work on. Only you can see it.</small></span></a></li>{% endif %}
+      {% if next_post %}<li><a href="{% url 'community-post' next_post.pk %}">{% icon "messages-square" %}<span><strong>Help another member</strong><small>{{ next_post.author.identity.user.first_name|default:"A member" }} posted and nobody has replied: “{{ next_post.body|truncatechars:80 }}”</small></span></a></li>{% endif %}
+      <li><a href="{% url 'open-projects' %}">{% icon "rocket" %}<span><strong>See other projects</strong><small>Each one has a small first task</small></span></a></li>
+    </ul>
+  </section>{% endif %}
+
+  {% if item.project %}<form method="post" class="question-follow">{% csrf_token %}<input type="hidden" name="op" value="follow"><input type="hidden" name="on" value="{% if following %}0{% else %}1{% endif %}">
+    <button type="submit" class="button quiet small">{% if following %}{% icon "check" %}Following {{ item.project.title }}{% else %}{% icon "bell" %}Follow updates{% endif %}</button></form>{% endif %}
+  {% if can_run %}<p><a class="text-link" href="{% url 'question-review' item.pk %}">{% icon "clipboard-check" %}Review contributions</a></p>{% endif %}
+</div>
+{% endblock %}

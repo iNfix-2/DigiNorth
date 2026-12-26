@@ -1,0 +1,6 @@
+{% load ui %}<nav class="tabs{% if crm_nav %} crm-tabs{% endif %}" aria-label="DigiNorth Mail">
+  <a href="{% url 'workspace-mail' %}"{% if not crm_tab and tool != "calendar" and tool != "contacts" %} aria-current="page"{% endif %}>{% icon "inbox" %}Mail</a>
+  <a href="{% url 'mail-crm' %}"{% if crm_tab == "audience" or tool == "contacts" %} aria-current="page"{% endif %}>{% icon "users" %}Audience</a>
+  <a href="{% url 'campaigns' %}"{% if crm_tab == "campaigns" %} aria-current="page"{% endif %}>{% icon "megaphone" %}Campaigns</a>
+  <a href="{% url 'workspace-mail' %}?tool=calendar"{% if tool == "calendar" %} aria-current="page"{% endif %}>{% icon "calendar-days" %}Calendar</a>
+</nav>

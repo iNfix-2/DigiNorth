@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}DigiNorth BuildLab{% endblock %}
+{% block content %}
+<div class="ref-buildlab">
+<section class="vibe-buildlab-hero ref-grid-bg">
+  <div class="vibe-buildlab-glow" aria-hidden="true"></div>
+  <div class="ref-shell vibe-buildlab-hero__grid">
+    <div class="vibe-buildlab-copy">
+      <span class="vibe-hero-pill">DN // BUILDLAB · EVIDENCE TRAIL</span>
+      <h1>Turn real problems into <em>useful technology.</em></h1>
+      <p>BuildLab is an evidence-led experimental environment. Work moves forward by making the problem, research, prototype intent, test outcome, and demonstration record inspectable.</p>
+      <div class="vibe-buildlab-evidence"><strong>Evidence first.</strong><span>Every stage should leave behind something another person can inspect, challenge, or continue from.</span></div>
+      <div class="vibe-buildlab-actions"><a class="button button--light" href="#buildlab-evidence">Inspect the evidence path</a><a class="dn-text-link" href="{% url 'pages:projects' %}">Explore Projects <span>→</span></a></div>
+    </div>
+    <div class="vibe-buildlab-console" data-buildlab-console>
+      <div class="vibe-console-bar"><div class="vibe-console-dots" aria-hidden="true"><span></span><span></span><span></span></div><strong>BUILDLAB // EVIDENCE CONSOLE</strong><small>stage-gated</small></div>
+      <div class="vibe-console-tabs" role="tablist" aria-label="BuildLab evidence records">
+        <button type="button" role="tab" aria-selected="true" aria-controls="buildlab-panel-problem" id="buildlab-tab-problem" data-buildlab-tab="problem">Problem</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="buildlab-panel-research" id="buildlab-tab-research" data-buildlab-tab="research" tabindex="-1">Research</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="buildlab-panel-prototype" id="buildlab-tab-prototype" data-buildlab-tab="prototype" tabindex="-1">Prototype</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="buildlab-panel-test" id="buildlab-tab-test" data-buildlab-tab="test" tabindex="-1">Test</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="buildlab-panel-demonstrate" id="buildlab-tab-demonstrate" data-buildlab-tab="demonstrate" tabindex="-1">Demonstrate</button>
+      </div>
+      <div class="vibe-console-body">
+        <section class="vibe-console-panel is-active" role="tabpanel" id="buildlab-panel-problem" aria-labelledby="buildlab-tab-problem" data-buildlab-panel="problem"><p class="vibe-console-prompt"><span>$</span> define problem_brief</p><h2>Problem brief</h2><p>Clarify the need before deciding what to build.</p><dl><div><dt>Context</dt><dd>Who experiences the problem and where?</dd></div><div><dt>Constraint</dt><dd>What conditions shape a useful solution?</dd></div><div><dt>Gate</dt><dd>The need must be clear enough to investigate.</dd></div></dl></section>
+        <section class="vibe-console-panel" role="tabpanel" id="buildlab-panel-research" aria-labelledby="buildlab-tab-research" data-buildlab-panel="research" hidden><p class="vibe-console-prompt"><span>$</span> capture research_record</p><h2>Research record</h2><p>Make existing knowledge, observations, and uncertainty visible.</p><dl><div><dt>Known</dt><dd>What evidence already exists?</dd></div><div><dt>Unknown</dt><dd>What still needs to be learned?</dd></div><div><dt>Gate</dt><dd>A direction should be supported before prototyping.</dd></div></dl></section>
+        <section class="vibe-console-panel" role="tabpanel" id="buildlab-panel-prototype" aria-labelledby="buildlab-tab-prototype" data-buildlab-panel="prototype" hidden><p class="vibe-console-prompt"><span>$</span> build learning_artifact</p><h2>Prototype decision</h2><p>Build the smallest useful artifact that can test an assumption.</p><dl><div><dt>Intent</dt><dd>What exactly should this prototype teach us?</dd></div><div><dt>Scope</dt><dd>What can stay out until the assumption is tested?</dd></div><div><dt>Gate</dt><dd>The artifact must answer a defined question.</dd></div></dl></section>
+        <section class="vibe-console-panel" role="tabpanel" id="buildlab-panel-test" aria-labelledby="buildlab-tab-test" data-buildlab-panel="test" hidden><p class="vibe-console-prompt"><span>$</span> record test_outcome</p><h2>Test outcome</h2><p>Capture what happened instead of protecting the original idea.</p><dl><div><dt>Signal</dt><dd>What did users, data, or observation show?</dd></div><div><dt>Failure</dt><dd>What did not work and why might that matter?</dd></div><div><dt>Gate</dt><dd>The next decision should follow the evidence.</dd></div></dl></section>
+        <section class="vibe-console-panel" role="tabpanel" id="buildlab-panel-demonstrate" aria-labelledby="buildlab-tab-demonstrate" data-buildlab-panel="demonstrate" hidden><p class="vibe-console-prompt"><span>$</span> publish demonstration_note</p><h2>Demonstration note</h2><p>Explain the result, learning, current state, and next useful step.</p><dl><div><dt>Result</dt><dd>What can now be shown or explained?</dd></div><div><dt>Learning</dt><dd>What changed because of the work?</dd></div><div><dt>Gate</dt><dd>Public work appears only when approved.</dd></div></dl></section>
+      </div>
+      <div class="vibe-console-status" aria-label="BuildLab operating rules"><span>EVIDENCE_REQUIRED</span><span>DECISION_RECORDED</span><span>PUBLIC_WHEN_APPROVED</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="buildlab-principles">
+  <div class="ref-shell buildlab-principles__grid">
+    <div class="buildlab-principles__intro"><p class="ref-label">Operating principles</p><h2>Proof changes the next decision.</h2><p>The console above explains the stages. These are the rules that keep the work disciplined across every stage.</p></div>
+    <div class="buildlab-principles__items">
+      <article><span>01</span><strong>Evidence before expansion</strong><p>Do not make the build larger until the current question has produced enough evidence to justify the next move.</p></article>
+      <article><span>02</span><strong>Decisions leave a trail</strong><p>Record what changed and why, so a later contributor can understand the reasoning instead of reconstructing it.</p></article>
+      <article><span>03</span><strong>Public means inspectable</strong><p>Work becomes public only when the record can communicate its problem, current state, evidence, and next step clearly.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="buildlab-records" id="buildlab-evidence">
+  <div class="ref-shell">
+    <div class="buildlab-records__head"><div><p class="ref-label">Evidence architecture</p><h2>What gets captured before work moves forward.</h2></div><p>BuildLab is not only a sequence of stages. Each stage should leave behind a useful record that another person can inspect, challenge, or continue from.</p></div>
+    <div class="buildlab-records__grid">
+      <article><span>Input</span><h3>Problem brief</h3><p>The problem statement, target users, context, and constraints establish what is actually being solved.</p></article>
+      <article><span>Evidence</span><h3>Research record</h3><p>Notes, observations, existing knowledge, and unanswered questions show why a direction is worth testing.</p></article>
+      <article><span>Artifact</span><h3>Prototype decision</h3><p>A prototype is treated as a learning instrument: what was built, why it was built, and what assumption it is meant to test.</p></article>
+      <article><span>Result</span><h3>Test outcome</h3><p>Feedback, measurements, failures, and useful surprises become evidence for the next decision rather than being hidden.</p></article>
+      <article><span>Handoff</span><h3>Demonstration note</h3><p>When work is ready to move outward, the result, learning, current stage, and next step are documented for public understanding.</p></article>
+    </div>
+    <div class="buildlab-live">
+      <div class="buildlab-live__programmes"><p class="ref-label">Published BuildLab pathways</p>{% if programmes %}{% for programme in programmes %}<article class="buildlab-live__programme"><div><span>{{ programme.get_status_display }}</span><h3>{{ programme.name }}</h3></div><p>{{ programme.summary }}</p><dl>{% if programme.duration %}<div><dt>Duration</dt><dd>{{ programme.duration }}</dd></div>{% endif %}{% if programme.level %}<div><dt>Level</dt><dd>{{ programme.level }}</dd></div>{% endif %}{% if programme.format %}<div><dt>Format</dt><dd>{{ programme.format }}</dd></div>{% endif %}</dl>{% if programme.methodology %}<p class="buildlab-live__method">{{ programme.methodology }}</p>{% endif %}{% if programme.applications_open %}<a class="dn-text-link" href="{% url 'pages:enquiry' 'buildlab' %}">Apply to BuildLab <span>→</span></a>{% endif %}</article>{% endfor %}{% else %}<div class="buildlab-live__empty"><strong>No published BuildLab programme record is available yet.</strong><span>The process above remains the public explanation until a programme is published from Django.</span></div>{% endif %}</div>
+      <div class="buildlab-live__signals"><p class="ref-label">Published BuildLab signals</p>{% if updates %}<div>{% for update in updates %}<article><span>{{ update.published_at|date:"j M Y" }}</span><h3>{{ update.title }}</h3><p>{{ update.summary }}</p>{% if update.learning %}<small><b>Learning:</b> {{ update.learning|truncatewords:24 }}</small>{% endif %}{% if update.next_step %}<small><b>Next:</b> {{ update.next_step|truncatewords:20 }}</small>{% endif %}</article>{% endfor %}</div>{% else %}<div class="buildlab-live__empty"><strong>No reviewed BuildLab updates are public yet.</strong><span>Published progress notes will appear here only after they exist in the live records.</span></div>{% endif %}</div>
+    </div>
+  </div>
+</section>
+
+{% if projects %}
+<section class="buildlab-published"><div class="ref-shell"><div class="buildlab-published__head"><p class="ref-label">Published BuildLab work</p><h2>Approved project records connected to BuildLab.</h2></div><div class="dn-record-grid">{% for project in projects %}{% include "partials/project_card.html" %}{% endfor %}</div></div></section>
+{% else %}
+<section class="buildlab-next">
+  <div class="ref-shell"><div class="buildlab-next__head"><div><p class="ref-label">Choose your next move</p><h2>No public project record yet does not mean there is nowhere to go.</h2></div><p>Use the route that matches what you actually need now. These links lead to existing DigiNorth surfaces rather than placeholder project cards.</p></div>
+    <div class="buildlab-next__grid">
+      <a href="{% url 'pages:enquiry' 'buildlab' %}"><span>01 · Enquiry</span><strong>Start a BuildLab conversation</strong><p>Use the BuildLab enquiry route when you want to discuss participation or a relevant problem context.</p><b>Open BuildLab enquiry →</b></a>
+      <a href="{% url 'pages:community_register' %}"><span>02 · Network</span><strong>Join the builder community</strong><p>Enter the broader network first if you need people, practice, collaboration, or a route into future work.</p><b>Join Community →</b></a>
+      <a href="{% url 'pages:projects' %}"><span>03 · Public work</span><strong>Follow approved projects</strong><p>The Projects catalogue is where reviewed project records appear when they are ready to be public.</p><b>Open Projects →</b></a>
+    </div>
+  </div>
+</section>
+{% endif %}
+</div>
+{% endblock %}

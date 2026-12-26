@@ -1,0 +1,27 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/people.js' %}"></script>{% endblock %}
+{% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}{{ back_label }}</a>{% endblock %}
+{% block content %}
+<div class="narrow">
+{% include "people/invitation_local_notice.html" %}
+<form class="panel form" method="post" data-invitation-form>
+  {% csrf_token %}{{ form.token }}
+  {% if form.errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}Check the fields marked below, then try again.{% endif %}</div></div>{% endif %}
+  <div class="fields">
+    {% include "components/field.html" with field=form.first_name %}{% include "components/field.html" with field=form.last_name %}
+    {% include "components/field.html" with field=form.email %}{% include "components/field.html" with field=form.phone %}
+    {% include "components/field.html" with field=form.role %}
+    <div data-role-only>{% include "components/field.html" with field=form.responsibility %}</div>
+    {% include "components/field.html" with field=form.message %}
+  </div>
+  <p class="message note">{% icon "info" %}<span>The link in the email lets them choose a password. It works for {{ expiry_hours }} hours.</span></p>
+  <div class="form-actions">
+    <button class="button" type="submit" name="submit_action" value="send">{% icon "send" %}Send invitation</button>
+    <button class="button quiet" type="submit" name="submit_action" value="preview" formnovalidate>{% icon "eye" %}See the email first</button>
+    <button class="button quiet" type="submit" name="submit_action" value="draft">Save as draft</button>
+    <a class="text-link" href="{{ back }}">Cancel</a>
+  </div>
+  <p class="visually-hidden" data-invitation-status role="status" aria-live="polite"></p>
+</form>
+</div>
+{% endblock %}

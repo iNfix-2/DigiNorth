@@ -1,0 +1,21 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block content %}
+<div class="m-columns">
+  <div class="m-stack">
+    {% for card in current %}<section class="m-card m-pad m-flow" aria-labelledby="task-{{ card.task.pk }}">
+      <div class="m-pair m-wrap"><span class="m-tag {{ card.tone }}">{{ card.tag }}</span>{% if card.due %}<span class="m-subtle">{{ card.due }}</span>{% endif %}</div>
+      <h2 id="task-{{ card.task.pk }}">{{ card.name }}</h2>
+      {% if card.summary %}<p>{{ card.summary }}</p>{% endif %}
+      <div class="m-progressbar" role="img" aria-label="{{ card.percent }}% drafted"><i style="width:{{ card.percent }}%"></i></div>
+      <div class="m-actions"><a class="m-btn" href="{{ card.url }}">{{ card.action }}</a>{% if card.instructions %}<a class="m-link" href="{% url 'operations:detail' 'task' card.task.pk %}">View instructions</a>{% endif %}</div>
+    </section>{% empty %}
+    <section class="m-card m-empty-state"><span class="m-circle">{% icon "clipboard-list" %}</span>{% if finished %}<p>No open work right now. New tasks from your facilitator appear here, with their due date.</p>{% else %}<p><b>{{ empty.text }}</b>{% if empty.why %}<br>{{ empty.why }}{% endif %}</p>{% if empty.url %}<a class="m-link" href="{{ empty.url }}">{{ empty.label }}</a>{% endif %}{% endif %}</section>{% endfor %}
+    <section class="m-card m-pad m-stacks" aria-labelledby="contrib-title"><h2 id="contrib-title">Project contributions</h2>
+      <p>{% if answered %}You've answered {{ answered }} project question{{ answered|pluralize }}. Try another small task to see how a team works.{% else %}Try a small task to see how a project works before joining.{% endif %}</p>
+      <a class="m-link" href="{% url 'open-projects' %}?tab=for-you">Find a starter task</a></section>
+    {% if finished %}<section class="m-card m-pad m-stacks" aria-labelledby="done-title"><h2 id="done-title">Finished work</h2>
+      <ul class="m-list">{% for card in finished %}<li><a class="m-rowlink" href="{{ card.url }}"><span class="m-circle">{% icon "badge-check" %}</span><span><b>{% if card.week %}{{ card.week }} · {% endif %}{{ card.name }}</b><small>Approved</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul></section>{% endif %}
+  </div>
+  {% if work %}{% include "member/parts/progress.html" %}{% endif %}
+</div>
+{% endblock %}

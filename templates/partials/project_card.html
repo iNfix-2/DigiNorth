@@ -1,0 +1,21 @@
+<article class="card project-card">
+  <div class="card-kicker">
+    <span class="card-index">DN // PROJECT</span>
+    {% if project.category %}<span class="status">{{ project.category }}</span>{% endif %}
+  </div>
+  <div class="card-kicker">
+    <span class="status">{{ project.stage }}</span>
+    {% if project.accepting_contributors %}<span>Contributors welcome</span>{% endif %}
+  </div>
+  <h3><a href="{% url 'pages:project_detail' project.slug %}">{{ project.title }}</a></h3>
+  <p>{{ project.summary|truncatewords:28 }}</p>
+  <label class="progress-label" for="progress-{{ project.pk }}">Validated project progress: {{ project.progress }}%</label>
+  <progress id="progress-{{ project.pk }}" max="100" value="{{ project.progress }}">{{ project.progress }}%</progress>
+  {% if project.technology_list %}
+    <ul class="tag-list" aria-label="Technologies">
+      {% for tag in project.technology_list %}<li>{{ tag }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  <a class="text-link" href="{% url 'pages:project_detail' project.slug %}">Open project record <span aria-hidden="true">→</span></a>
+</article>
+

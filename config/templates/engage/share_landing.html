@@ -1,0 +1,25 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% comment %}What someone sees when they open a shared link (for example from the WhatsApp group). New people apply; members sign in.
+The meta tags draw the preview card in WhatsApp. Opening this page is counted in shares.landing; nothing is asked of the visitor.{% endcomment %}
+{% block title %}Join DigiNorth{% endblock %}
+{% block head %}
+  <meta name="description" content="Northern Nigeria's community for people who build with technology. Learn with a mentor, join a project team and share what you're building.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DigiNorth">
+  <meta property="og:title" content="Join DigiNorth">
+  <meta property="og:description" content="Learn with a mentor, join a project team and share what you're building. New here? Apply in a few minutes. Already a member? Sign in and see what's new.">
+  <meta property="og:url" content="{{ address }}">
+  {% if picture %}<meta property="og:image" content="{{ picture }}">{% endif %}
+{% endblock %}
+{% block content %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Welcome to DigiNorth</h1>
+    <p>Northern Nigeria's community for people who build with technology. Learn with a mentor, join a project team and share what you're building.</p>
+  </header>
+  <div class="auth-stack">
+    <a class="button next wide" href="{% url 'portal-home' %}">{% icon "arrow-right" %}I'm new: apply to join</a>
+    <a class="button quiet wide" href="{{ sign_in }}">I already have an account: sign in</a>
+  </div>
+  <p class="auth-footer">Approved but never set up your account? <a href="{% url 'account-setup-request' %}">Get a setup link</a></p>
+{% endblock %}

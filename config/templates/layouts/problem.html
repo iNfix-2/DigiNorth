@@ -1,0 +1,7 @@
+{% extends "layouts/base_auth.html" %}{% load ui %}
+{% comment %}Shown when a page cannot open. Says what happened, then offers a way on. It must work without a signed-in person or a database.{% endcomment %}
+{% block content %}
+  <header class="auth-heading"><h1 id="auth-title">{% block heading %}{% endblock %}</h1><p>{% block message %}{% endblock %}</p></header>
+  <div class="auth-stack">{% if user.is_authenticated %}<a class="button next wide" href="{% url 'dashboard' %}">Open my dashboard{% icon "arrow-right" %}</a>{% endif %}
+  <a class="button {% if user.is_authenticated %}quiet{% else %}next{% endif %} wide" href="{% url 'index' %}">Go to the home page</a></div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/registration-live.js' %}"></script>{% endblock %}
+{% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}Back to People</a>{% endblock %}
+{% block header_action %}<a class="button quiet" href="{% url 'admin-followups' %}">Open member follow-ups</a>{% endblock %}
+{% block photo %}{% include "components/head_photo.html" with name="people" %}{% endblock %}
+{% block content %}
+{% if waiting %}<section class="panel next-step">{% icon "north" %}<div><small>Your next step</small><strong>{{ waiting }} application{{ waiting|pluralize }} to review</strong><p>{{ oldest.full_name }} has waited longest, since {{ oldest.submitted|date:"j F" }}.</p></div>
+  <a class="button next" href="{% url 'portal-detail' oldest.pk %}">Review {% if waiting == 1 %}it{% else %}the first one{% endif %}{% icon "arrow-right" %}</a></section>{% endif %}
+<section class="panel" aria-label="Registrations">
+  <nav class="tabs" aria-label="Registration lists">{% for key, name, count in stages %}<a href="?stage={{ key }}"{% if key == stage %} aria-current="page"{% endif %}>{{ name }}<span class="tab-count">{{ count }}</span></a>{% endfor %}</nav>
+  <form class="filters" method="get" role="search">
+    <input type="hidden" name="stage" value="{{ stage }}">
+    <div class="filter-line">
+      <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="150" value="{{ filters.q }}" aria-label="Search registrations" placeholder="Name, email, phone or institution"></div>
+      {% if stage == "submitted" %}<select name="status" aria-label="Decision"><option value="">Every decision</option>{% for value in statuses %}<option{% if filters.status == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select>{% endif %}
+      <select name="activity" aria-label="Activity"><option value="">Any activity</option>{% for value, name in activities %}<option value="{{ value }}"{% if filters.activity == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <button class="button quiet" type="submit">Search</button>
+    </div>
+    {% if stage == "submitted" %}<details class="more-filters"{% if more_filters %} open{% endif %}><summary>{% icon "sliders-horizontal" %}More filters{% if more_filters %} ({{ more_filters }} on){% endif %}</summary>
+      <div class="filter-fields"><div class="field"><label for="f-interest">Interest</label><input id="f-interest" name="interest" maxlength="150" value="{{ filters.interest }}"></div>
+        <div class="field"><label for="f-skill">Skill</label><input id="f-skill" name="skill" maxlength="150" value="{{ filters.skill }}"></div>
+        <div class="field"><label for="f-city">City</label><input id="f-city" name="location" maxlength="150" value="{{ filters.location }}"></div>
+        <div class="field"><label for="f-institution">Institution</label><input id="f-institution" name="institution" maxlength="150" value="{{ filters.institution }}"></div></div></details>{% endif %}
+  </form>
+  <p class="filter-note">{{ page.paginator.count }} {% if filtering %}result{{ page.paginator.count|pluralize }}<a href="?stage={{ stage }}">Clear filters</a>{% else %}in this list{% endif %}<small data-live-status>Updates by itself every 15 seconds</small>
+    {% if can_export and page.paginator.count %}<span class="note-links"><a href="?{{ export_query }}">{% icon "download" %}Download as CSV</a></span>{% endif %}</p>
+  <div data-live-results>{% if filtering %}{% include "operations/rows.html" with none="Nobody matches. Try fewer filters or a different word." %}{% else %}{% include "operations/rows.html" with none="Nobody has registered yet." %}{% endif %}</div>
+  {% include "components/pager.html" with pager_label="Registration pages" %}
+</section>
+{% if trends %}<h2 class="section-title">Who is applying</h2><div class="cards">{% for title, kind, chart in trends %}<section class="panel"><header class="panel-head"><h2>{{ title }}</h2></header><div class="panel-body">
+  {% if kind == "columns" %}{% include "components/columns.html" with unit="applications" heading=title %}{% else %}{% include "components/bars.html" with heading=title %}{% endif %}</div></section>{% endfor %}</div>{% endif %}
+{% endblock %}

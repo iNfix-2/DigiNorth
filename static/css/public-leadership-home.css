@@ -1,0 +1,44 @@
+/* Homepage leadership showcase: one compact, portrait-first source of truth. */
+.leadership-home{padding:56px 0 52px;background:#fff}
+.leadership-home::before{display:none}
+.leadership-home__head{grid-template-columns:minmax(0,.92fr) minmax(320px,.55fr);gap:40px;align-items:end;margin-bottom:24px}
+.leadership-home__head h2{max-width:680px;font-size:clamp(38px,4vw,58px);line-height:1.02}
+.leadership-home__head>p{max-width:520px;justify-self:end;margin:0;color:#526377;font-size:15px;line-height:1.65}
+
+.leadership-showcase{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:12px;height:440px}
+.leadership-showcase__stack{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;min-height:0}
+.leadership-showcase__person{position:relative;min-width:0;min-height:0;margin:0;overflow:hidden;isolation:isolate;background:#071a38;border:1px solid #cbd8e7;border-radius:6px}
+.leadership-showcase__person::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(2,16,34,0) 52%,rgba(2,16,34,.18) 70%,rgba(2,16,34,.86) 100%);pointer-events:none}
+.leadership-showcase__person img{width:100%;height:100%;display:block;object-fit:cover;image-rendering:auto;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.leadership-showcase__person--founder img{object-position:center top}
+.leadership-showcase__person--olamide img{object-position:center 5%}
+.leadership-showcase__person--ovidi img{object-position:center 20%}
+.leadership-showcase__person:hover img{transform:scale(1.012)}
+.leadership-showcase__identity{position:absolute;z-index:2;left:18px;right:18px;bottom:16px;color:#fff}
+.leadership-showcase__index{display:block;margin-bottom:5px;color:#b6d7ff;font:700 9px/1 "Space Grotesk",sans-serif;letter-spacing:.12em}
+.leadership-showcase__identity h3{margin:0;color:#fff;font:600 clamp(24px,1.9vw,32px)/1 "Space Grotesk",sans-serif;letter-spacing:0}
+.leadership-showcase__person:not(.leadership-showcase__person--founder) .leadership-showcase__identity h3{font-size:clamp(21px,1.55vw,26px)}
+.leadership-showcase__identity p{margin:5px 0 0;color:#eef4fb;font-size:11px;line-height:1.35}
+.leadership-showcase__identity p span{padding:0 4px;color:#b6d7ff}
+
+.leadership-home__footer{margin-top:16px;padding-top:16px}
+.leadership-home__footer p{max-width:650px;font-size:12px}
+
+@media(max-width:900px){
+  .leadership-home__head{grid-template-columns:1fr;gap:14px}.leadership-home__head>p{justify-self:start}
+  .leadership-showcase{grid-template-columns:1fr;height:auto}
+  .leadership-showcase__person--founder{height:400px}
+  .leadership-showcase__stack{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+  .leadership-showcase__stack .leadership-showcase__person{height:320px}
+}
+@media(max-width:640px){
+  .leadership-home{padding:46px 0}
+  .leadership-home__head{margin-bottom:18px}.leadership-home__head h2{font-size:clamp(32px,9vw,38px)}
+  .leadership-showcase{gap:10px}
+  .leadership-showcase__person--founder{height:min(108vw,410px)}
+  .leadership-showcase__stack{grid-template-columns:1fr;gap:10px}
+  .leadership-showcase__stack .leadership-showcase__person{height:min(94vw,340px)}
+  .leadership-showcase__identity{left:15px;right:15px;bottom:14px}
+  .leadership-showcase__identity h3,.leadership-showcase__person:not(.leadership-showcase__person--founder) .leadership-showcase__identity h3{font-size:clamp(23px,7vw,30px)}
+  .leadership-home__footer{align-items:flex-start;flex-direction:column}
+}

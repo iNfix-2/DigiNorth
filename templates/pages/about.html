@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}About DigiNorth{% endblock %}
+{% block content %}
+<div class="ref-about">
+<section class="ref-about-hero">
+  <div class="ref-about-copy"><p class="ref-label">NORTHERN NIGERIA · TECHNOLOGY ECOSYSTEM</p><h1 class="ref-display">Building the conditions <em>for technology</em> to emerge and endure.</h1></div>
+  <div class="ref-about-media"><img class="ref-img" src="https://images.unsplash.com/photo-1739302750702-e26a61113758?auto=format&fit=crop&fm=jpg&q=88&w=2400" alt="Nigerian technology professionals collaborating around a laptop" fetchpriority="high" style="object-position:center 45%"></div>
+</section>
+<section class="ref-about-lifecycle"><div class="ref-shell"><ol><li><b>01</b><strong>Onboard</strong><p>We welcome new members and help them get started.</p></li><li><b>02</b><strong>Learn</strong><p>We build skills through practical learning and shared experiences.</p></li><li><b>03</b><strong>Connect</strong><p>We bring people together to build relationships that matter.</p></li><li><b>04</b><strong>Validate</strong><p>We test ideas, gather feedback, and strengthen solutions.</p></li><li><b>05</b><strong>Build</strong><p>We support teams to build useful products and solutions.</p></li><li><b>06</b><strong>Showcase</strong><p>We create spaces to share work and amplify good ideas.</p></li><li><b>07</b><strong>Incubate</strong><p>We provide support for early-stage projects to grow with structure.</p></li><li><b>08</b><strong>Return</strong><p>We give back, mentor others, and strengthen the cycle.</p></li></ol></div></section>
+<section class="ref-about-purpose"><article><p class="ref-label">Our mission</p><h2>Help people learn, collaborate, solve problems, and build.</h2></article><article><p class="ref-label">Our vision</p><h2>A globally relevant Northern Nigerian technology region.</h2></article></section>
+
+{% include "partials/people_about_editorial.html" %}
+
+{% if leaders %}<section class="ref-about-leaders ref-about-leaders--editorial"><div class="ref-shell"><div class="section-head"><div><p class="ref-label" style="color:#1767e8">Approved leadership records</p><h2>Names, roles, and responsibilities stay connected to live data.</h2><p>The portrait mosaic above is the human art direction. This directory remains the source of truth for approved public leadership identities and biographies.</p></div><a class="button button--secondary" href="{% url 'pages:leadership' %}">Open leadership directory</a></div><div class="leadership-grid">{% for leader in leaders %}{% include "partials/leadership_card.html" %}{% endfor %}</div></div></section>{% endif %}
+<section class="ref-about-powered"><div class="ref-shell">Powered by organisations committed to long-term ecosystem development<br><strong>Digi02 Tech Systems</strong> &nbsp; • &nbsp; <strong>Nethawk Solutions Limited</strong></div></section>
+</div>
+{% endblock %}

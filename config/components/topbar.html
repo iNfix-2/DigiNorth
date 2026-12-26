@@ -1,0 +1,58 @@
+{% load static ui %}
+<header class="topbar">
+  <a class="topbar-home" href="{% url 'dashboard' %}" aria-label="DigiNorth home"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="40" height="40"></a>
+  {% if workspaces|length > 1 %}
+  <details class="disclosure workspace">
+    <summary>
+      <span data-workspace-label><strong>{{ workspace.get_scope_display }}</strong><small>{{ workspace.get_role_display }}</small></span>
+      {% icon "chevron-down" %}
+    </summary>
+    <div class="dropdown">
+      <p class="dropdown-heading">Switch workspace</p>
+      <form method="post" action="{% url 'switch_workspace' %}">
+        {% csrf_token %}
+        {% if people_page %}<input type="hidden" name="destination" value="people">{% elif module %}<input type="hidden" name="destination" value="{{ module }}">{% endif %}
+        {% for option in workspaces %}
+          <button class="dropdown-item" type="submit" name="workspace" value="{{ option.pk }}"{% if option.pk == workspace.pk %} aria-current="true"{% endif %}>
+            <span><strong>{{ option.get_scope_display }}</strong><small>{{ option.get_role_display }}</small></span>{% if option.pk == workspace.pk %}{% icon "check" %}{% endif %}
+          </button>
+        {% endfor %}
+      </form>
+    </div>
+  </details>
+  {% else %}
+  <p class="workspace-name"><strong>{{ workspace.get_scope_display }}</strong><small>{{ workspace.get_role_display }}</small></p>
+  {% endif %}
+  <form class="search" method="get" action="{% url 'operations:search' %}" role="search" data-tour="search">
+    {% icon "search" %}
+    <input name="q" type="search" maxlength="160" aria-label="Search this workspace" placeholder="{% if workspace.role == 'member' %}Search tasks, meetings and more{% else %}Search people, tasks, meetings…{% endif %}">
+    <button class="visually-hidden" type="submit" tabindex="-1">Search</button>
+    <button class="palette-key" type="button" data-guide-palette aria-label="Go to a page or ask a question (Control K)" title="Go to a page or ask a question"><kbd>Ctrl K</kbd></button>
+  </form>
+  <div class="top-actions">
+    <a class="icon-button search-link" data-tour="search" href="{% url 'operations:search' %}" aria-label="Search">{% icon "search" %}</a>
+    <button class="icon-button help-link" type="button" data-guide-help data-tour="help" aria-label="Help and guidance" aria-haspopup="dialog" aria-controls="help-panel">{% icon "circle-help" %}</button>
+    <details class="disclosure notifications">
+      <summary class="icon-button" aria-label="Notifications{% if notifications %}, {{ notifications|length }} unread{% endif %}">{% icon "bell" %}{% if notifications %}<span class="count-dot" aria-hidden="true">{{ notifications|length }}</span>{% endif %}</summary>
+      <div class="dropdown">
+        <p class="dropdown-heading">Notifications</p>
+        {% for notification in notifications %}<form method="post" action="{% url 'operations:notice' notification.pk %}">{% csrf_token %}<button class="dropdown-item" type="submit"><span><strong>{{ notification.title }}</strong><small>{{ notification.created|when }}</small></span></button></form>
+        {% empty %}<p class="dropdown-text">No unread notifications.</p>{% endfor %}
+        <a class="dropdown-item dropdown-more" href="{% url 'operations:inbox' %}">See all notifications</a>
+        <button class="dropdown-item alerts-on" type="button" data-alerts-on hidden>{% icon "bell" %}Turn on browser alerts</button>
+      </div>
+    </details>
+    <details class="disclosure profile">
+      <summary aria-label="Account menu for {{ name }}">{% include "components/account_avatar.html" %}{% icon "chevron-down" %}</summary>
+      <div class="dropdown">
+        <p class="dropdown-heading">{{ name }}</p>
+        {% if workspace.role == "member" %}<a class="dropdown-item" href="{% url 'people:index' %}">{% icon "user-round" %}My profile</a>{% endif %}
+        <a class="dropdown-item" href="{% url 'operations:account' %}">{% icon "settings" %}Account settings</a>
+        <a class="dropdown-item" href="{% url 'operations:notification-preferences' %}">{% icon "bell" %}Notification preferences</a>
+        <button class="dropdown-item" type="button" data-guide-help>{% icon "circle-help" %}Help and guidance</button>
+        <button class="dropdown-item" type="button" data-guide-action="tour">{% icon "compass" %}Take the tour again</button>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">{% icon "log-out" %}Sign out</button></form>
+      </div>
+    </details>
+  </div>
+</header>

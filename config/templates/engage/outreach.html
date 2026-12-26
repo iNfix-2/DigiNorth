@@ -1,0 +1,21 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'return-queues' %}?show={{ issue }}">{% icon "arrow-left" %}Follow-ups</a>{% endblock %}
+{% block content %}
+<form method="post" class="grid">{% csrf_token %}<input type="hidden" name="issue" value="{{ issue }}">
+  <div class="stack">
+    <section class="panel"><header class="panel-head"><h2>Who it goes to</h2><span class="panel-note">{{ audience|length }}</span></header>
+      {% if audience %}<ul class="rows">{% for item in audience %}<li class="question-answer"><label class="choice"><input type="checkbox" name="send" value="{{ item.member.pk }}"{% if not item.contacted %} checked{% else %} disabled{% endif %}>
+        <span><strong>{{ item.member.identity.user.get_full_name|default:item.member.identity.email }}</strong>{% if item.contacted %} <span class="tag calm">Contacted this week</span>{% endif %}<br><small class="panel-note">{{ item.member.identity.email }}</small></span></label></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "circle-check" %}<span>Nobody to contact.</span></p>{% endif %}</section>
+    <section class="panel form"><header class="panel-head"><h2>The words</h2></header><div class="panel-body">
+      <div class="field is-wide"><label for="outreach-text">Message</label><textarea id="outreach-text" name="text" rows="6" maxlength="900">{{ text }}</textarea>
+        <small class="hint">{first_name} becomes each person's first name. Replies come to the DigiNorth inbox.</small></div>
+      <label class="choice"><input type="checkbox" name="confirm" value="1"><span>I've checked the list and the words. Send one email to each ticked person.</span></label>
+      <div class="form-actions"><button type="submit" class="button">{% icon "send" %}Send</button><button type="submit" formmethod="get" class="button quiet" name="issue" value="{{ issue }}">Update preview</button></div>
+    </div></section>
+  </div>
+  <section class="panel"><header class="panel-head"><h2>Preview</h2>{% if audience %}<span class="panel-note">for {{ audience.0.member.identity.user.first_name }}</span>{% endif %}</header>
+    {% if sample %}<iframe class="email-preview" title="Email preview" sandbox srcdoc="{{ sample.1 }}"></iframe>{% endif %}</section>
+</form>
+{% endblock %}

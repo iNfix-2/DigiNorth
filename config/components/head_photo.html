@@ -1,0 +1,1 @@
+{% comment %}The photo beside a section title. Takes name, one of the images/site/strip-*.webp files. Decorative, so it has no alt text.{% endcomment %}{% load static %}{% with "images/site/strip-"|add:name|add:".webp" as path %}<div class="trace-photo head-photo"><img src="{% static path %}" width="720" height="300" alt="" loading="lazy"></div>{% endwith %}
