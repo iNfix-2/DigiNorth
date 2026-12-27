@@ -13,7 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Prefetch, Q
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -597,11 +597,13 @@ def members(request):
     })
 
 
+def visible_people(workspace):
+    hidden = DirectoryChoice.objects.filter(hidden=True, workspace__identity_id=OuterRef("identity_id"))
+    return P.people(workspace).exclude(~Q(identity_id=workspace.identity_id) & Exists(hidden))
+
+
 def visible_person(workspace, pk):
-    person = get_object_or_404(P.people(workspace).select_related("identity__user"), pk=pk)
-    if person.identity_id != workspace.identity_id and DirectoryChoice.objects.filter(hidden=True, workspace__identity=person.identity).exists():
-        raise Http404
-    return person
+    return get_object_or_404(visible_people(workspace).select_related("identity__user"), pk=pk)
 
 
 @never_cache

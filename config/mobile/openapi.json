@@ -775,6 +775,36 @@
         "summary": "Authorised conversation and WAT meeting"
       }
     },
+    "/mentorships/{id}/pulse": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Mark that changes with the conversation, for frequent checks while it is open"
+      }
+    },
     "/posts": {
       "get": {
         "parameters": [
@@ -885,7 +915,37 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Thread including visible replies and cheer state"
+        "summary": "Thread including visible replies, cheer state and picture availability"
+      }
+    },
+    "/posts/{id}/picture": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "JPEG attached to a visible post, optional size=thumb for a bounded feed preview"
       }
     },
     "/projects": {
