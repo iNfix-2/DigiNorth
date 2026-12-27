@@ -281,9 +281,14 @@ def mentoring(ws, d, pk, op, write, revision=None):
             ]
         }
     x = (rows.select_for_update() if write else rows.select_related("request")).get(pk=pk)
+    if not write and op == "pulse":
+        return {"mark": s.pulse(x)}
     if not write:
         import hashlib
 
+        # Taken before the entries, so a message landing now causes one more read, never a missed one.
+        mark = s.pulse(x)
+        s.seen(ws, x)
         person = s.other(x, ws)
         picture = counterpart_photos(ws, [person]).get(person.identity_id)
         picture_stamp = hashlib.sha256(picture).hexdigest() if picture else None
@@ -314,8 +319,8 @@ def mentoring(ws, d, pk, op, write, revision=None):
             algorithm="sha256",
         ).hexdigest()
         if revision == stamp:
-            return {"unchanged": True, "revision": stamp}
-        return {**result, "photo": thumbnail(picture), "revision": stamp}
+            return {"unchanged": True, "revision": stamp, "mark": mark}
+        return {**result, "photo": thumbnail(picture), "revision": stamp, "mark": mark}
     if op == "answer":
         check(d["decision"] in ("accept", "decline"), "Choose a decision.", 422)
         s.answer_match(ws, x, d["decision"] == "accept", d.get("reason"))

@@ -340,6 +340,30 @@ class Mobile(TestCase):
         self.assertNotEqual(changed["revision"], snapshot["revision"])
         self.assertEqual(changed["entries"][-1]["body"], "Test again")
         self.assertNotIn("private", str(messages))
+        # The quick check follows new messages and meetings, keeps to the pair, and reveals no text.
+        pulse = path + "/pulse"
+        before = self.api(self.a, pulse)
+        self.assertEqual(set(before), {"ok", "at", "mark"})
+        self.assertEqual(before["mark"], self.api(self.a, path)["mark"])
+        self.assertEqual(before["mark"], self.api(self.a, pulse)["mark"])
+        self.api(self.b, path + "/entry", {"kind": "note", "body": "One more"})
+        after = self.api(self.a, pulse)["mark"]
+        self.assertNotEqual(after, before["mark"])
+        self.api(self.b, path + "/meeting", {"when": "2030-01-02T10:00", "where": "Library"})
+        self.assertNotEqual(self.api(self.a, pulse)["mark"], after)
+        self.api(self.c, pulse, status=404)
+        self.api(Client(), pulse, status=401)
+        # Checking leaves message notices unread. Reading the conversation clears them, and only these.
+        notices = m.Notice.objects.filter(workspace=match.learner, read=None)
+        entry_notices = notices.filter(event_key__startswith="engage:learn:entry:")
+        others = notices.exclude(event_key__startswith="engage:learn:entry:").count()
+        self.assertTrue(entry_notices.exists())
+        self.api(self.a, path)
+        self.assertFalse(entry_notices.exists())
+        self.assertEqual(notices.count(), others)
+        with patch.object(s, "ENTRIES_PER_HOUR", 1):
+            self.api(self.b, path + "/entry", {"kind": "note", "body": "Too many"}, 422)
+        changed = self.api(self.a, path)
         e.DirectoryChoice.objects.update_or_create(workspace=self.mentor, defaults={"hidden": True})
         hidden = self.api(self.a, path + "?revision=" + changed["revision"])
         self.assertIsNone(hidden["photo"])
@@ -350,6 +374,7 @@ class Mobile(TestCase):
         self.api(Client(), path, status=401)
         self.api(self.c, path, status=404)
         self.api(self.b, path + "/end", {"reason": "Finished"})
+        self.api(self.a, path + "/pulse", status=404)
         self.api(self.a, poll, status=404)
         self.api(self.a, path + "/entry", {"kind": "note", "body": "late"}, 404)
 

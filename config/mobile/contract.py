@@ -19,6 +19,7 @@ READ = {
     "learning": "Track choices, plan, approved steps, progress, mentor status",
     "mentorships": "Active relationships and invitations addressed to this mentor",
     "mentorships/{id}": "Authorised conversation and WAT meeting",
+    "mentorships/{id}/pulse": "Mark that changes with the conversation, for frequent checks while it is open",
     "posts": "Newest 15 visible posts, optional before cursor",
     "posts/{id}": "Thread including visible replies, cheer state and picture availability",
     "posts/{id}/picture": "JPEG attached to a visible post, optional size=thumb for a bounded feed preview",

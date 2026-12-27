@@ -7,9 +7,10 @@ sends an email by itself.
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 
 from config.accounts.models import Role, RoleAssignment
 from config.engage.community import POSTS_PER_HOUR, tell
@@ -33,6 +34,8 @@ TOPIC_TRACKS = {
 LEVELS = {"Complete beginner": Level.BEGINNER, "Beginner with exposure": Level.EXPOSURE, "Intermediate": Level.INTERMEDIATE,
           "Advanced": Level.INTERMEDIATE}
 HELP_TO_TELL = 8            # mentors told about one Community question, at most
+# Shared by all of one person's mentorships. High enough for a lively chat, low enough to stop a runaway client.
+ENTRIES_PER_HOUR = 200
 OPEN = (Mentorship.Status.PROPOSED, Mentorship.Status.ACTIVE)
 
 
@@ -400,7 +403,7 @@ def add_entry(workspace, match, kind, body, step=None, title=None):
     body = (body or "").strip()
     if not body:
         raise Refused("Write something first.")
-    if MentorshipEntry.objects.filter(author=workspace, created__gte=timezone.now() - timedelta(hours=1)).count() >= 30:
+    if MentorshipEntry.objects.filter(author=workspace, created__gte=timezone.now() - timedelta(hours=1)).count() >= ENTRIES_PER_HOUR:
         raise Refused("That's a lot in one hour. Please wait a little before writing again.")
     entry = MentorshipEntry.objects.create(mentorship=match, author=workspace, kind=kind, body=body[:2000], step=step)
     record(workspace, "mentoring", "mentorentry", entry.pk, at=entry.created)
@@ -409,6 +412,19 @@ def add_entry(workspace, match, kind, body, step=None, title=None):
     tell(other(match, workspace), f"engage:learn:entry:{entry.pk}", title or f"{name_of(workspace)} {words}", body[:300],
          reverse("learn-mentorship", args=[match.pk]) + f"#entry-{entry.pk}")
     return entry
+
+
+def pulse(match):
+    """A small value that changes when the conversation does. Phones ask for it every few seconds, so it reads no text."""
+    entries = match.entries.aggregate(last=Max("pk"), count=Count("pk"))
+    return salted_hmac("learning.pulse", repr((match.pk, match.status, match.next_meeting, match.next_where,
+                                               entries["last"], entries["count"])), algorithm="sha256").hexdigest()[:32]
+
+
+def seen(workspace, match):
+    """Reading the conversation clears its message notices, so nobody is emailed about something they have read."""
+    workspace.operations_notices.filter(read__isnull=True, event_key__startswith="engage:learn:entry:",
+                                        link__startswith=reverse("learn-mentorship", args=[match.pk]) + "#").update(read=timezone.now())
 
 
 def set_meeting(workspace, match, moment, where=""):
