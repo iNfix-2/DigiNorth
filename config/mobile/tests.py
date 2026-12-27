@@ -130,6 +130,30 @@ class Mobile(TestCase):
         self.assertEqual(ApplicantIntake.objects.count(), 1)
         self.assertEqual(c.get("/dashboard/application/").status_code, 200)
 
+    def test_phone_stays_signed_in_while_it_is_used(self):
+        row = DeviceSession.objects.get(user=self.member.identity.user)
+        days = lambda: (DeviceSession.objects.get(pk=row.pk).expires - timezone.now()) / timedelta(days=1)
+        self.assertAlmostEqual(days(), 30, delta=0.01)
+        # Used near the end: 30 days again. A session from before this change is renewed the same way.
+        DeviceSession.objects.filter(pk=row.pk).update(expires=timezone.now() + timedelta(hours=2))
+        self.api(self.a, "me")
+        self.assertAlmostEqual(days(), 30, delta=0.01)
+        # Not used for 30 days: signed out, and using it then does not bring it back.
+        DeviceSession.objects.filter(pk=row.pk).update(expires=timezone.now() - timedelta(seconds=1))
+        self.api(self.a, "me", status=401)
+        self.assertLess(days(), 0)
+        # Browsers keep the short, fixed limit.
+        self.api(Client(), "login", {"email": self.mentor.identity.email, "password": "unused-test-password", "platform": "web"})
+        web = DeviceSession.objects.get(platform="web")
+        self.assertLess(web.expires, timezone.now() + timedelta(hours=12, seconds=1))
+        web.renew(timezone.now() + timedelta(hours=6))
+        self.assertLess(web.expires, timezone.now() + timedelta(hours=12, seconds=1))
+        # A new password still signs every phone out.
+        user = self.lead.identity.user
+        user.set_password("another-test-password")
+        user.save()
+        self.api(self.c, "me", status=401)
+
     def test_auth_and_revocation(self):
         c = Client()
         c.force_login(self.member.identity.user)

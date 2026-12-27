@@ -241,14 +241,14 @@ def process(request, resource, write, body):
         # The website's sign-in does this too. Reports and reminders read it.
         update_last_login(None, user)
         token = secrets.token_urlsafe(48)
-        DeviceSession.objects.create(
+        created = DeviceSession.objects.create(
             user=user,
             digest=digest(token),
             platform=platform,
             auth_hash=user.get_session_auth_hash(),
-            expires=timezone.now() + timedelta(hours=12),
+            expires=DeviceSession.expiry(platform, timezone.now()),
         )
-        return {"token": token}
+        return {"token": token, "expires": created.expires}
     auth = request.headers.get("Authorization", "")
     check(auth.startswith("Bearer "), "Sign in to continue.", 401)
     session = (
@@ -267,6 +267,7 @@ def process(request, resource, write, body):
         401,
     )
     request.user = session.user
+    session.renew(timezone.now())
     if resource == "sessions":
         if not write:
             return {
@@ -330,6 +331,7 @@ def process(request, resource, write, body):
             "program": program,
             "photo": photo,
             "id": request.user.pk,
+            "expires": session.expires,
             "spaces": [{"id": s.pk, "name": s.get_scope_display()} for s in spaces],
             "workspace": ws.pk if ws else None,
             "learning": bool(ws and feature("learning")),

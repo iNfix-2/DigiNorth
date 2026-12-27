@@ -1,8 +1,16 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
 from config.accounts.models import RoleAssignment
 from config.operations.models import Project
+
+
+# The app stays signed in while it is used. A browser may be shared, so it keeps the short limit.
+APP_SESSION = timedelta(days=30)
+WEB_SESSION = timedelta(hours=12)
+RENEW_EVERY = timedelta(hours=1)
 
 
 class DeviceSession(models.Model):
@@ -13,6 +21,19 @@ class DeviceSession(models.Model):
     expires = models.DateTimeField()
     push_token = models.CharField(max_length=4096, blank=True)
     push_enabled = models.BooleanField(default=False)
+
+    @staticmethod
+    def expiry(platform, now):
+        return now + (APP_SESSION if platform in ("android", "ios") else WEB_SESSION)
+
+    def renew(self, now):
+        """Start the 30 days again because the app was used. Saved at most once an hour."""
+        if self.platform not in ("android", "ios"):
+            return
+        fresh = self.expiry(self.platform, now)
+        if fresh - self.expires >= RENEW_EVERY:
+            self.expires = fresh
+            self.save(update_fields=["expires"])
 
 
 class Action(models.Model):
