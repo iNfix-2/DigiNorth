@@ -134,8 +134,63 @@ def deliver(now):
     return sent
 
 
+def check():
+    """Ask Firebase to validate a message without delivering it. Proves the key, the project and the network."""
+    try:
+        import firebase_admin
+        from firebase_admin import messaging
+    except ImportError:
+        raise CommandError(
+            "firebase-admin is not installed. Install config/mobile/requirements-push.txt."
+        ) from None
+    key = environ.get("GOOGLE_APPLICATION_CREDENTIALS", "")
+    if not key:
+        raise CommandError("GOOGLE_APPLICATION_CREDENTIALS is not set.")
+    try:
+        with open(key, "rb"):
+            pass
+    except OSError as exc:
+        raise CommandError(f"The Firebase key cannot be read ({type(exc).__name__}).") from None
+    try:
+        app = firebase_admin.get_app()
+    except ValueError:
+        app = firebase_admin.initialize_app()
+    try:
+        messaging.send(
+            messaging.Message(
+                topic="diginorth-check",
+                notification=messaging.Notification(title="DigiNorth", body="Check"),
+            ),
+            dry_run=True,
+        )
+    except Exception as exc:
+        # The class says what is wrong. The message could hold details of the key.
+        raise CommandError(
+            f"Firebase did not accept the check ({type(exc).__name__})."
+        ) from None
+    phones = DeviceSession.objects.filter(
+        push_enabled=True, platform="android", expires__gt=timezone.now()
+    ).exclude(push_token="")
+    return (
+        f"Firebase accepted the key for {app.project_id}. Nothing was delivered. "
+        f"Android phones with notifications on: {phones.count()}."
+    )
+
+
 class Command(BaseCommand):
+    help = "Send unread personal notices to the phones that asked for them. Run every minute."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--check",
+            action="store_true",
+            help="Test the Firebase key without sending anything to anyone.",
+        )
+
     def handle(self, **options):
+        if options["check"]:
+            self.stdout.write(check())
+            return
         if environ.get("DIGINORTH_PUSH_ENABLED") != "1":
             raise CommandError("Mobile delivery disabled.")
         self.stdout.write(str(deliver(timezone.now())))

@@ -511,6 +511,33 @@ class Mobile(TestCase):
             self.api(self.a, f"notices/{notice.pk}", {})
             self.assertTrue(m.Notice.objects.get(pk=notice.pk).read)
 
+    def test_push_check_delivers_nothing_and_hides_key_details(self):
+        import os
+        import sys
+        from io import StringIO
+        from unittest.mock import MagicMock
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        firebase = MagicMock()
+        firebase.get_app.return_value.project_id = "test-project"
+        send = firebase.messaging.send
+        self.api(self.a, "device", {"token": "fictional-test-token"})
+        modules = {"firebase_admin": firebase, "firebase_admin.messaging": firebase.messaging}
+        with patch.dict(sys.modules, modules), patch.dict(os.environ, {"GOOGLE_APPLICATION_CREDENTIALS": __file__}):
+            out = StringIO()
+            call_command("mobile_push", check=True, stdout=out)
+            self.assertIn("test-project. Nothing was delivered. Android phones with notifications on: 1.", out.getvalue())
+            self.assertEqual(send.call_count, 1)
+            self.assertIs(send.call_args.kwargs["dry_run"], True)
+            send.side_effect = RuntimeError("private detail")
+            with self.assertRaises(CommandError) as failed:
+                call_command("mobile_push", check=True, stdout=out)
+            self.assertNotIn("private", str(failed.exception))
+            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = __file__ + ".missing"
+            with self.assertRaisesMessage(CommandError, "cannot be read"):
+                call_command("mobile_push", check=True, stdout=out)
+
     def test_one_failing_phone_does_not_stop_the_others(self):
         from django.core.management.base import CommandError
         from config.mobile.management.commands import mobile_push

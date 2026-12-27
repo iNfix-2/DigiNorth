@@ -1,0 +1,8 @@
+[Unit]
+Description=DigiNorth phone notifications
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/digihosting/Documents/Apzs/Diginorth
+ExecStart=/home/digihosting/Documents/Apzs/Diginorth/venv/bin/python manage.py mobile_push
+TimeoutStartSec=300

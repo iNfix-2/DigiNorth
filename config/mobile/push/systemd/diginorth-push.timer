@@ -1,0 +1,9 @@
+[Unit]
+Description=Send DigiNorth phone notifications every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
