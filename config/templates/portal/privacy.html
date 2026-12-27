@@ -1,0 +1,48 @@
+{% extends "portal/base.html" %}
+{% block title %}Privacy policy | DigiNorth{% endblock %}
+{% block content %}<section class="plain">
+<h1>Privacy policy</h1>
+<p>This policy covers the DigiNorth website (diginorth.net) and the DigiNorth app for Android and iPhone. DigiNorth is a technology community in Kaduna, Nigeria. Last updated: 27 December 2026.</p>
+<h2>What we collect</h2>
+<ul>
+<li><strong>Your account:</strong> your name, email address, phone number and password. Passwords are stored in a scrambled form we cannot read.</li>
+<li><strong>What you tell us:</strong> your application answers, interests, institution, skills, profile, photo and any proposal you attach.</li>
+<li><strong>What you do and write:</strong> posts, replies, pictures, mentorship messages, meeting responses, learning progress, project work and ideas.</li>
+<li><strong>How DigiNorth is used:</strong> which pages or app screens you open, for how long, when you last signed in, and whether you use a phone, tablet or computer.</li>
+<li><strong>App problems:</strong> if the app fails, the screen, app version and a short technical message. We remove quoted text, email addresses and long numbers from it.</li>
+<li><strong>Notifications:</strong> if you allow them, a code that lets Google or Apple deliver a notification to your phone.</li>
+</ul>
+<p>The app does not collect your location, contacts, calls or messages from other apps. There is no advertising in DigiNorth.</p>
+<h2>Why we use it</h2>
+<ul>
+<li>To review applications and run your membership, learning, mentorship and projects.</li>
+<li>To show your posts and work to the people you share them with.</li>
+<li>To send you notices about replies, meetings, tasks and your account. You can stop optional emails from the link in each one, and phone notifications in the app.</li>
+<li>To understand what helps members, fix problems and keep people safe.</li>
+</ul>
+<h2>Who can see it</h2>
+<ul>
+<li><strong>Members</strong> see your name, photo, and what you share in Community and shared projects.</li>
+<li><strong>Your mentor or learner</strong> sees your mentorship conversation. Authorised staff can review it if there is a concern.</li>
+<li><strong>Authorised DigiNorth staff</strong> see application, membership and activity records they need for their work.</li>
+<li><strong>Companies that work for us</strong> handle some information on our behalf: our hosting and email delivery providers, and Google or Apple to deliver phone notifications. A phone notification says only that you have a new update.</li>
+</ul>
+<p>If our managers use the reporting assistant, an AI provider receives figures about how DigiNorth is used, with names replaced by codes. It never receives what members write.</p>
+<p>We do not sell your information. We may share it when the law requires it, or to protect someone from serious harm.</p>
+<h2>How we protect it</h2>
+<p>Information travels between your device and DigiNorth over an encrypted connection. Private files and records are limited to the people who need them.</p>
+<h2>How long we keep it</h2>
+<p>We keep your information while you have an account. Detailed activity events are deleted after about 13 months. When you ask us to delete your account, we do so within 30 days. Copies in backups are removed as those backups are replaced. We may keep a small amount of information longer when the law, security or an unresolved safety report requires it.</p>
+<h2>Your choices</h2>
+<ul>
+<li>See and change your details on your profile.</li>
+<li>Remove a phone under Account, Signed-in devices.</li>
+<li>Report a post, reply or mentorship, or block a person, in the app.</li>
+<li><a href="{% url 'delete-account' %}">Ask for your account and data to be deleted.</a></li>
+<li>Ask for a copy of your information, or for a correction, by emailing us.</li>
+</ul>
+<h2>Children</h2>
+<p>DigiNorth is not for children under 13. If you believe a child under 13 has an account, tell us and we will remove it.</p>
+<h2>Contact</h2>
+<p>Email <a href="mailto:admin@diginorth.net">admin@diginorth.net</a>. If this policy changes in an important way, we will tell members before the change applies.</p>
+</section>{% endblock %}

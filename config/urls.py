@@ -34,6 +34,8 @@ urlpatterns = [
     path("dashboard/application/", intake.checklist, name="intake-checklist"),
     path("join/apply/<slug:step>/", portal.apply, name="portal-step"),
     path("join/received/", portal.receipt, name="portal-received"),
+    path("privacy/", TemplateView.as_view(template_name="portal/privacy.html"), name="privacy"),
+    path("delete-account/", TemplateView.as_view(template_name="portal/delete_account.html"), name="delete-account"),
     path("join/participation/", TemplateView.as_view(template_name="portal/policies.html"), name="portal-policies"),
     path("people/community-applications/", portal.queue, name="portal-queue"),
     path("people/community-applications/activity/<uuid:reference>/", portal.activity_history, name="registration-activity"),

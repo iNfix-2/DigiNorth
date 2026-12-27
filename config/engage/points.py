@@ -57,6 +57,8 @@ def posts_for(workspace):
     rows = Post.objects.filter(author__scope=workspace.scope, author__identity__development_only=workspace.identity.development_only)
     if workspace.role != Role.MANAGEMENT:
         rows = rows.filter(hidden=None)
+    from config.mobile.safety import apart
+    rows = apart(rows, workspace)
     # Withdrawing evidence or ending membership also removes the showcase on the web.
     from config.mobile.models import Contribution
     from config.accounts.access import available_roles

@@ -197,7 +197,7 @@ def handle(request, resource):
 
 @transaction.atomic
 def process(request, resource, write, body):
-    from . import activity, member, studio
+    from . import activity, member, safety, studio
 
     d = request.POST
     if resource in ("login", "activate", "link"):
@@ -379,8 +379,18 @@ def process(request, resource, write, body):
             return {"replayed": True, "id": previous.target}
     if resource.split("/")[0] == "application":
         result = application(request, resource, write)
+    elif resource == "account/delete":
+        result = safety.delete_account(request.user, d, check)
     elif not ws:
         raise PermissionDenied
+    elif resource == "report":
+        result = safety.report(ws, d, check)
+    elif resource == "block":
+        result = safety.block(ws, d, check)
+    elif resource == "unblock":
+        result = safety.unblock(ws, d)
+    elif resource == "blocks":
+        result = safety.blocks(ws)
     elif resource.split("/")[0] in ("projects", "studio", "reviews", "showcase"):
         result = studio.dispatch(request, ws, resource, write)
     else:

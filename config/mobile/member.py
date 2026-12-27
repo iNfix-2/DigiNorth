@@ -11,6 +11,7 @@ from django.utils.crypto import salted_hmac
 from django.http import Http404
 from django.utils import timezone
 
+from .safety import apart
 from config.behaviour.features import feature
 from config.behaviour.record import once
 from config.dashboard.member_home import pick
@@ -405,10 +406,15 @@ def posts(request, ws, pk, op, write):
                     "kind": x.kind,
                     "cheers": x.cheers.count(),
                     "cheered": x.cheers.filter(member=ws).exists(),
-                    "count": x.comments.filter(hidden=None).count(),
+                    "count": apart(x.comments.filter(hidden=None), ws).count(),
                     "comments": [
-                        {"author": points.name_of(c.author), "body": c.body, "id": c.pk}
-                        for c in x.comments.filter(hidden=None).select_related(
+                        {
+                            "author": points.name_of(c.author),
+                            "body": c.body,
+                            "id": c.pk,
+                            "mine": c.author_id == ws.pk,
+                        }
+                        for c in apart(x.comments.filter(hidden=None), ws).select_related(
                             "author__identity__user"
                         )[:100]
                     ]

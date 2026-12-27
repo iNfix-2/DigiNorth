@@ -330,6 +330,9 @@ def propose(by, request, mentor, note=""):
         raise Refused("That request isn't waiting for a mentor.")
     if mentor.pk == request.learner_id:
         raise Refused("Someone can't mentor themselves.")
+    from config.mobile.safety import blocked_pair
+    if blocked_pair(mentor, request.learner):
+        raise Refused("These two people can't be matched, because one of them blocked the other.")
     allowed = {row["workspace"].pk for row in suggestions(request)}
     if mentor.pk not in allowed:
         raise Refused("That person isn't an available mentor right now.")

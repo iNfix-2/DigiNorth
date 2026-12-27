@@ -103,6 +103,19 @@ class Revision(models.Model):
         ]
 
 
+class Block(models.Model):
+    """One person chose not to see, or hear from, another. It works both ways round until they undo it."""
+
+    blocker = models.ForeignKey("accounts.EmailIdentity", on_delete=models.CASCADE, related_name="+")
+    blocked = models.ForeignKey("accounts.EmailIdentity", on_delete=models.CASCADE, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="mobile_block_once")
+        ]
+
+
 class PushReceipt(models.Model):
     notice = models.ForeignKey(
         "operations.Notice", on_delete=models.CASCADE, related_name="mobile_deliveries"

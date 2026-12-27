@@ -29,6 +29,7 @@ READ = {
     "showcase/{id}": "Public subset of an approved and shared contribution",
     "notices": "Latest 50 personal notices and authorised destinations",
     "ideas": "Own ideas",
+    "blocks": "People this member blocked",
     "events": "Upcoming accessible meetings",
 }
 WRITE = {
@@ -81,6 +82,10 @@ WRITE = {
     "reviews/{id}/changes": "feedback",
     "notices/{id}": "",
     "ideas": "title problem solution",
+    "report": "kind id reason details?",
+    "block": "kind id",
+    "unblock": "id",
+    "account/delete": "confirm reason?",
     "events/{id}": "attend",
 }
 

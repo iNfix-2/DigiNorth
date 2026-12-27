@@ -512,6 +512,86 @@ class Mobile(TestCase):
             self.api(self.a, f"notices/{notice.pk}", {})
             self.assertTrue(m.Notice.objects.get(pk=notice.pk).read)
 
+    def test_report_block_and_unblock(self):
+        from config.engage import community, points
+
+        ours = e.Post.objects.create(author=self.member, body="My own post")
+        theirs = e.Post.objects.create(author=self.mentor, body="Something unkind")
+        reply = e.Comment.objects.create(post=ours, author=self.mentor, body="An unkind reply")
+        shown = lambda c: [x["id"] for x in self.api(c, "posts")["items"]]
+        self.assertIn(theirs.pk, shown(self.a))
+
+        self.api(self.a, "report", {"kind": "post", "id": theirs.pk, "reason": "nonsense"}, 422)
+        self.api(self.a, "report", {"kind": "post", "id": ours.pk, "reason": "scam"}, 422)
+        self.api(self.a, "report", {"kind": "post", "id": theirs.pk, "reason": "child", "details": "Please look"})
+        mail = m.SharedMail.objects.get()
+        self.assertEqual((mail.folder, mail.address, mail.unread), ("inbox", self.member.identity.email, True))
+        self.assertTrue(mail.subject.startswith("URGENT"))
+        for part in ("Something unkind", "Please look", self.mentor.identity.email):
+            self.assertIn(part, mail.body)
+
+        self.api(self.a, "block", {"kind": "comment", "id": reply.pk})
+        self.assertNotIn(theirs.pk, shown(self.a))
+        self.assertNotIn(ours.pk, shown(self.b))
+        self.assertIn(ours.pk, shown(self.c))
+        thread = self.api(self.a, f"posts/{ours.pk}")["items"][0]
+        self.assertEqual((thread["count"], thread["comments"]), (0, []))
+        self.api(self.b, f"posts/{ours.pk}/reply", {"body": "Still here"}, 404)
+        # The website's feed follows the same choice, and the team still sees everything.
+        self.assertFalse(points.posts_for(self.member).filter(pk=theirs.pk).exists())
+        self.assertEqual(community.feed_rows(self.member, points.posts_for(self.member).filter(pk=ours.pk))[0].shown_comments, [])
+        self.assertTrue(points.posts_for(self.staff).filter(pk=theirs.pk).exists())
+        # Two people in someone else's conversation aren't told about each other's replies.
+        open_post = e.Post.objects.create(author=self.lead, body="Open question")
+        community.add_reply(open_post, self.member, "First reply")
+        later = community.add_reply(open_post, self.mentor, "Second reply")
+        self.assertFalse(m.Notice.objects.filter(workspace=self.member, event_key__startswith=f"community:comment:{later.pk}:").exists())
+        self.assertTrue(m.Notice.objects.filter(workspace=self.lead, event_key__startswith=f"community:comment:{later.pk}:").exists())
+
+        rows = self.api(self.a, "blocks")["items"]
+        self.assertEqual(len(rows), 1)
+        self.api(self.b, "unblock", {"id": rows[0]["id"]})
+        self.assertNotIn(theirs.pk, shown(self.a))
+        self.api(self.a, "unblock", {"id": rows[0]["id"]})
+        self.assertIn(theirs.pk, shown(self.a))
+
+    def test_blocking_ends_a_mentorship_without_saying_why(self):
+        program = ProgramReference.objects.create(scope=self.scope, name="Safety")
+        version = m.ProgramVersion.objects.create(program=program, number=1, active=True, objectives="Build.")
+        track = m.Track.objects.create(version=version, name="Safety")
+        asked = l.MentorshipRequest.objects.create(learner=self.member, track=track, goal="Build")
+        match = l.Mentorship.objects.create(request=asked, mentor=self.mentor, learner=self.member,
+                                            proposed_by=self.staff, status="active", started=timezone.now())
+        self.api(self.c, "block", {"kind": "mentorship", "id": match.pk}, 404)
+        self.api(self.a, "block", {"kind": "mentorship", "id": match.pk})
+        match.refresh_from_db()
+        self.assertEqual((match.status, match.end_reason), ("ended", ""))
+        self.assertFalse(m.Notice.objects.filter(workspace=self.mentor, body__icontains="block").exists())
+        asked.status = "waiting"
+        asked.save()
+        with self.assertRaisesMessage(s.Refused, "can't be matched"):
+            s.propose(self.staff, asked, self.mentor)
+
+    def test_account_deletion_request(self):
+        self.api(self.a, "account/delete", {"confirm": "no"}, 422)
+        self.api(self.a, "me")
+        self.api(self.a, "account/delete", {"confirm": "yes", "reason": "Moving on"})
+        self.assertFalse(DeviceSession.objects.filter(user=self.member.identity.user).exists())
+        self.api(self.a, "me", status=401)
+        self.api(self.b, "me")
+        mail = m.SharedMail.objects.get()
+        self.assertIn("delete my account", mail.subject)
+        self.assertIn("Moving on", mail.body)
+        again = self.login(self.member.identity.email)
+        self.api(again, "account/delete", {"confirm": "yes"})
+        self.assertEqual(m.SharedMail.objects.count(), 1)
+
+    def test_public_privacy_and_deletion_pages(self):
+        for path, words in (("/privacy/", "Privacy policy"), ("/delete-account/", "Delete your DigiNorth account")):
+            page = Client().get(path)
+            self.assertContains(page, words)
+            self.assertContains(page, "admin@diginorth.net")
+
     def test_push_check_delivers_nothing_and_hides_key_details(self):
         import os
         import sys

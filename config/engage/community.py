@@ -174,7 +174,8 @@ def feed_rows(workspace, rows):
     ids = list(rows.values_list("pk", flat=True))
     visible_comments = Comment.objects.select_related("author__identity__user")
     if not can_moderate(workspace):
-        visible_comments = visible_comments.filter(hidden=None)
+        from config.mobile.safety import apart
+        visible_comments = apart(visible_comments.filter(hidden=None), workspace)
     found = (Post.objects.filter(pk__in=ids).select_related("author__identity__user", "project", "challenge")
              .annotate(cheer_count=Count("cheers", distinct=True))
              .prefetch_related(Prefetch("comments", queryset=visible_comments, to_attr="shown_comments")).defer("image"))
@@ -385,9 +386,10 @@ def add_reply(post, workspace, body):
     for earlier in post.comments.exclude(author=workspace).filter(hidden=None).select_related("author"):
         others.setdefault(earlier.author_id, earlier.author)
     from .models import Dismissal
+    from config.mobile.safety import blocked_pair
     muted = set(Dismissal.objects.filter(kind="mute", target=post.pk).values_list("member_id", flat=True))
     for person in others.values():
-        if person.pk in muted:
+        if person.pk in muted or blocked_pair(person, workspace):
             continue
         mine = person.pk == post.author_id
         tell(person, f"community:comment:{comment.pk}:{person.pk}", f"{who} replied to {'your post' if mine else 'a post you replied to'}",

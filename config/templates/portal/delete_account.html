@@ -1,0 +1,15 @@
+{% extends "portal/base.html" %}
+{% block title %}Delete your account | DigiNorth{% endblock %}
+{% block content %}<section class="plain">
+<h1>Delete your DigiNorth account</h1>
+<p>You can ask for your DigiNorth account and its data to be deleted at any time, whether you joined on the website or in the DigiNorth app.</p>
+<h2>In the DigiNorth app</h2>
+<ol><li>Open Account by tapping your picture.</li><li>Tap Delete account.</li><li>Confirm. The app signs out of every phone, and our team receives your request.</li></ol>
+<h2>Without the app</h2>
+<p><a href="mailto:admin@diginorth.net?subject=Delete%20my%20account">Email admin@diginorth.net</a> from the address you use for DigiNorth, with the subject “Delete my account”. We may ask you to confirm that the account is yours.</p>
+<h2>What is deleted</h2>
+<p>Within 30 days we delete your sign-in, profile, photo, application answers, ideas, drafts, learning progress, posts, replies and mentorship messages.</p>
+<h2>What may be kept</h2>
+<p>Work you completed with a project team may stay with that team without your name. We keep other information only when the law, security or an unresolved safety report requires it. Backup copies are removed as backups are replaced.</p>
+<p>Read the <a href="{% url 'privacy' %}">privacy policy</a>.</p>
+</section>{% endblock %}
