@@ -1,0 +1,58 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/community.css' %}">{% endblock %}
+{% block head %}{% include "components/banner.html" with photo="images/site/banner-management.webp" alt="DigiNorth members during a community visit" %}{% endblock %}
+{% block content %}
+{% include "guide/checklist.html" %}
+{% include "components/home_stats.html" %}
+{% include "components/quick.html" %}
+<div class="grid">
+  <div class="stack">
+    {% if registration_workspace and workspace.pk == registration_workspace.pk %}
+    <section class="panel">
+      <header class="panel-head"><h2>Member follow-ups</h2><a href="{% url 'admin-followups' %}">Open follow-ups {% icon "arrow-right" %}</a></header>
+      <p class="panel-body">Review member replies, account issues and project work in order of follow-up date.</p>
+    </section>{% endif %}
+    <section class="panel" data-tour="attention">
+      <header class="panel-head"><h2>Your attention is needed</h2>{% if attention %}<span class="panel-count">{{ attention|length }} list{{ attention|length|pluralize }}</span>{% endif %}</header>
+      {% if attention %}<ul class="records attention">
+        {% for item in attention %}<li><a href="{{ item.url }}"><span class="record-icon">{% icon item.icon %}</span><span class="record-main"><strong>{{ item.title }}</strong><span class="record-note">{{ item.detail }}</span></span><span class="attention-go">{{ item.label }}</span>{% icon "chevron-right" %}</a></li>{% endfor %}
+      </ul>{% else %}<p class="empty">{% icon "circle-check" %}<span>Nothing is waiting on you. New applications, work to review and overdue tasks will show here.</span></p>{% endif %}
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>Participation trend</h2>
+        <form method="get" class="period-form">
+          <label class="visually-hidden" for="period">Reporting period</label>
+          <select id="period" name="period">{% for value, label in periods %}<option value="{{ value }}"{% if period == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          <noscript><button class="button small">Apply</button></noscript>
+        </form></header>
+      <div class="panel-body"><p class="panel-note">Members present at meetings, by {% if period == "7" %}day{% else %}week{% endif %}</p>
+      {% if trend %}{% include "components/columns.html" with chart=trend_rows unit="members" heading="Members present at meetings" %}
+      {% else %}<p class="empty">{% icon "chart-no-axes-column-increasing" %}<span>No qualifying attendance in this period.</span></p>{% endif %}</div>
+    </section>
+  </div>
+  <div class="stack">
+    {% include "engage/community_panel.html" %}
+    {% if registration_workspace %}
+    <section class="panel">
+      <header class="panel-head"><h2>Registrations</h2></header>
+      <div class="panel-body">
+        <p class="big-number"><strong>{{ registration_counts.all }}</strong> people have registered</p>
+        {% if registration_counts.all %}<div class="split" aria-hidden="true"><i style="--size:{{ registration_counts.submitted|percent_of:registration_counts.all }}%"></i></div>{% endif %}
+        <dl class="split-key"><div><dt>Submitted</dt><dd>{{ registration_counts.submitted }}</dd></div><div><dt>Still filling in</dt><dd>{{ registration_counts.started }}</dd></div></dl>
+        {% if workspace.pk == registration_workspace.pk %}<a class="button quiet wide" href="{% url 'portal-queue' %}">See everyone</a>
+        {% else %}<form method="post" action="{% url 'switch_workspace' %}">{% csrf_token %}<input type="hidden" name="workspace" value="{{ registration_workspace.pk }}">
+          <button class="button quiet wide" name="destination" value="community-applications">See everyone</button></form>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+    <section class="panel">
+      <header class="panel-head"><h2>Performance</h2><a href="{% url 'operations:index' 'insights' %}?period={{ period }}">Insights</a></header>
+      <div class="panel-body">{% for label, value, tone in performance %}{% include "components/meter.html" %}{% empty %}<p class="panel-note">No performance measures are available yet.</p>{% endfor %}</div>
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>Coming up</h2><a href="{% url 'operations:index' 'meetings' %}">All meetings</a></header>
+      {% include "operations/rows.html" with rows=coming_up none="No meetings scheduled." quiet=True %}
+    </section>
+  </div>
+</div>
+{% endblock %}

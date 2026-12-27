@@ -1,0 +1,47 @@
+{% extends "engage/community_base.html" %}{% load ui engage %}
+{% block header_action %}{% if can_moderate %}<a class="button small" href="{% url 'challenge-new' %}">{% icon "plus" %}New challenge</a>{% endif %}{% endblock %}
+{% block community %}
+<div class="grid community-grid">
+  <div class="stack">
+    {% for item in current %}<section class="panel challenge-hero">
+      <p class="eyebrow">{% icon "flag" %}On now · ends {{ item|closes }}</p>
+      <h2><a href="{% url 'challenge' item.pk %}">{{ item.title }}</a></h2>
+      <p class="challenge-brief">{{ item.brief|linebreaksbr }}</p>
+      <div class="challenge-foot"><span class="tag good">{{ item.points }} points</span><span class="panel-note">{{ item.entry_count }} {% if item.entry_count == 1 %}person has{% else %}people have{% endif %} taken part</span>
+        {% if item.entered %}<a class="button quiet small" href="{% url 'challenge' item.pk %}">{% icon "circle-check" %}You're in · see entries</a>
+        {% else %}<a class="button small" href="{% url 'challenge' item.pk %}">Take part</a>{% endif %}</div>
+    </section>{% empty %}
+    <section class="panel empty is-guided">{% icon "flag" %}<span>No challenge is running right now. {% if can_moderate %}<a href="{% url 'challenge-new' %}">Set one</a>: something members can do in under an hour.{% else %}A new one starts most Mondays, and you'll get a notice when it does.{% endif %}</span></section>
+    {% endfor %}
+    {% if coming %}<section class="panel">
+      <header class="panel-head"><h2>Coming up</h2><span class="panel-note">Only the DigiNorth team sees these until they start</span></header>
+      <ul class="challenge-list">{% for item in coming %}<li><a href="{% url 'challenge' item.pk %}">{{ item.title }}</a><small>Starts {{ item.starts|day_label }} · {{ item.points }} points</small><a href="{% url 'challenge-edit' item.pk %}" class="button quiet small">{% icon "pencil" %}Edit</a></li>{% endfor %}</ul>
+    </section>{% endif %}
+    <section class="panel">
+      <header class="panel-head"><h2>Earlier challenges</h2></header>
+      {% if past %}<ul class="challenge-list">{% for item in past %}<li><a href="{% url 'challenge' item.pk %}">{{ item.title }}</a><small>Ended {{ item|closes }} · {{ item.entry_count }} took part{% if item.entered %} · including you{% endif %}</small></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "flag" %}<span>Past challenges and everyone's entries will be kept here.</span></p>{% endif %}
+    </section>
+  </div>
+  <aside class="stack">
+    <section class="panel">
+      <header class="panel-head"><h2>You</h2><a href="{% url 'member-card' workspace.pk %}">My card</a></header>
+      <div class="standing">
+        <p><b>{{ standing.month }}</b><span>points this month</span></p>
+        <p><b>{{ standing.streak }}</b><span>week{{ standing.streak|pluralize }} in a row</span></p>
+        <p><b>{{ standing.badges|length }}</b><span>badge{{ standing.badges|length|pluralize }}</span></p>
+      </div>
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>How points work</h2></header>
+      <ul class="rules">{% for what, worth in rules %}<li><span>{{ what }}</span><b>{{ worth }}</b></li>{% endfor %}</ul>
+      <p class="panel-note rules-note">Your streak counts the weeks in a row you did at least one of these. Points come from what you actually did, so they can't be edited.</p>
+    </section>
+    <section class="panel">
+      <header class="panel-head"><h2>Most active this month</h2></header>
+      {% if leaders %}<ol class="leaders">{% for row in leaders %}<li><span class="leader-rank">{{ forloop.counter }}</span><a href="{% url 'member-card' row.workspace.pk %}">{{ row.name }}</a><b>{{ row.points }}</b></li>{% endfor %}</ol>
+      {% else %}<p class="empty">{% icon "trophy" %}<span>Nobody has points yet this month.</span></p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

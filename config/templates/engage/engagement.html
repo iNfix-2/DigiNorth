@@ -1,0 +1,67 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block header_action %}<p class="actions"><a class="button" href="{% url 'participation' %}">{% icon "chart-no-axes-column-increasing" %}Participation</a><a class="button quiet" href="{% url 'bi-home' %}">{% icon "activity" %}Behavioural Intelligence</a><a class="button quiet" href="{% url 'behaviour' %}">{% icon "chart-no-axes-column-increasing" %}Behaviour</a><a class="button quiet" href="{% url 'reply-queue' %}">{% icon "messages-square" %}First replies</a><a class="button quiet" href="{% url 'return-queues' %}">{% icon "list-todo" %}Follow-ups</a><a class="button quiet" href="{% url 'question-lead' %}">{% icon "target" %}Weekly questions</a></p>{% endblock %}
+{% block content %}
+<form method="get" class="panel filters">
+  <div class="filter-line">
+    <div class="field"><label for="engage-period">Period</label>
+      <select id="engage-period" name="period"><option value="7"{% if period == "7" %} selected{% endif %}>Last 7 days</option><option value="30"{% if period == "30" %} selected{% endif %}>Last 30 days</option></select></div>
+    <div class="filter-buttons"><button type="submit" class="button">Show</button>{% if show %}<a class="button quiet" href="?period={{ period }}">Show everyone</a>{% endif %}</div>
+  </div>
+  <p class="panel-note">Members only. {% if first_visit %}Time on pages is counted from {{ first_visit|date:"j F" }}, when it started being recorded.{% else %}Time on pages starts being counted from today.{% endif %} Only time when the page is open in front of someone and they used it in the last minute counts.</p>
+</form>
+{% include "components/stats.html" %}
+<div class="grid">
+  <div class="stack">
+    <section class="panel" aria-labelledby="daily-title"><header class="panel-head"><h2 id="daily-title">Members who visited each day</h2></header><div class="panel-body">
+      {% include "components/columns.html" with chart=chart unit="members" heading="Members who visited each day" %}</div></section>
+    <section class="panel" aria-labelledby="pages-title"><header class="panel-head"><h2 id="pages-title">Where members spend their time</h2></header>
+      {% if top_pages %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Page</th><th scope="col">Active minutes</th><th scope="col">Opened</th></tr></thead>
+        <tbody>{% for name, minutes, count in top_pages %}<tr><th scope="row" data-label="Page">{{ name }}</th><td data-label="Active minutes">{{ minutes }}</td><td data-label="Opened">{{ count }}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="empty">{% icon "chart-no-axes-column-increasing" %}<span>No page visits recorded in this period yet.</span></p>{% endif %}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel" id="emails" aria-labelledby="emails-title">
+      <header class="panel-head"><h2 id="emails-title">Emails that bring people back</h2></header>
+      <ul class="engage-switches">{% for kind in kinds %}<li>
+        <div class="engage-switch-head"><strong>{{ kind.name }}</strong>{% if kind.switch.on %}<span class="tag good">On</span>{% else %}<span class="tag calm">Off</span>{% endif %}</div>
+        <p>{{ kind.text }}</p>
+        {% if kind.counts %}<p class="panel-note">In this period: {{ kind.counts.written }} written, {{ kind.counts.sent }} sent, {{ kind.counts.clicked }} opened the link.</p>
+        {% elif kind.key == "reminders" %}<p class="panel-note">In this period: {{ kind.reminders }} reminder{{ kind.reminders|pluralize }} written.</p>{% endif %}
+        {% if kind.switch and kind.switch.changed_by %}<p class="panel-note">Turned {% if kind.switch.on %}on{% else %}off{% endif %} by {{ kind.switch.changed_by.identity.user.get_full_name }} · {{ kind.switch.changed|when }}</p>{% endif %}
+        <div class="engage-switch-actions">
+          <form method="post" action="{% url 'engage-switch' kind.key %}">{% csrf_token %}<input type="hidden" name="on" value="{% if kind.switch.on %}0{% else %}1{% endif %}">
+            <button type="submit" class="button{% if kind.switch.on %} quiet{% endif %}">{% if kind.switch.on %}Turn off{% else %}Turn on{% endif %}</button></form>
+          {% if kind.preview and preview_people %}<form method="get" action="{% url 'engage-preview' kind.key %}" class="engage-preview-form">
+            <label class="visually-hidden" for="preview-{{ kind.key }}">Preview for</label>
+            <select id="preview-{{ kind.key }}" name="member">{% for person in preview_people %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:person.identity.email }}</option>{% endfor %}</select>
+            <button type="submit" class="button quiet">Preview</button></form>{% endif %}
+        </div></li>{% endfor %}</ul>
+    </section>
+    <section class="panel" id="setup" aria-labelledby="setup-title">
+      <header class="panel-head"><h2 id="setup-title">Approved but not set up</h2><span class="panel-note">{{ setup_rows|length }}</span></header>
+      {% if setup_rows %}<div class="panel-body"><p>These people were approved but never chose a password, so they have never seen their dashboard. A reminder gives each one a new link that works for seven days.</p></div>
+      <ul class="records">{% for row in setup_rows %}<li><div><span class="record-main"><strong>{{ row.intake.name }}</strong>
+        <span class="record-facts"><span>Approved {{ row.intake.approval.approved_at|date:"j M" }}</span>
+        {% if row.bounced %}<span class="tag bad">Address bounced</span>{% elif row.email %}<span>Reminded {{ row.email.created|date:"j M" }} · {{ row.email.get_status_display }}{% if row.email.clicked %} · opened the link{% endif %}</span>{% else %}<span>Not reminded yet</span>{% endif %}</span></span>
+        <a class="engage-small-link" href="{% url 'engage-preview' 'setup' %}?intake={{ row.intake.pk }}">Preview</a></div></li>{% endfor %}</ul>
+      <div class="panel-body">{% if can_remind %}<form method="post" action="{% url 'engage-remind-setup' %}" data-confirm="Send a setup reminder to {{ can_remind }} {% if can_remind == 1 %}person{% else %}people{% endif %}?">{% csrf_token %}
+        <button type="submit" class="button">{% icon "send" %}Send a reminder to {{ can_remind }} {% if can_remind == 1 %}person{% else %}people{% endif %}</button></form>
+        {% else %}<p class="panel-note">Everyone here was reminded in the last seven days, or their address bounced.</p>{% endif %}</div>
+      {% else %}<p class="empty">{% icon "circle-check" %}<span>Everyone who was approved has set up their account.</span></p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="projects-title"><header class="panel-head"><h2 id="projects-title">Projects to join</h2><a href="{% url 'open-projects' %}">Open</a></header>
+      <div class="panel-body"><p>Open a project so members can see it and ask to join. Requests go to the project lead, and you can answer them too.</p></div></section>
+  </div>
+</div>
+<section class="panel" id="people" aria-labelledby="people-title">
+      <header class="panel-head"><h2 id="people-title">{% if show == "away" %}Away for 7 days or more{% else %}Members{% endif %}</h2><span class="panel-note">{{ rows|length }}</span></header>
+      {% if rows %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Member</th><th scope="col">Last seen</th><th scope="col">Days visited</th><th scope="col">Active minutes</th><th scope="col">Pages opened</th><th scope="col">Last email</th></tr></thead>
+        <tbody>{% for row in rows %}<tr><th scope="row" data-label="Member">{{ row.name }}{% if row.away %} <span class="tag warn">Away</span>{% endif %}</th>
+          <td data-label="Last seen">{% if row.last %}{{ row.last|when }}{% else %}Never{% endif %}</td><td data-label="Days visited">{{ row.days }}</td>
+          <td data-label="Active minutes">{{ row.minutes }}</td><td data-label="Pages opened">{{ row.visits }}</td>
+          <td data-label="Last email">{% if row.email %}{{ row.email.get_kind_display }} · {{ row.email.created|date:"j M" }}{% if row.email.clicked %} · <span class="tag good">Opened the link</span>{% endif %}{% else %}None yet{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+      {% else %}<p class="empty">{% icon "users" %}<span>Nobody here.</span></p>{% endif %}
+</section>
+{% endblock %}

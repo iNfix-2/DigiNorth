@@ -1,0 +1,16 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/people.js' %}"></script>{% endblock %}
+{% block photo %}{% include "components/head_photo.html" with name="people" %}{% endblock %}
+{% block header_action %}<div class="actions">{% for text, icon_name, url in links %}<a class="button{% if not forloop.first or links|length == 1 %} quiet{% endif %}" href="{{ url }}">{% icon icon_name %}{{ text }}</a>{% endfor %}</div>{% endblock %}
+{% block content %}
+{% include "components/stats.html" %}
+{% if management %}<section class="panel directory-panel" aria-label="People records">{% include "people/directory_panel.html" %}</section>
+{% if chart_total %}<section class="panel"><header class="panel-head"><h2>{{ chart_title }}</h2></header><div class="panel-body">{% include "components/bars.html" with heading=chart_title %}</div></section>{% endif %}
+{% else %}<div class="grid is-list">
+  <section class="panel directory-panel" aria-label="People records">{% include "people/directory_panel.html" %}</section>
+  <div class="stack">
+    <section class="panel"><header class="panel-head"><h2>Coming up</h2><a href="?tab=followups">All follow-ups</a></header>{% include "operations/rows.html" with rows=coming_up quiet=True none="No follow-ups planned." %}</section>
+    <section class="panel"><header class="panel-head"><h2>{{ chart_title }}</h2></header><div class="panel-body">{% if chart_total %}{% include "components/bars.html" with heading=chart_title %}{% else %}<p class="panel-note">Nobody is assigned to you yet.</p>{% endif %}</div></section>
+  </div>
+</div>{% endif %}
+{% endblock %}

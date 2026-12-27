@@ -1,0 +1,64 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block tools %}{% if preview %}<a class="m-link" href="{% url 'portfolio' %}">{% icon "x" %}Exit preview</a>{% else %}<a class="m-link" href="?preview=1">{% icon "eye" %}Preview as a member</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="m-stack">
+  {% if preview %}<p class="m-note m-row">{% icon "eye" %}<span>This is what other members see on your profile. Private entries, drafts and feedback never show.</span></p>{% endif %}
+  <section class="m-card m-pad m-flow" aria-labelledby="me-name">
+    <div class="m-person m-person-lg">{% include "member/parts/face.html" with person=workspace size=56 %}<div>
+      <h2 id="me-name">{{ workspace.identity.user.get_full_name|default:workspace.identity.email }}</h2>{% if place %}<p class="m-subtle">{{ place }}</p>{% endif %}</div></div>
+    {% if profile.biography %}<p class="m-copy">{{ profile.biography|truncatechars:300 }}</p>{% elif not preview %}<p class="m-subtle">Add a sentence about what you're learning or building, so people know what you're about.</p>{% endif %}
+    {% if interests %}<div class="m-chips">{% for s in interests %}<span class="m-tag">{{ s }}</span>{% endfor %}</div>{% endif %}
+    {% if not preview %}<div class="m-chips"><a class="m-link" href="{% url 'people:action' 'profile' 0 %}">{% icon "pencil" %}Edit profile</a><span class="m-tag gold">{% icon "star" %}{{ points }} point{{ points|pluralize }}</span></div>{% endif %}
+  </section>
+
+  <section class="m-card m-pad m-stacks" aria-labelledby="contributions">
+    <h2 id="contributions">Contributions</h2>
+    {% for entry in entries %}{% include "member/parts/portfolio_entry.html" with readonly=preview %}{% empty %}
+    <div class="m-empty-state m-empty-inner"><span class="m-circle">{% icon "inbox" %}</span><p><b>No shared work yet</b><br>{% if preview %}Only entries visible to the community appear here.{% else %}Add a reviewed task or a project contribution.{% endif %}</p>
+      {% if not preview %}<a class="m-link" href="{% url 'open-projects' %}">Explore projects</a>{% endif %}</div>{% endfor %}
+  </section>
+
+  {% if not preview %}<section class="m-card m-pad m-stacks" aria-labelledby="evidence">
+    <h2 id="evidence">Available evidence</h2>
+    {% if next_points %}<a class="m-link" href="{{ next_points.url }}">{{ next_points.label }}</a>{% endif %}
+    {% if evidence %}<ul class="m-list">{% for item in evidence %}<li class="m-pair"><b>{{ item.title }}</b>
+      {% if item.entry %}<a class="m-link" href="#entry-{{ item.entry.pk }}">{% icon "inbox" %}View in portfolio</a>
+      {% else %}<a class="m-link" href="#add-{{ item.source }}-{{ item.id }}" data-dialog="add-{{ item.source }}-{{ item.id }}">{% icon "plus" %}Add to portfolio</a>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="m-subtle">When your work is approved, a team uses your idea or you join a project team, it appears here, ready to add.</p>{% endif %}
+    <a class="m-link" href="#add-self" data-dialog="add-self">{% icon "plus" %}Add something yourself</a>
+  </section>
+
+  {% for item in evidence %}{% if not item.entry %}<dialog class="m-dialog" id="add-{{ item.source }}-{{ item.id }}" aria-labelledby="add-{{ item.source }}-{{ item.id }}-t">
+    <div class="m-dhead"><h2 id="add-{{ item.source }}-{{ item.id }}-t">Add to portfolio</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+    <form method="post" class="m-dinner m-flow">{% csrf_token %}<input type="hidden" name="op" value="add"><input type="hidden" name="source" value="{{ item.source }}"><input type="hidden" name="source_id" value="{{ item.id }}">
+      <input type="hidden" name="happened" value="{{ item.happened|date:'Y-m-d' }}"><input type="hidden" name="outcome" value="{{ item.outcome }}">
+      {% include "member/parts/entry_fields.html" with title=item.title summary=item.summary role=item.role key=item.source|add:item.id|stringformat:"s" %}
+      <label class="m-choice"><input type="checkbox" name="share" value="1"><span>Visible to members of DigiNorth</span></label>
+      <p class="m-small m-muted">Members only see entries you share. Drafts and feedback stay private.</p>
+      <button type="submit" class="m-btn wide">Save entry</button></form></dialog>{% endif %}{% endfor %}
+
+  <dialog class="m-dialog" id="add-self" aria-labelledby="add-self-t">
+    <div class="m-dhead"><h2 id="add-self-t">Add something yourself</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+    <form method="post" class="m-dinner m-flow">{% csrf_token %}<input type="hidden" name="op" value="add"><input type="hidden" name="source" value="self">
+      {% include "member/parts/entry_fields.html" with key="self" %}
+      <label class="m-field">When<input type="date" name="happened" value="{% now 'Y-m-d' %}" required></label>
+      <label class="m-field">What came of it <small>(optional)</small><input name="outcome" maxlength="300"></label>
+      <label class="m-choice"><input type="checkbox" name="share" value="1"><span>Visible to members of DigiNorth</span></label>
+      <p class="m-small m-muted">Things you add yourself are labelled “Self-reported”.</p>
+      <button type="submit" class="m-btn wide">Save entry</button></form></dialog>
+
+  {% for entry in entries %}<dialog class="m-dialog" id="edit-{{ entry.pk }}" aria-labelledby="edit-{{ entry.pk }}-t">
+    <div class="m-dhead"><h2 id="edit-{{ entry.pk }}-t">{{ entry.title }}</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+    <div class="m-dinner m-flow">
+      {% if entry.visibility == "members" %}<form method="post" class="m-pair m-fact">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><span class="m-row">{% icon "users" %}Members can see this</span><button class="m-btn outline sm" name="op" value="hide">Make private</button></form>
+      {% else %}<form method="post" class="m-flow m-fact">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><span class="m-row">{% icon "lock" %}Only you can see this</span>
+        <label class="m-choice"><input type="checkbox" name="confirm" value="1" required><span>Members of DigiNorth may see this entry</span></label><button class="m-btn outline sm" name="op" value="share">Share with members</button></form>{% endif %}
+      <form method="post" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="edit"><input type="hidden" name="entry" value="{{ entry.pk }}">
+        {% include "member/parts/entry_fields.html" with title=entry.title summary=entry.summary role=entry.role key=entry.pk|stringformat:"s" %}
+        <label class="m-field">When<input type="date" name="happened" value="{{ entry.happened|date:'Y-m-d' }}" required></label>
+        <label class="m-field">What came of it <small>(optional)</small><input name="outcome" maxlength="300" value="{{ entry.outcome }}"></label>
+        <button type="submit" class="m-btn wide">Save changes</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="entry" value="{{ entry.pk }}"><button class="m-btn outline sm red" name="op" value="withdraw" data-confirm="Remove this entry from your portfolio?">Remove from portfolio</button></form>
+    </div></dialog>{% endfor %}{% endif %}
+</div>
+{% endblock %}

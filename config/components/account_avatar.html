@@ -1,0 +1,1 @@
+{% if has_photo %}<img class="avatar" src="{% url 'people:own_photo' %}" alt="" width="40" height="40">{% else %}<span class="avatar" aria-hidden="true">{{ initials }}</span>{% endif %}

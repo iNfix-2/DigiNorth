@@ -1,0 +1,68 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block title %}DigiNorth Mail{% endblock %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/mailroom.css' %}">
+<script defer src="{% static 'js/mailroom/core.js' %}"></script>
+<script defer src="{% static 'js/mailroom/shell.js' %}"></script>
+<script defer src="{% static 'js/mailroom/editor.js' %}"></script>
+<script defer src="{% static 'js/mailroom/inserts.js' %}"></script>
+<script defer src="{% static 'js/mailroom/compose.js' %}"></script>
+<script defer src="{% static 'js/mailroom/send.js' %}"></script>{% endblock %}
+{% block head %}{% endblock %}
+{% block content %}
+{{ config|json_script:"mail-config" }}
+<span hidden id="mail-sprites" data-site="{% static 'images/icons.svg' %}" data-mail="{% static 'images/mail-icons.svg' %}"></span>
+<div class="mailroom" id="mailroom">
+  <header class="mr-top">
+    <button class="mr-icon-button mr-fold" type="button" data-action="toggle-folders" aria-controls="mr-folders" aria-expanded="true" title="Show or hide folders">{% icon "menu" "Folders" %}</button>
+    <span class="mr-brand"><img src="{% static 'images/digimail-mark-black.svg' %}" alt="" width="28" height="28"><span>DigiNorth Mail</span></span>
+    <nav class="mr-tabs" aria-label="Mailbox pages">
+      <a href="{% url 'workspace-mail' %}" aria-current="page">Mail</a>
+      <a href="{% url 'mail-crm' %}">Audience</a>
+      <a href="{% url 'campaigns' %}">Campaigns</a>
+      <a href="{% url 'workspace-mail' %}?tool=calendar">Calendar</a>
+    </nav>
+    <span class="mr-address">{{ config.address }}</span>
+    <button class="mr-icon-button" type="button" data-guide-help data-tour="help" aria-haspopup="dialog" aria-controls="help-panel" title="Help and guidance">{% icon "circle-help" "Help and guidance" %}</button>
+  </header>
+  <div class="mr-body" id="mr-body">
+    <nav class="mr-folders" id="mr-folders" aria-label="Mail folders">
+      <button class="button mr-new" type="button" data-action="compose">{% icon "plus" %}<span>New message</span></button>
+      <div class="mr-folder-list" id="mr-folder-list"></div>
+      <hr>
+      <button class="mr-folder" type="button" data-action="templates">{% icon "layers" %}<span>Templates</span></button>
+      <a class="mr-folder" href="?tool=folders">{% icon "settings" %}<span>Manage folders</span></a>
+      <a class="mr-folder" href="?tool=rules">{% icon "sliders-horizontal" %}<span>Sorting rules</span></a>
+      <div class="mr-phone-pages"><hr>
+        <a class="mr-folder" href="{% url 'mail-crm' %}">{% icon "users" %}<span>Audience</span></a>
+        <a class="mr-folder" href="{% url 'campaigns' %}">{% icon "megaphone" %}<span>Campaigns</span></a>
+        <a class="mr-folder" href="{% url 'workspace-mail' %}?tool=calendar">{% icon "calendar-days" %}<span>Calendar</span></a>
+      </div>
+    </nav>
+    <div class="mr-main" id="mr-main">
+      <div class="mr-browse" id="mr-browse">
+        <section class="mr-list" id="mr-list" aria-labelledby="mr-list-title">
+          <header class="mr-list-head">
+            <h2 id="mr-list-title">Inbox</h2>
+            <button class="mr-icon-button" type="button" data-action="refresh" title="Check for new mail">{% icon "repeat-2" "Check for new mail" %}</button>
+          </header>
+          <form class="mr-search" role="search" id="mr-search">
+            <div class="search">{% icon "search" %}<input type="search" name="q" maxlength="200" placeholder="Search mail" aria-label="Search this folder" autocomplete="off"></div>
+          </form>
+          <p class="mr-note" id="mr-list-note" hidden></p>
+          <ul class="mr-rows" id="mr-rows" aria-live="polite" aria-busy="true"></ul>
+          <nav class="mr-pager" id="mr-pager" aria-label="Message pages" hidden></nav>
+        </section>
+        <section class="mr-reader" id="mr-reader" aria-label="Message" tabindex="-1">
+          <p class="mr-nothing">{% icon "mail-open" %}<span>Choose a message to read it.</span></p>
+        </section>
+      </div>
+      <section class="mr-compose" id="mr-compose" aria-label="New message" hidden></section>
+    </div>
+    <aside class="mr-side" id="mr-side" aria-label="Fields, layouts and blocks" hidden></aside>
+  </div>
+  <div class="mr-dock" id="mr-dock" hidden></div>
+  <button class="button mr-fab" type="button" data-action="compose">{% icon "square-pen" %}<span>New message</span></button>
+  <div class="mr-toasts" id="mr-toasts" aria-live="polite" aria-atomic="false"></div>
+</div>
+<noscript><p class="message problem">The mail workspace needs JavaScript. Turn it on in your browser to read and send mail.</p></noscript>
+{% endblock %}

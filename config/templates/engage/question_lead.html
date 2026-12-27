@@ -1,0 +1,30 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'open-projects' %}">{% icon "arrow-left" %}Projects to join</a>{% endblock %}
+{% block content %}
+{% if paused %}<p class="message note">{% icon "info" %}<span>Weekly questions are paused, so members can't see any of them.{% if can_pause %} Turn them on from <a href="{% url 'engagement' %}#emails">Engagement</a>.{% else %} The DigiNorth team turns them back on.{% endif %}</span></p>{% endif %}
+<div class="grid">
+  <section class="panel">
+    <header class="panel-head"><h2>Your questions</h2><span class="panel-note">{{ rows|length }}</span></header>
+    {% if rows %}<ul class="rows">{% for row in rows %}<li class="question-row">
+      <div><strong>{{ row.prompt }}</strong>
+        <p class="panel-note">{% if row.project %}{{ row.project.title }} · {% endif %}{% if row.day %}{{ row.day }} · {% endif %}opens {{ row.opens|when }}{% if row.closes %}, closes {{ row.closes|when }}{% endif %} · {{ row.answered }} answer{{ row.answered|pluralize }}</p>
+        <p class="question-row-links"><a href="{% url 'question' row.pk %}">{% icon "eye" %}Preview</a> <a href="{% url 'question-review' row.pk %}">{% icon "clipboard-check" %}Review contributions</a> <a href="{% url 'question-edit' row.pk %}">{% icon "pencil" %}Edit</a></p></div>
+      <div class="draft-ask-side"><span class="tag {% if row.status == 'open' %}good{% elif row.status == 'draft' %}info{% else %}calm{% endif %}">{% if row.status == "draft" %}Draft{% else %}{{ row.get_status_display }}{% endif %}</span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="question" value="{{ row.pk }}">
+          {% if row.status == "open" %}<button class="text-link" name="op" value="close">Close</button>{% else %}<button class="button quiet small" name="op" value="open">Open</button>{% endif %}
+          {% if row.status != "draft" %}<button class="text-link" name="op" value="draft">Back to draft</button>{% endif %}</form></div>
+    </li>{% endfor %}</ul>
+    {% else %}<p class="empty is-guided">{% icon "list-todo" %}<span>No questions yet. Write one a member can answer in two minutes, for example “What would you check before travelling to view a room?”</span></p>{% endif %}
+  </section>
+  <form method="post" class="panel form">{% csrf_token %}
+    <header class="panel-head"><h2>{% if item %}Edit the question{% else %}New question{% endif %}</h2></header>
+    <div class="panel-body">
+      {% if form.errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>Check the fields marked below.</div></div>{% endif %}
+      <div class="fields">{% for field in form %}{% include "components/field.html" %}{% endfor %}</div>
+      <p class="panel-note">New questions start as drafts. Preview, then press Open. Members see it from the opening time.</p>
+      <div class="form-actions"><button type="submit" class="button">Save</button>{% if item %}<a class="text-link" href="{% url 'question-lead' %}">Cancel</a>{% endif %}</div>
+    </div>
+  </form>
+</div>
+{% endblock %}

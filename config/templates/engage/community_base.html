@@ -1,0 +1,6 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/community.css' %}"><script defer src="{% static 'js/community.js' %}"></script>{% endblock %}
+{% block content %}
+<nav class="community-tabs" aria-label="Community">{% for t in tabs %}<a href="{{ t.url }}"{% if t.current %} aria-current="page"{% endif %}>{% icon t.icon %}<span class="tab-name">{{ t.name }}</span>{% if t.short != t.name %}<span class="tab-short" aria-hidden="true">{{ t.short }}</span>{% endif %}</a>{% endfor %}</nav>
+{% block community %}{% endblock %}
+{% endblock %}

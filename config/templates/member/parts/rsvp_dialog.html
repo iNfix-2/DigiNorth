@@ -1,0 +1,11 @@
+{% load ui %}{% if row and not row.past %}<dialog class="m-dialog" id="rsvp-{{ row.meeting.pk }}" aria-labelledby="rsvp-{{ row.meeting.pk }}-title"><div class="m-dhead"><h2 id="rsvp-{{ row.meeting.pk }}-title">{{ row.meeting.title }}</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+  <div class="m-dinner">
+    <div class="m-flyer m-flyer-dialog" role="img" aria-label="{{ row.meeting.title }}"><span class="m-daybox">{{ row.month }}<b>{{ row.date }}</b></span></div>
+    <p class="m-small">{{ row.day }}, {{ row.time }} WAT{% if row.meeting.location %}<br>{{ row.meeting.location }}{% if row.meeting.format == "hybrid" %} or online{% endif %}{% endif %}</p>
+    {% if row.reply %}<form method="post" action="{% url 'operations:action' 'meeting' 'respond' row.meeting.pk %}" class="m-flow">{% csrf_token %}<input type="hidden" name="token" value="{{ row.token }}">
+      <fieldset class="m-choices"><legend class="visually-hidden">Will you attend?</legend>{% for value, label in row.choices %}<label class="m-choice"><input type="radio" name="response" value="{{ value }}" required{% if row.reply.response == value %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+      <button type="submit" class="m-btn wide">Save response</button></form>
+    {% else %}<form method="post" action="{% url 'operations:action' 'meeting' 'register' row.meeting.pk %}" class="m-flow">{% csrf_token %}<input type="hidden" name="token" value="{{ row.token }}">
+      <p>Let the team know you're coming. You can change your answer later.</p><button type="submit" class="m-btn wide">I'm going</button></form>{% endif %}
+    <p class="m-small m-muted">Your RSVP is separate from recording attendance.</p>
+  </div></dialog>{% endif %}

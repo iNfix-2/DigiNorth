@@ -1,0 +1,9 @@
+{% load ui %}<article class="m-entry" id="entry-{{ entry.pk }}">
+  <div class="m-pair m-start"><h3>{{ entry.title }}</h3>{% if not readonly %}<span class="m-tag{% if entry.visibility == 'members' %} good{% endif %}">{% if entry.visibility == "members" %}Visible to members{% else %}Private{% endif %}</span>{% endif %}</div>
+  {% if entry.summary %}<p class="m-copy">{{ entry.summary }}</p>{% endif %}
+  <div class="m-chips">{% if entry.role %}<span class="m-tag">{{ entry.role }}</span>{% endif %}
+    {% if entry.verified == "self" %}<span class="m-tag gray">Self-reported</span>{% else %}<span class="m-tag good">{% icon "badge-check" %}{% if entry.verified == "lead" %}Acknowledged{% else %}Verified{% endif %}{% if entry.verified_by %} by {{ entry.verified_by.identity.user.first_name|default:entry.verified_by.identity.user.get_full_name }}{% endif %}</span>{% endif %}
+    <span class="m-subtle">{{ entry.happened|date:"j M Y" }}</span></div>
+  {% if entry.outcome and entry.outcome != entry.summary %}<p class="m-small m-row">{% icon "target" %}<span>{{ entry.outcome }}</span></p>{% endif %}
+  {% if not readonly %}<a class="m-link" href="#edit-{{ entry.pk }}" data-dialog="edit-{{ entry.pk }}">{% icon "pencil" %}Edit visibility or details</a>{% endif %}
+</article>

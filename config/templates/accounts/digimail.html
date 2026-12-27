@@ -1,0 +1,33 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}DigiMail sign-in{% endblock %}
+{% block content %}
+  {% for message in messages %}<div class="message" role="status">{% icon "circle-check" %}<span>{{ message }}</span></div>{% endfor %}
+  <header class="auth-heading">
+    <h1 id="auth-title">DigiMail sign-in</h1>
+    {% if linked %}<p>Your DigiMail account is connected.</p>
+    {% else %}<p>Link your DigiMail account so you can use it to sign in to the Member Hub.</p>{% endif %}
+  </header>
+  {% if linked and not request.user.has_usable_password %}
+    <p class="message note">{% icon "info" %}<span>You use DigiMail to sign in to this account.</span></p>
+  {% else %}
+  <form method="post" action="{% url 'hub:digimail-link' %}"{% if not linked and not request.session.approval_registration %} data-digimail-popup{% endif %}>
+    {% csrf_token %}
+    <div class="field">
+      <label for="password">Confirm your DigiNorth password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+    </div>
+    <div class="auth-stack">
+    {% if linked %}
+      <button class="button danger wide" type="submit" name="action" value="unlink">Disconnect DigiMail</button>
+    {% else %}
+      <button class="button next wide" type="submit" name="action" value="link">Connect existing DigiMail</button>
+      <button class="button quiet wide" name="action" value="create">Create and connect DigiMail</button>
+    {% endif %}
+    </div>
+  </form>
+  {% if not linked and not request.session.approval_registration %}{% include "accounts/digimail_popup.html" %}{% endif %}
+  {% endif %}
+  {% if request.session.approval_registration %}<a class="text-link" href="{% url 'approval-resume' %}?continue=1">Continue to my registration{% icon "arrow-right" %}</a>{% endif %}
+  <p class="auth-footer"><a href="{% url 'hub:home' %}">Back to Member Hub</a></p>
+{% endblock %}

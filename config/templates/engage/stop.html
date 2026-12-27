@@ -1,0 +1,11 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}{{ state }}{% endblock %}
+{% block content %}
+  <header class="auth-heading"><h1 id="auth-title">{{ state }}</h1><p>{{ message }}</p></header>
+  <form method="post" action="{% url 'engage-stop' token %}">
+    {% if done %}<input type="hidden" name="again" value="1"><button type="submit" class="button quiet wide">Send these emails again</button>
+    {% else %}<button type="submit" class="button next wide">Stop these emails</button>{% endif %}
+  </form>
+  <a class="button quiet wide" href="{% url 'dashboard' %}">Open my dashboard</a>
+{% endblock %}

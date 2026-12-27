@@ -1,0 +1,5 @@
+{% load ui %}<nav class="m-bottom" aria-label="Quick navigation">{% for row in menu.bottom %}
+  <a href="{{ row.url }}" data-tour="nav-{{ row.tour }}"{% if row.active %} aria-current="page"{% endif %}>{% icon row.icon %}<span>{{ row.label }}</span></a>{% endfor %}
+  <button type="button" data-open-menu aria-haspopup="dialog" aria-controls="mobile-menu"{% if menu.more_active %} class="is-active"{% endif %}>{% icon "ellipsis" %}<span>More</span></button>
+</nav>
+{% include "member/sheet.html" with sheet_id="mobile-menu" sheet_title="More" %}

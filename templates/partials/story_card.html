@@ -1,0 +1,12 @@
+<article class="card story-card">
+  <div class="card-kicker">
+    <span class="card-index">DN // STORY</span>
+    <span>{{ story.reading_time }} min read</span>
+  </div>
+  <p class="eyebrow">{{ story.category|default:"Inside DigiNorth" }}</p>
+  <h3><a href="{% url 'pages:story_detail' story.slug %}">{{ story.title }}</a></h3>
+  <p>{{ story.excerpt|default:story.body|truncatewords:28 }}</p>
+  <p class="meta">{{ story.published_at|date:"j M Y" }}{% if story.author %} · {{ story.author.get_full_name|default:story.author.username }}{% endif %}</p>
+  <a class="text-link" href="{% url 'pages:story_detail' story.slug %}">Read the full signal <span aria-hidden="true">→</span></a>
+</article>
+

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Leadership — DigiNorth{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--leadership">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <p class="system-hero__kicker">DigiNorth leadership · Ecosystem stewardship</p>
+      <h1>People coordinating <em>connected pathways.</em></h1>
+      <p class="lede">The leadership team stewards the structures through which Northern Nigerian talent can discover technology, learn, connect, build, document progress, and create opportunity.</p>
+      <div class="system-hero__actions"><a class="button button--light" href="#leadership-network">Meet the team</a><a class="button button--secondary" href="{% url 'pages:about' %}">About DigiNorth</a></div>
+      <div class="system-hero__meta"><span>Strategy</span><span>Technology</span><span>Learning</span><span>Community</span></div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // LEADERSHIP" visual_title="Stewardship Network" visual_node_one="Strategy" visual_node_two="Programmes" visual_node_three="People" visual_mode="LEADERSHIP" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Leadership principles"><div class="shell system-band__grid"><div class="system-band__item"><span>Direction</span><strong>Keep the mission clear</strong><small>Connect decisions to regional capability and opportunity.</small></div><div class="system-band__item"><span>Structure</span><strong>Give every pathway an owner</strong><small>Community, Academy, BuildLab, technology, and operations.</small></div><div class="system-band__item"><span>Evidence</span><strong>Measure progress honestly</strong><small>Do not replace outcomes with activity or invented numbers.</small></div><div class="system-band__item"><span>Service</span><strong>Help builders move</strong><small>Remove blockers, open access, and strengthen the next generation.</small></div></div></section>
+
+<section class="system-section" id="leadership-network">
+  <div class="shell"><div class="system-heading"><div><p class="eyebrow">The team</p><h2>Leadership across the ecosystem.</h2><p>Published profiles include only approved names, roles, biographies, portraits, and public links.</p></div><span class="system-heading__code">DN // STEWARDS</span></div><div class="leadership-grid">{% for leader in leaders %}{% include "partials/leadership_card.html" %}{% empty %}<div class="empty-state"><h3>Leadership profiles are being prepared.</h3><p>Approved profiles will appear here when published.</p></div>{% endfor %}</div></div>
+</section>
+
+<section class="system-section system-section--surface"><div class="shell"><div class="module-grid module-grid--2"><article class="module-card"><div class="module-card__top"><span class="module-card__code">Leadership standard</span><i class="module-card__signal"></i></div><h2>Coordinate the system—not only individual activities.</h2><p>Leadership means connecting Community participation, Academy learning, BuildLab delivery, partnerships, communications, operations, and verified measurement.</p></article><article class="module-card"><div class="module-card__top"><span class="module-card__code">Builder standard</span><i class="module-card__signal"></i></div><h2>Create conditions where other people can do meaningful work.</h2><p>Clear expectations, visible ownership, honest feedback, mentorship, and access to real problems make the ecosystem stronger.</p></article></div></div></section>
+
+<section class="system-section system-section--night"><div class="shell"><div class="system-cta"><p class="eyebrow">Build with DigiNorth</p><h2>Leadership is only useful when it creates pathways for participation.</h2><p>Join as an Explorer, Learner, Builder, Mentor, or Partner and enter the part of the ecosystem where you can make progress now.</p><a class="button button--light" href="{% url 'pages:community_register' %}">Join DigiNorth</a></div></div></section>
+{% endblock %}

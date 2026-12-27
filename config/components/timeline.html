@@ -1,0 +1,3 @@
+{% comment %}What happened, newest or oldest first as given. Takes history as (title, text, date).{% endcomment %}{% load ui %}<ol class="timeline">
+  {% for title, text, occurred in history %}<li><strong>{{ title }}</strong><time datetime="{{ occurred|date:'c' }}">{{ occurred|readable }}</time>{% if text %}<p>{{ text|linebreaksbr }}</p>{% endif %}</li>{% endfor %}
+</ol>

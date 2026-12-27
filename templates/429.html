@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Please wait before trying again — DigiNorth{% endblock %}
+{% block content %}
+<section class="success-console">
+  <div class="success-console__panel">
+    <p class="error-code">429</p>
+    <p class="eyebrow">Request limit reached</p>
+    <h1>Please pause before submitting again.</h1>
+    <p>The platform temporarily limited requests from this connection to protect public forms from abuse and accidental repeated submissions.</p>
+    <p>Wait a few minutes, then return to the relevant form and submit once.</p>
+    <div class="button-row" style="justify-content:center"><a class="button button--light" href="{% url 'pages:home' %}">Return to DigiNorth</a><button class="button button--secondary" style="color:white" type="button" onclick="history.back()">Return to previous page</button></div>
+  </div>
+</section>
+{% endblock %}

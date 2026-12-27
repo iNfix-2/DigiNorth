@@ -1,0 +1,4 @@
+{% extends "operations/detail.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}{{ back_label }}</a>{% endblock %}
+{% block person %}{% if member %}<div class="person">{% if member.has_photo %}<img class="portrait" src="{% url 'people:member_photo' member.pk %}" width="96" height="96" alt="Photograph of {{ member.name }}">{% else %}<span class="portrait" aria-hidden="true">{{ member.name|initials }}</span>{% endif %}<div><h2>{{ member.name }}</h2><span class="panel-note">{{ member.reference }}</span></div></div>{% endif %}{% endblock %}
+{% block first %}{% if onboarding %}{% include "people/steps.html" with heading="Onboarding" %}{% endif %}{% endblock %}

@@ -1,0 +1,5 @@
+{% load ui %}<ul class="records">{% for row in rows %}<li><div>
+  {% if row.day %}<time class="day" datetime="{{ row.day|date:'c' }}" aria-hidden="true"><b>{{ row.day|date:"j" }}</b>{{ row.day|date:"M" }}</time>{% elif row.person %}<span class="avatar" aria-hidden="true">{{ row.title|initials }}</span>{% else %}<span class="record-icon">{% icon row.icon %}</span>{% endif %}
+  <span class="record-main"><strong>{{ row.title }}</strong><span class="record-facts">{% for icon_name, text in row.facts %}<span>{% if icon_name %}{% icon icon_name %}{% endif %}<span>{{ text|readable }}</span></span>{% endfor %}</span></span>
+  <span class="row-actions">{% if row.write %}<a class="button quiet small" href="?compose=new&amp;to={{ row.write|urlencode }}">{% icon "mail" %}Write</a>{% elif row.open %}<a class="button quiet small" href="{{ row.open }}">Open</a>{% endif %}
+    <a class="button quiet small" href="?tool={{ tool }}&amp;edit={{ row.pk }}#edit">Edit<span class="visually-hidden"> {{ row.title }}</span></a></span></div></li>{% endfor %}</ul>

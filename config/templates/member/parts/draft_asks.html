@@ -1,0 +1,14 @@
+{% load ui member_shell %}<div class="m-fact m-stacks" id="asks">
+  <p class="m-small">{{ step.lead }}</p>
+  <div class="m-pair m-wrap"><div class="m-row">{% if peer_ask.recipient %}{% include "member/parts/face.html" with person=peer_ask.recipient size=32 %}{% else %}<span class="m-circle m-mini-circle">{% icon "users-round" %}</span>{% endif %}<span>Peer{% if peer_ask.recipient %} · {{ peer_ask.recipient.identity.user.get_full_name }}{% endif %}</span>
+      {% if peer_ask.state == "replied" %}<span class="m-tag good">Replied</span>{% elif peer_ask %}<span class="m-tag gray">Requested</span>{% endif %}</div>
+    {% if peer_ask.state == "replied" %}<a class="m-link" href="#ask-{{ peer_ask.pk }}" data-dialog="reply-{{ peer_ask.pk }}">Read reply</a>
+    {% elif peer_ask %}<form method="post" action="{% url 'work-draft-ask' task.pk %}">{% csrf_token %}<button type="submit" class="m-link gray" name="withdraw" value="{{ peer_ask.pk }}">Withdraw</button></form>
+    {% elif peers %}<a class="m-link" href="{% url 'work-draft-ask' task.pk %}?to=peer" data-dialog="ask-peer">Request feedback</a>{% endif %}</div>
+  <div class="m-pair m-wrap"><div class="m-row">{% if facilitator_ask.recipient %}{% include "member/parts/face.html" with person=facilitator_ask.recipient size=32 %}{% elif task.reviewer %}{% include "member/parts/face.html" with person=task.reviewer size=32 %}{% else %}<span class="m-circle m-mini-circle">{% icon "user-round" %}</span>{% endif %}<span>Facilitator</span>
+      {% if facilitator_ask.state == "replied" %}<span class="m-tag good">Replied</span>{% elif facilitator_ask %}<span class="m-tag gray">{% if facilitator_ask.recipient %}Requested{% else %}Finding someone{% endif %}</span>{% endif %}</div>
+    {% if facilitator_ask.state == "replied" %}<a class="m-link" href="#ask-{{ facilitator_ask.pk }}" data-dialog="reply-{{ facilitator_ask.pk }}">Read reply</a>
+    {% elif facilitator_ask %}<form method="post" action="{% url 'work-draft-ask' task.pk %}">{% csrf_token %}<button type="submit" class="m-link gray" name="withdraw" value="{{ facilitator_ask.pk }}">Withdraw</button></form>
+    {% else %}<a class="m-link" href="{% url 'work-draft-ask' task.pk %}?to=facilitator" data-dialog="ask-facilitator">Request feedback</a>{% endif %}</div>
+  <button type="button" class="m-link" data-guide-help>I need help</button>
+</div>

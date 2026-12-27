@@ -1,0 +1,6 @@
+{% load ui %}<section class="panel">
+  <header class="panel-head"><h2>Recent updates</h2><a href="{% url 'operations:inbox' %}">See all</a></header>
+  {% if notifications %}<ul class="updates">
+    {% for notice in notifications|slice:":4" %}<li><form method="post" action="{% url 'operations:notice' notice.pk %}">{% csrf_token %}<button type="submit"><strong>{{ notice.title }}</strong><small>{{ notice.created|when }}</small></button></form></li>{% endfor %}
+  </ul>{% else %}<p class="empty">{% icon "bell" %}<span>No unread updates.</span></p>{% endif %}
+</section>

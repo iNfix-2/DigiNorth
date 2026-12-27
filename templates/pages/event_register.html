@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Register — {{ event.title }}{% endblock %}
+{% block content %}
+<section class="dn-registration-layout">
+  <aside class="dn-registration-context">
+    <p class="dn-label"><span></span> DN&nbsp; // &nbsp;EVENT REGISTRATION</p>
+    <h1>{{ event.title }}</h1>
+    {% if event.summary %}<p>{{ event.summary }}</p>{% endif %}
+    <dl><div><dt>Date</dt><dd>{{ event.date_label }}</dd></div><div><dt>Format</dt><dd>{{ event.get_format_display }}</dd></div>{% if event.location %}<div><dt>Location</dt><dd>{{ event.location }}</dd></div>{% elif event.city or event.state %}<div><dt>Location</dt><dd>{{ event.city }}{% if event.city and event.state %}, {% endif %}{{ event.state }}</dd></div>{% endif %}<div><dt>Registration</dt><dd>{% if event.registration_is_open %}Open{% else %}Closed{% endif %}</dd></div></dl>
+    <ol class="dn-registration-path" aria-label="DigiNorth event journey"><li><b>01</b><span>Discover</span></li><li><b>02</b><span>Learn</span></li><li><b>03</b><span>Build</span></li><li><b>04</b><span>Return</span></li></ol>
+  </aside>
+  <div class="dn-registration-form">
+    <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'pages:events' %}">Events</a><span>/</span><a href="{% url 'pages:event_detail' event.slug %}">{{ event.title }}</a><span>/</span><span>Registration</span></nav>
+    <div class="dn-form-panel"><h2>Register for the event</h2><p>Fill in your details below. Required fields are marked with an asterisk.</p><form method="post" novalidate>{% csrf_token %}{% include "partials/form.html" %}<p class="dn-privacy-note">Your information will be used solely to process your registration and communicate updates about this event.</p><button class="button" type="submit">Submit registration</button></form></div>
+  </div>
+</section>
+{% endblock %}

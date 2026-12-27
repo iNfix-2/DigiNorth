@@ -1,0 +1,3 @@
+config/behaviour/bi
+config/static/behaviour
+config/static/behaviour/fonts

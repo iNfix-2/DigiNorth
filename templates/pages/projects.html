@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Projects — DigiNorth{% endblock %}
+{% block content %}
+<div class="ref-projects">
+<section class="ref-projects-hero">
+  <div class="ref-projects-copy"><p class="ref-label">DN // PROJECTS // PUBLIC</p><h1 class="ref-display">Technology being <em>built in public.</em></h1><p class="ref-copy">Public projects have a clear problem, reviewed progress, and open contribution—only where approved.</p><div class="ref-projects-stages" aria-label="Project progression"><span><b>01</b>Discovery</span><span><b>02</b>Prototype</span><span><b>03</b>Deployed</span></div></div>
+  <div class="ref-projects-media"><img class="ref-img" src="https://images.unsplash.com/photo-1528901166007-3784c7dd3653?auto=format&fit=crop&fm=jpg&q=82&w=2400" alt="Nigerian developers working together on software" fetchpriority="high"></div>
+</section>
+<section class="ref-projects-catalogue"><div class="ref-shell"><p class="ref-label">Projects catalogue</p>
+
+<div class="project-stage-map" aria-label="Supported project stages">
+  <div class="project-stage-map__head"><div><p class="ref-label">Public roadmap</p><h2>The record can move through more than three states.</h2></div><p>The catalogue uses the actual project-stage model. A published record can show where work sits without pretending every project follows the same speed or path.</p></div>
+  <div class="project-stage-map__rail">{% for value,label in stages %}<span><b>{{ forloop.counter|stringformat:"02d" }}</b>{{ label }}</span>{% endfor %}</div>
+</div>
+
+{% if page_obj.paginator.count %}
+  <form class="dn-filter" method="get" aria-label="Filter projects"><label><span>Search</span><input name="q" value="{{ filters.q }}" placeholder="Search approved projects"></label><label><span>Stage</span><select name="stage"><option value="">All stages</option>{% for value,label in stages %}<option value="{{ value }}" {% if filters.stage == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label><span>Category</span><select name="category"><option value="">All categories</option>{% for item in categories %}<option value="{{ item }}" {% if filters.category == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label><button class="button" type="submit">Apply filters</button></form>
+  <div class="dn-record-grid">{% for project in page_obj %}{% include "partials/project_card.html" %}{% empty %}<div class="dn-empty"><h2>No approved projects match these filters.</h2><p>Try a broader search.</p></div>{% endfor %}</div>{% include "partials/pagination.html" %}
+{% else %}
+  <div class="projects-zero">
+    <div class="projects-zero__intro"><div><span class="projects-zero__icon">◇</span><p class="ref-label">Public catalogue status</p><h2>No approved project records yet.</h2></div><div><p>Published records will appear here after review and approval. Until then, this page explains exactly what a DigiNorth public project record is designed to expose—without inventing placeholder projects.</p><div class="dn-actions"><a class="button button--light" href="{% url 'pages:buildlab' %}">Explore BuildLab</a><a class="button button--secondary" href="{% url 'pages:community_register' %}">Join DigiNorth</a></div></div></div>
+    <div class="projects-zero__anatomy">
+      <article><span>01 · Problem</span><h3>What is being solved?</h3><p>The public record can carry the problem statement, why it matters, target users, and the context behind the work.</p></article>
+      <article><span>02 · Build state</span><h3>Where is the work now?</h3><p>Stage, progress, technologies, programme context, and milestones show the current state instead of presenting unfinished work as complete.</p></article>
+      <article><span>03 · Evidence</span><h3>What supports the claim?</h3><p>Published milestones and project updates can show work completed, learning, blockers, and the next step as the record develops.</p></article>
+      <article><span>04 · Contribution</span><h3>Can someone help?</h3><p>A record can state whether contribution is open and describe the specific support needed instead of using a generic “join us” message.</p></article>
+    </div>
+    <div class="projects-zero__gate">
+      <div><p class="ref-label">Publication gate</p><h3>A project becomes useful when another person can inspect it.</h3><p>The catalogue is intentionally record-led. The website already supports fields for problem definition, proposed solution, why it matters, target users, stage, progress, technologies, milestones, contribution details, repository/demo links, and published updates.</p></div>
+      <ol><li><b>01</b><span><strong>Define</strong> the problem and context.</span></li><li><b>02</b><span><strong>State</strong> the current stage and progress.</span></li><li><b>03</b><span><strong>Attach</strong> milestones or reviewed updates as evidence.</span></li><li><b>04</b><span><strong>Expose</strong> contribution status only when it is real.</span></li></ol>
+    </div>
+    <div class="projects-zero__routes">
+      <a href="{% url 'pages:buildlab' %}"><span>01</span><strong>See how evidence is produced</strong><p>BuildLab explains the problem-to-demonstration process behind project work.</p><b>Open BuildLab →</b></a>
+      <a href="{% url 'pages:updates' %}"><span>02</span><strong>Follow published work logs</strong><p>Inside DigiNorth carries reviewed updates and progress notes when they are public.</p><b>Open updates →</b></a>
+      <a href="{% url 'pages:community' %}"><span>03</span><strong>Find where you can contribute</strong><p>Community is the broadest route into people, practice, and future project participation.</p><b>Enter Community →</b></a>
+    </div>
+  </div>
+{% endif %}
+</div></section>
+</div>
+{% endblock %}

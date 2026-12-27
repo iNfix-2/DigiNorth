@@ -1,0 +1,36 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'learn' as back %}{% include "member/crumb.html" with url=back label="Learn" %}
+  <section class="m-card m-pad m-flow" aria-labelledby="step-title">
+    <div class="m-pair m-wrap"><span class="m-tag gray">{{ item.track.name }}{% if position %} · step {{ position }} of {{ total }}{% endif %}</span><span class="m-subtle">About {{ item.minutes }} min</span></div>
+    <h1 id="step-title" class="l-steptitle">{{ item.title }}</h1>
+    <p>{{ item.why }}</p>
+    <a class="m-btn l-open" href="{{ item.url }}" target="_blank" rel="noopener">{% icon "external-link" %}Open {{ item.resource }}</a>
+    <p class="m-subtle">Free. It opens on another website in a new tab; come back here when you're done.</p>
+    {% if item.practice %}<div class="m-note"><b>Try this</b><p>{{ item.practice }}</p></div>{% endif %}
+  </section>
+
+  {% if progress %}<section class="m-card m-pad m-stacks">
+    <p class="m-okay m-row">{% icon "badge-check" %}<span>{% if progress.knew %}You marked this as already known{% else %}You finished this on {{ progress.done|date:"j F" }}{% endif %}.</span></p>
+    {% if progress.note %}<p>{{ progress.note }}</p>{% endif %}{% if progress.link %}<a class="m-link" href="{{ progress.link }}" target="_blank" rel="noopener nofollow">{{ progress.link }}</a>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="op" value="undo"><button class="m-link gray" type="submit">Mark as not done</button></form>
+  </section>
+  {% else %}<section class="m-card"><div class="m-dhead"><h2>Done?</h2></div>
+    <form method="post" class="m-dinner">{% csrf_token %}
+      <label class="m-field">What did you make or learn? <span class="m-optional">(one line is enough)</span><textarea name="note" rows="3" maxlength="500" placeholder="For example: I made a page with a heading, a list and a link"></textarea></label>
+      <label class="m-field">Link to what you made <span class="m-optional">(optional)</span><input name="link" type="url" maxlength="500" placeholder="https://"></label>
+      {% if mentorship %}<label class="m-choice"><input type="checkbox" name="share" value="1" checked><span>Share this with my mentor<small>It goes in your mentorship space.</small></span></label>{% endif %}
+      <div class="m-actions"><button type="submit" name="op" value="done" class="m-btn">{% icon "check" %}Mark as done</button><button type="submit" name="op" value="knew" class="m-btn outline">I already know this</button></div>
+      {% if not on_path %}<p class="m-subtle">This step isn't on your current track. It still counts.</p>{% endif %}
+    </form></section>{% endif %}
+
+  <section class="m-card"><div class="m-dhead"><h2>Stuck on this step?</h2></div>
+    <form method="post" class="m-dinner">{% csrf_token %}<input type="hidden" name="op" value="help">
+      <label class="m-field">Your question<textarea name="question" rows="3" maxlength="2800" required placeholder="What did you try, and what happened?"></textarea><small>It's posted in Community with this step's name, so members and mentors can reply.</small></label>
+      <button type="submit" class="m-btn soft wide">{% icon "circle-help" %}Ask in Community</button>
+    </form></section>
+</div>
+{% endblock %}

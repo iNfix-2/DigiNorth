@@ -1,0 +1,30 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block photo %}{% include "components/head_photo.html" with name="people" %}{% endblock %}
+{% block content %}
+<section class="panel next-step">
+  {% icon "north" %}
+  {% if mine %}<div><small>Your next step</small><strong>{{ mine.title }}</strong>{% if mine.description %}<p>{{ mine.description }}</p>{% endif %}</div>
+  {% if mine.field %}<a class="button next" href="{% url 'people:action' 'profile' 0 %}?field={{ mine.field }}">Add this now{% icon "arrow-right" %}</a>{% else %}<a class="button next" href="#step-{{ mine.id }}">Read and confirm{% icon "arrow-right" %}</a>{% endif %}
+  {% elif onboarding.upcoming %}<div><small>Nothing for you to do right now</small><strong>{{ onboarding.upcoming.title }}</strong><p>{% if onboarding.upcoming.label|plain == "With your ambassador" %}Your ambassador will confirm this step.{% elif onboarding.upcoming.available %}The DigiNorth team will complete this step.{% else %}The DigiNorth team has not opened this step yet.{% endif %}</p></div>
+  {% else %}<div><small>You are all set</small><strong>Find a program to join</strong><p>Your onboarding is complete. See what you can learn and build next.</p></div><a class="button next" href="{% url 'operations:index' 'programs' %}?tab=catalog">See programs{% icon "arrow-right" %}</a>{% endif %}
+</section>
+<div class="record-page">
+  <aside class="panel facts-panel" aria-label="My account">
+    <div class="person">{% if has_photo %}<img class="portrait" src="{% url 'people:own_photo' %}" alt="Photograph of {{ name }}" width="96" height="96">{% else %}<span class="portrait" aria-hidden="true">{{ initials }}</span>{% endif %}
+      <div><h2>{{ name }}</h2>{% if member %}<span class="tag {{ member.get_status_display|tone }}">{{ member.get_status_display }} {{ role_label|lower }}</span>{% endif %}</div>
+      <a class="button quiet small" href="{% url 'people:action' 'photo' 0 %}">{% icon "camera" %}{% if has_photo %}Change photo{% else %}Add a photo{% endif %}</a></div>
+    <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
+  </aside>
+  <div class="stack">
+    {% include "people/steps.html" with heading="Getting started" %}
+    <section class="panel"><header class="panel-head"><h2>My details</h2><a class="button quiet small" href="{% url 'people:action' 'profile' 0 %}">{% icon "pencil" %}Edit my details</a></header>
+      <div class="panel-body">{% if missing %}{% include "components/meter.html" with label="Profile completion" value=onboarding.profile.percent note="Still to add: "|add:missing %}{% else %}{% include "components/meter.html" with label="Profile completion" value=onboarding.profile.percent %}{% endif %}</div>
+      <dl class="facts is-ruled">{% for label, value in about %}<div><dt>{{ label }}</dt><dd{% if not value %} class="is-empty"{% endif %}>{{ value|default:"Not added yet"|linebreaksbr }}</dd></div>{% endfor %}</dl></section>
+  </div>
+  <div class="stack is-side">
+    <section class="panel"><header class="panel-head"><h2>My ambassador</h2></header>{% if member_support %}<ul class="lines">{% for assignment in member_support %}{% with person=assignment.ambassador.identity.user.get_full_name|default:"Assigned ambassador" %}<li><span class="avatar" aria-hidden="true">{{ person|initials }}</span><span><strong>{{ person }}</strong>{% if assignment.started_at %}<small>Supporting you since {{ assignment.started_at|date:"j M Y" }}</small>{% endif %}</span></li>{% endwith %}{% endfor %}</ul>{% else %}<p class="empty">{% icon "life-buoy" %}<span>No ambassador assigned yet.</span></p>{% endif %}</section>
+    <section class="panel"><header class="panel-head"><h2>My applications</h2></header>{% if member_applications %}<ul class="lines">{% for item in member_applications %}<li><span><strong>{{ item.program }}</strong>{% if item.submitted %}<small>Sent {{ item.submitted|date:"j M Y" }}</small>{% endif %}</span><span class="tag {{ item.get_status_display|tone }}">{{ item.get_status_display }}</span></li>{% endfor %}</ul>{% else %}<p class="empty">{% icon "file-text" %}<span>No applications yet. <a href="{% url 'operations:index' 'programs' %}?tab=catalog">Find a program</a></span></p>{% endif %}</section>
+    {% if own_appointments %}<section class="panel"><header class="panel-head"><h2>My role appointments</h2></header><ul class="lines">{% for item in own_appointments %}<li><span><strong>{{ item.assignment.get_role_display }}</strong><small>From {{ item.effective|date:"j M Y" }}</small></span><span class="tag {{ item.display_status|tone }}">{{ item.display_status }}</span></li>{% endfor %}</ul></section>{% endif %}
+  </div>
+</div>
+{% endblock %}

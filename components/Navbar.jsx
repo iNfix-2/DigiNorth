@@ -48,7 +48,7 @@ export default function Navbar({ onOpenRegister, variant = "default" }) {
     { name: "BuildLab", href: "/buildlab" },
     { name: "Projects", href: "/projects" },
     { name: "Events", href: "/events" },
-    { name: "Insights", href: "/insights" },
+    { name: "Stories", href: "/stories" },
     { name: "About", href: "/about" },
     { name: "Hackathon", href: "/hackathon" },
   ];
@@ -78,26 +78,26 @@ export default function Navbar({ onOpenRegister, variant = "default" }) {
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-20 items-center justify-between gap-4">
+        <div className="flex h-20 items-center justify-between">
           
           {/* Left: Brand Logo Lockup */}
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center">
             <Link href="/" className="flex items-center group transition">
               <DigiNorthLogo className="h-8 sm:h-9 w-auto" />
             </Link>
           </div>
 
           {/* Center: Desktop Navigation Links */}
-          <nav className="hidden xl:flex items-center space-x-4 2xl:space-x-7 shrink-0">
+          <nav className="hidden lg:flex items-center space-x-6 xl:space-x-8">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`text-[11px] 2xl:text-xs font-semibold uppercase tracking-wider transition-colors duration-200 whitespace-nowrap relative py-1 ${
+                  className={`text-xs font-medium uppercase tracking-wider transition-colors duration-200 ${
                     isActive
-                      ? "text-white after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[#38bdf8] after:rounded-full"
+                      ? "text-white font-bold border-b border-[#38bdf8] pb-0.5"
                       : "text-slate-300 hover:text-white"
                   }`}
                 >
@@ -107,44 +107,44 @@ export default function Navbar({ onOpenRegister, variant = "default" }) {
             })}
           </nav>
 
-          {/* Right: Action CTA Button (Guaranteed single-line whitespace-nowrap & fixed sleek height) */}
-          <div className="hidden sm:flex items-center shrink-0">
+          {/* Right: Action CTA Button */}
+          <div className="hidden sm:flex items-center">
             {isHackathonRoute ? (
-              <button
-                onClick={onOpenRegister}
+              <a
+                href="/hackathon/submit/"
                 onMouseEnter={registerBtn.startScramble}
-                className="button-enchanced is-primary text-xs !py-2.5 !px-5 font-bold cursor-pointer shadow-xl whitespace-nowrap shrink-0 leading-none inline-flex items-center justify-center"
+                className="button-enchanced is-primary text-xs !py-2.5 !px-6 font-bold cursor-pointer shadow-xl inline-flex items-center justify-center"
               >
                 <span>{registerBtn.displayText}</span>
-              </button>
+              </a>
             ) : (
-              <Link
-                href="/join"
+              <a
+                href="/community/register/"
                 onMouseEnter={joinBtn.startScramble}
-                className="button-enchanced is-primary text-xs !py-2.5 !px-5 font-bold cursor-pointer shadow-xl inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 leading-none"
+                className="button-enchanced is-primary text-xs !py-2.5 !px-6 font-bold cursor-pointer shadow-xl flex items-center gap-1.5"
               >
                 <span>{joinBtn.displayText}</span>
-                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-              </Link>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
             )}
           </div>
 
-          {/* Mobile & Mid-Screen Menu Toggle & Action Button */}
-          <div className="flex xl:hidden items-center gap-3 shrink-0">
+          {/* Mobile Menu Toggle & Action Button */}
+          <div className="flex lg:hidden items-center gap-3">
             {isHackathonRoute ? (
-              <button
-                onClick={onOpenRegister}
-                className="button-enchanced is-primary text-xs !py-2 !px-3.5 sm:hidden font-bold cursor-pointer whitespace-nowrap"
+              <a
+                href="/hackathon/submit/"
+                className="button-enchanced is-primary text-xs !py-2 !px-3.5 sm:hidden font-bold cursor-pointer inline-block"
               >
                 Register
-              </button>
+              </a>
             ) : (
-              <Link
-                href="/join"
-                className="button-enchanced is-primary text-xs !py-2 !px-3.5 sm:hidden font-bold cursor-pointer whitespace-nowrap"
+              <a
+                href="/community/register/"
+                className="button-enchanced is-primary text-xs !py-2 !px-3.5 sm:hidden font-bold cursor-pointer inline-block"
               >
                 Join
-              </Link>
+              </a>
             )}
 
             <button
@@ -161,7 +161,7 @@ export default function Navbar({ onOpenRegister, variant = "default" }) {
 
       {/* Mobile Drawer Menu */}
       {isMobileMenuOpen && (
-        <div className="xl:hidden border-b border-white/10 bg-black/95 px-6 pt-4 pb-8 backdrop-blur-2xl shadow-2xl animate-in slide-in-from-top duration-200">
+        <div className="lg:hidden border-b border-white/10 bg-black/95 px-6 pt-4 pb-8 backdrop-blur-2xl shadow-2xl animate-in slide-in-from-top duration-200">
           <div className="flex flex-col space-y-4">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
@@ -181,23 +181,21 @@ export default function Navbar({ onOpenRegister, variant = "default" }) {
 
             <div className="pt-4">
               {isHackathonRoute ? (
-                <button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    onOpenRegister?.();
-                  }}
-                  className="button-enchanced is-primary w-full text-center text-sm !py-3.5 font-bold cursor-pointer"
+                <a
+                  href="/hackathon/submit/"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="button-enchanced is-primary w-full text-center text-sm !py-3.5 font-bold cursor-pointer block"
                 >
                   REGISTER NOW
-                </button>
+                </a>
               ) : (
-                <Link
-                  href="/join"
+                <a
+                  href="/community/register/"
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="button-enchanced is-primary w-full text-center text-sm !py-3.5 font-bold cursor-pointer block"
                 >
                   JOIN DIGINORTH
-                </Link>
+                </a>
               )}
             </div>
           </div>

@@ -1,0 +1,14 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/people.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="narrow">
+{% include "people/invitation_local_notice.html" %}
+<section class="panel"><dl class="facts"><div><dt>Subject</dt><dd>{{ subject }}</dd></div><div><dt>To</dt><dd>{{ data.first_name }} {{ data.last_name }}, {{ data.email }}</dd></div></dl>
+  <div class="prose letter">{% filter linebreaks %}{% include "emails/member_invitation.txt" with invitation=data accept_url="(Their private link goes here when you send the invitation.)" expiry_hours=expiry_hours only %}{% endfilter %}</div></section>
+<form class="actions" method="post" data-invitation-form>{% csrf_token %}{% for field in form %}{{ field.as_hidden }}{% endfor %}
+  <button class="button" type="submit" name="submit_action" value="send">{% icon "send" %}Send invitation</button>
+  <button class="button quiet" type="submit" name="submit_action" value="edit">{% icon "pencil" %}Keep editing</button>
+  <button class="button quiet" type="submit" name="submit_action" value="draft">Save as draft</button>
+  <p class="visually-hidden" data-invitation-status role="status" aria-live="polite"></p></form>
+</div>
+{% endblock %}

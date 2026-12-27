@@ -1,0 +1,13 @@
+{% load ui %}{% if suggested %}<section class="panel" aria-labelledby="suggested-title">
+  <header class="panel-head"><h2 id="suggested-title">Suggested for you</h2><a href="{% url 'people:action' 'profile' 0 %}?field=interests">Edit interests</a></header>
+  <ul class="rows recommend">{% for row in suggested %}<li>
+    <p><strong>{{ row.project.title }}</strong></p>
+    <p class="panel-note">{{ row.reason }} · about {{ row.minutes }} minutes · contact {{ row.contact.identity.user.first_name|default:"the lead" }}</p>
+    <div class="recommend-tools">
+      <a class="button quiet small" href="{{ row.try }}">{% icon "target" %}Try this task</a>
+      <form method="post" action="{% url 'recommend-choose' %}">{% csrf_token %}<input type="hidden" name="project" value="{{ row.project.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if row.saved %}<button class="text-link" name="op" value="unsave">{% icon "check" %}Saved</button>{% else %}<button class="text-link" name="op" value="save">Save</button>{% endif %}
+        <button class="text-link" name="op" value="dismiss">Not for me</button></form>
+    </div>
+  </li>{% endfor %}</ul>
+</section>{% endif %}

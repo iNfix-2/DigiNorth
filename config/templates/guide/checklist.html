@@ -1,0 +1,16 @@
+{% load ui %}{% if journey and not journey.complete %}<section class="panel getting-started{% if journey.hidden %} is-hidden{% endif %}" id="getting-started" data-checklist aria-labelledby="getting-started-title">
+  <header class="panel-head"><h2 id="getting-started-title">Getting started</h2>
+    <button type="button" class="text-button" data-checklist-toggle aria-expanded="{% if journey.hidden %}false{% else %}true{% endif %}" aria-controls="getting-started-list"><span class="when-open">Hide</span><span class="when-closed">Show</span></button></header>
+  <div class="getting-started-meter"><div><strong>{{ journey.percent }}% done</strong><span>{{ journey.done }} of {{ journey.total }} steps</span></div>
+    <progress value="{{ journey.done }}" max="{{ journey.total }}" aria-label="Getting started progress">{{ journey.percent }}%</progress></div>
+  <div id="getting-started-list" class="getting-started-body">
+    <ol class="checks getting-started-list">{% for row in journey.items %}<li class="{% if row.done %}is-done{% elif row == journey.next %}is-next{% endif %}{% if row.done or row.key in journey.later %} is-extra{% endif %}">
+      {% if row.done %}{% icon "circle-check" %}{% else %}{% icon "circle" %}{% endif %}
+      {% if row.done or not row.url and not row.action %}<span><b>{{ row.title }}</b><small>{% if row.done %}Done{% else %}{{ row.detail }}{% endif %}</small></span>
+      {% elif row.action %}<button type="button" class="getting-started-link" data-guide-action="{{ row.action }}" data-checklist-item="{{ row.key }}"><b>{{ row.title }}</b><small>{{ row.detail }}</small></button>
+      {% else %}<a class="getting-started-link" href="{{ row.url }}" data-checklist-item="{{ row.key }}"><b>{{ row.title }}</b><small>{{ row.detail }}</small></a>{% endif %}
+    </li>{% endfor %}</ol>
+    {% if journey.extra %}<button type="button" class="text-button getting-started-all" data-checklist-all aria-expanded="false"><span class="all-closed">Show all {{ journey.total }} steps</span><span class="all-open">Show fewer</span></button>{% endif %}
+    {% with step=journey.next %}{% if step %}<div class="getting-started-foot">{% if step.action %}<button type="button" class="button" data-guide-action="{{ step.action }}" data-checklist-item="{{ step.key }}">Continue setup{% icon "arrow-right" %}</button>{% else %}<a class="button" href="{{ step.url }}" data-checklist-item="{{ step.key }}">Continue setup{% icon "arrow-right" %}</a>{% endif %}<span>Next: {{ step.title|lower }}</span></div>{% endif %}{% endwith %}
+  </div>
+</section>{% endif %}

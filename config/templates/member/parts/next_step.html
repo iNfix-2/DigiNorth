@@ -1,0 +1,26 @@
+{% load static ui behaviour %}{% comment %}The one action at the top of Home. `act` comes from dashboard/member_home.pick().
+Release 1: when it is the first step, the two short answers are typed right here and the member chooses who sees them.{% endcomment %}
+{% if act.kind == "first-share" %}
+<section class="m-card m-hero m-first" data-tour="next-step" aria-labelledby="m-next-title">
+  <div class="m-row m-eyebrow"><span class="m-label">{% icon "target" %}Your next step</span><span class="m-vl" aria-hidden="true"></span><span class="m-eyetime">{% icon "clock-3" %}{{ act.minutes }} min</span></div>
+  <h2 id="m-next-title">{{ act.title }}</h2>
+  <p>{{ act.detail }}</p>
+  <form method="post" action="{{ act.url }}" class="m-first-form">{% csrf_token %}
+    <label class="m-field">Who faces it?<textarea name="who" rows="2" maxlength="800" required placeholder="For example, first-year students who live off campus"></textarea></label>
+    <label class="m-field">Why does it matter to them?<textarea name="why" rows="2" maxlength="800" required placeholder="For example, they miss lectures when the bus is late"></textarea></label>
+    <fieldset class="m-choices m-first-who"><legend>Who can see it?</legend>
+      <label class="m-choice"><input type="radio" name="audience" value="community" required><span><b>Share it in Community</b><small>Members and staff can read it and reply.{% reply_promise as promise %}{% if promise %} {{ promise }}{% endif %}</small></span></label>
+      <label class="m-choice"><input type="radio" name="audience" value="private"><span><b>Keep it private for now</b><small>Only you can see it, in your Week 1 draft. You can share it later.</small></span></label>
+    </fieldset>
+    <button class="m-btn" type="submit">{% icon "pencil-line" %}{{ act.label }}</button>
+  </form>
+</section>
+{% else %}
+<section class="m-card m-hero" data-tour="next-step" aria-labelledby="m-next-title">
+  <img class="m-art" src="{% static 'images/member/ideas.svg' %}" alt="" width="340" height="280">
+  <div class="m-row m-eyebrow"><span class="m-label">{% icon "target" %}Your next step</span>{% if act.minutes %}<span class="m-vl" aria-hidden="true"></span><span class="m-eyetime">{% icon "clock-3" %}{{ act.minutes }} min</span>{% endif %}</div>
+  <h2 id="m-next-title">{{ act.title }}</h2>
+  {% if act.detail %}<p>{{ act.detail|truncatechars:200 }}</p>{% endif %}
+  <a class="m-btn" href="{{ act.url }}">{% if act.editable %}{% icon "pencil-line" %}{% endif %}{{ act.label }}</a>
+</section>
+{% endif %}

@@ -1,0 +1,1 @@
+{% load ui %}{% if quick %}<nav class="quick" aria-label="Shortcuts">{% for label, icon_name, url in quick %}<a href="{{ url }}">{% icon icon_name %}<span>{{ label }}</span></a>{% endfor %}</nav>{% endif %}

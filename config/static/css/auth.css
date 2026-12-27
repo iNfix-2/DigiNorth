@@ -1,0 +1,55 @@
+/* Sign-in, activation and password pages: the approved member design's centred card (Design_Reference screen 07).
+   Shared parts live in base.css. */
+.auth-page {background:#f6f8fc}
+.auth {display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:clamp(1rem,6vh,3.5rem) 1rem}
+.auth-card {width:min(100%,30rem);padding:clamp(1.4rem,4vw,1.6rem) clamp(1.25rem,4vw,1.6rem) clamp(1.5rem,4vw,1.75rem);
+  border:1px solid #dfe6f0;border-radius:1rem;background:#fff;box-shadow:0 2px 5px #1e428006}
+.auth-card>.brand {display:inline-flex;align-items:center;gap:.55rem;margin-bottom:1.5rem;color:#10213e;
+  font:700 1.2rem var(--display);letter-spacing:-.03em;text-decoration:none}
+.auth-card>.brand img {width:2rem;height:2rem}
+.auth-heading {margin-bottom:1.5rem}
+.auth-heading h1 {color:#10213e;font-size:clamp(1.6rem,2.6vw,1.95rem);line-height:1.15}
+.auth-heading p {margin-top:.7rem;color:#566884}
+/* The design's buttons: blue for the main action, white with a border for the others. */
+.auth-card .button {border-radius:.625rem}
+.auth-card .button.next {background:#075fdb;color:#fff}
+.auth-card .button.next:hover {background:#044fbd}
+.auth-card .button.quiet {border-color:#d4dce8}
+.auth-link {display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;margin-top:.35rem;color:var(--blue);font-weight:600;text-decoration:none}
+.auth-link:hover {text-decoration:underline}
+.auth-link .icon {width:1.1rem;height:1.1rem}
+.auth-card>.message {margin-bottom:1.25rem}
+.auth-card .field {margin-bottom:1.15rem}
+.auth-card .field>label {display:block;margin-bottom:.4rem}
+.auth-card .button {min-height:3.1rem}
+.auth-options {display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.1rem 1rem;margin-bottom:1rem}
+.remember {display:inline-flex;align-items:center;gap:.6rem;min-height:2.75rem;font-weight:500;cursor:pointer}
+.auth-help summary {display:inline-flex;align-items:center;min-height:2.75rem;color:var(--blue);font-weight:600;list-style:none}
+.auth-help summary::-webkit-details-marker {display:none}
+.auth-help summary:hover,.auth-help[open] summary {text-decoration:underline}
+.auth-help[open] {flex-basis:100%}
+.auth-help p {margin-bottom:.75rem;color:var(--soft)}
+.auth-or {display:flex;align-items:center;gap:.9rem;margin:1.25rem 0;color:var(--soft)}
+.auth-or::before,.auth-or::after {content:"";flex:1;height:1px;background:var(--line)}
+.digimail-actions,.auth-stack {display:grid;gap:.7rem}
+.digimail-actions {margin-bottom:.35rem}
+.digimail-actions img {flex:none;object-fit:contain}
+.auth-footer {margin-top:1.25rem;padding-top:1.1rem;border-top:1px solid #dfe6f0;color:#566884;font-size:.9375rem}
+.auth-footer a {font-weight:600}
+.auth-guidance {margin:0 0 1.35rem;color:var(--soft);font-size:.9375rem}
+.auth-guidance p {font-weight:600}
+.auth-guidance ul,.auth-card .hint ul {margin:.2rem 0 0;padding-left:1.2rem}
+.auth-facts {display:grid;gap:.15rem;margin-bottom:1.25rem}
+.auth-facts dt {color:var(--soft);font-size:.9375rem}
+.auth-facts dd {margin-bottom:.9rem;font-weight:600;overflow-wrap:anywhere}
+.auth-card>.message.note {font-size:.9375rem}
+.digimail-dialog {width:min(calc(100% - 2rem),27rem);padding:1.65rem;border-radius:var(--radius-large)}
+.digimail-dialog h2 {margin:.75rem 0 .35rem;font-size:1.35rem}
+.digimail-dialog p {color:var(--soft)}
+.digimail-dialog-actions {display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.25rem}
+@media (max-width:30rem) {.auth {padding-inline:.75rem}}
+a.auth-help {display:inline-flex;align-items:center;min-height:2.75rem;color:var(--blue);font-weight:600;text-decoration:none}
+a.auth-help:hover {text-decoration:underline}
+.auth-note {display:flex;gap:.6rem;align-items:flex-start;margin:0 0 1.25rem;padding:.85rem 1rem;border-radius:.75rem;background:var(--panel-soft,#f1f5fb);color:var(--soft)}
+.auth-note svg {flex:none;margin-top:.15rem}
+.button.wide svg {margin-right:.5rem}

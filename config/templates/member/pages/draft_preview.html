@@ -1,0 +1,38 @@
+{% extends "member/page.html" %}{% load ui member_shell %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'operations:index' 'work' as work_url %}{% include "member/crumb.html" with url=work_url label="My work" %}
+  {% if state == "write" %}
+  <div class="m-pagetitle"><div><h1>Review your submission</h1><p>Your draft stays private until you submit it.</p></div><div class="m-tools">{% include "member/about.html" %}</div></div>
+  <section class="m-card m-pad m-flow">
+    <div class="m-pair"><span class="m-tag gray">Preview</span><span class="m-small m-muted">{{ done }} of {{ total }} section{{ total|pluralize }} ready</span></div>
+    {% for section in sections %}{% if not forloop.first %}<div class="m-line"></div>{% endif %}<div class="m-stacks">
+      <div class="m-pair"><h2>{{ section.name }}</h2><a class="m-link" href="{% url 'work-draft' task.pk %}?step={{ section.n }}">{% icon "pencil-line" %}Edit</a></div>
+      {% for item in section.items %}<div><b class="m-small">{{ item.label }}</b>{% include "member/parts/reply_note.html" %}{% if item.value %}<p class="m-copy">{{ item.value }}</p>{% else %}<p class="m-warning m-small">Not written yet</p>{% endif %}</div>{% endfor %}
+      {% if section.flag %}<p class="m-small m-row">{% icon "check" %}{{ section.flag }}</p>{% endif %}
+    </div>{% endfor %}
+    {% if link %}<div><b class="m-small">Link</b><p><a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></p></div>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+      {% if ready %}<button type="submit" class="m-btn wide">{{ label }}</button>
+        <p class="m-small m-muted" style="margin-top:10px">When you submit, {% if reviewer %}{{ reviewer }}{% else %}the team{% endif %} can read it and reply. Your draft stays saved.</p>
+      {% else %}<p class="m-note m-row">{% icon "info" %}<span>A section still needs a few words. Press Edit beside it. You can save and come back any time{% if due %} before {{ due }}{% endif %}.</span></p>{% endif %}
+    </form>
+  </section>
+  {% else %}
+  <div class="m-pagetitle"><div><h1>{% if draft.form == "week1" %}Week 1 submission{% else %}{{ task.title }}{% endif %}</h1>{% if task.reviewer %}<p>Shared with {{ reviewer }} · {% if task.reviewer.role == "member" %}Peer reviewer{% else %}Facilitator{% endif %}</p>{% endif %}</div><div class="m-tools">{% include "member/about.html" %}</div></div>
+  <section class="m-card m-pad m-flow">
+    <div class="m-pair"><span class="m-tag{% if state == 'approved' %} good{% elif state == 'closed' %} gray{% endif %}">{% if state == "approved" %}Approved{% elif task.status == "review" %}Under review{% elif state == "waiting" %}Submitted · waiting for review{% else %}Closed{% endif %}</span>{% if latest %}<span class="m-small m-muted">Version {{ latest.version }}</span>{% endif %}</div>
+    {% if latest %}<p class="m-subtle">Submitted {{ latest.created|date:"j M Y" }} · {{ latest.created|date:"g A"|lower }} WAT{% if reviewer %} · Reviewer {{ reviewer }}{% endif %}</p>{% endif %}
+    {% for section in sections %}{% if not forloop.first %}<div class="m-line"></div>{% endif %}<div class="m-stacks"><h2>{{ section.name }}</h2>
+      {% for item in section.items %}{% if item.value %}<div><b class="m-small">{{ item.label }}</b>{% include "member/parts/reply_note.html" %}<p class="m-copy">{{ item.value }}</p></div>{% endif %}{% endfor %}</div>{% endfor %}
+    {% if link %}<div><b class="m-small">Link</b><p><a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></p></div>{% endif %}
+    {% if state == "approved" %}<p class="m-okay">{% if review %}{{ review.reviewer.identity.user.first_name }} verified this work.{% else %}This work is approved.{% endif %} You can now add a summary to your portfolio.</p>
+      {% if in_portfolio %}<a class="m-link" href="{% url 'portfolio' %}">{% icon "briefcase-business" %}In your portfolio</a>{% else %}<a class="m-btn soft wide" href="{% url 'portfolio' %}?add=work&amp;id={{ task.pk }}">{% icon "plus" %}Add to portfolio</a>{% endif %}
+    {% elif state == "waiting" %}<p class="m-note">{% if reviewer %}{{ reviewer }} is reviewing it.{% else %}The team will review it.{% endif %} You'll get a notice when they reply. You don't need to submit again.</p>
+      <a class="m-link" href="{% url 'community-feed' %}?show=answer">{% icon "messages-square" %}Help another member while you wait</a>{% endif %}
+    {% if submissions|length > 1 %}<details><summary class="m-link">{% icon "clock-3" %}Version history</summary><ul class="m-list" style="margin-top:8px">{% for row in submissions %}<li class="m-rowlink"><span><b>Version {{ row.version }}</b><small>Submitted {{ row.created|date:"j M Y, g:i A" }}</small></span></li>{% endfor %}</ul></details>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% load ui %}<a class="m-act" href="{{ row.url }}">
+  <span class="m-stamp">{% if row.photo %}<img class="m-pic" src="{{ row.photo }}" width="42" height="42" alt="" loading="lazy">{% else %}<span class="m-pic m-initials" aria-hidden="true">{{ row.initials }}</span>{% endif %}<span class="m-mini{% if row.tone %} {{ row.tone }}{% endif %}">{% icon row.icon %}</span></span>
+  <span class="m-grow">{% if row.headline %}<strong>{{ row.headline }}</strong>{% else %}<strong>{{ row.name }}</strong> {{ row.verb }}{% if row.subject %} <span class="m-emph">{{ row.subject }}</span>{% endif %}{{ row.tail }}{% endif %}{% if row.excerpt %}<span class="m-subtle">{{ row.excerpt }}</span>{% endif %}</span>
+  <time datetime="{{ row.when|date:'c' }}">{{ row.ago }}</time>
+</a>

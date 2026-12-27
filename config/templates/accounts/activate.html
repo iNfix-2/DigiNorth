@@ -1,0 +1,33 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}Activate account{% endblock %}
+{% block content %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Activate your account</h1>
+    <p>Welcome to DigiNorth, {% if invitation.first_name or invitation.last_name %}{{ invitation.first_name }}{% if invitation.first_name and invitation.last_name %} {% endif %}{{ invitation.last_name }}{% else %}new member{% endif %}.</p>
+    <p>Complete your account setup for {{ invitation.get_scope_display }}.</p>
+  </header>
+  <div class="field">
+    <label for="invited-email">Invited email address</label>
+    <input id="invited-email" type="email" value="{{ invitation.email }}" readonly aria-readonly="true" autocomplete="email">
+  </div>
+  {% if form.non_field_errors %}
+    <div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>
+  {% endif %}
+  <form method="post" action="{{ request.path }}" data-activation-form>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="password">
+          {{ field }}
+          <button type="button" data-show-password aria-controls="{{ field.id_for_label }}" hidden>Show</button>
+        </div>
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    {% include "components/password_rules.html" %}
+    <button type="submit" class="button next wide" data-activate-button>Activate Account</button>
+    <p class="visually-hidden" role="status" data-activation-status aria-live="polite"></p>
+  </form>
+{% endblock %}

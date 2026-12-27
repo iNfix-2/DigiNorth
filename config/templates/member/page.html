@@ -1,0 +1,7 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% comment %}A member page in the approved design: one back link, the title row and the page's own content.
+Pages fill: crumb (a back link), h1, intro, tools (buttons beside the title) and content.{% endcomment %}
+{% block crumbs %}{% endblock %}
+{% block head %}{% block crumb %}{% endblock %}{% block pagetitle %}<div class="m-pagetitle{% block titleclass %}{% endblock %}"><div><h1>{% block h1 %}{{ heading }}{% endblock %}</h1>{% block intro %}{% if intro %}<p>{{ intro }}</p>{% endif %}{% endblock %}</div>
+  <div class="m-tools">{% block tools %}{% endblock %}{% include "member/about.html" %}</div></div>{% endblock %}{% endblock %}
+{% block page_guide %}{% include "guide/page_dialog.html" %}{% endblock %}

@@ -1,0 +1,3 @@
+{% extends "engage/community_base.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'community-feed' %}">{% icon "arrow-left" %}Community feed</a>{% endblock %}
+{% block community %}<div class="community-single">{% include "engage/_post.html" %}</div>{% endblock %}

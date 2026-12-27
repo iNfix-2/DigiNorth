@@ -1,0 +1,39 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block titleclass %} m-readhead{% endblock %}
+{% block content %}
+<div class="m-read m-stack">
+  <section class="m-card" aria-label="Profile">
+    <a class="m-rowlink m-pad" href="{% url 'member-welcome' %}"><span class="m-circle">{% icon "compass" %}</span><span><b>Interests</b><small>Personalise your recommendations</small></span>{% icon "chevron-right" %}</a>
+    <a class="m-rowlink m-pad" href="{% url 'people:action' 'profile' 0 %}"><span class="m-circle">{% icon "user-round" %}</span><span><b>Profile</b><small>Photo, skills, institution and a few words about you</small></span>{% icon "chevron-right" %}</a>
+  </section>
+
+  <section class="m-card m-pad m-flow" id="notifications" aria-labelledby="notifications-title">
+    <h2 id="notifications-title">Notifications</h2>
+    <form method="post" action="{% url 'operations:notification-preferences' %}" class="m-flow">{% csrf_token %}
+      <table class="m-switches"><thead><tr><th scope="col">Activity</th>{% for channel in channels %}<th scope="col">{% if channel == "In-app" %}In app{% else %}{{ channel }}{% endif %}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in rows %}<tr><th scope="row">{{ row.label }}</th>{% for channel in row.channels %}<td><label class="m-toggle"><input type="checkbox" role="switch" name="{{ row.category }}:{{ channel.name }}"{% if channel.enabled %} checked{% endif %}><i aria-hidden="true"></i><span class="visually-hidden">{{ row.label }} by {{ channel.label|lower }}</span></label></td>{% endfor %}</tr>{% endfor %}</tbody></table>
+      <h3>Emails</h3>
+      <ul class="m-list">{% for row in emails %}<li><label class="m-emailpref"><span><b>{{ row.label }}</b><small>{{ row.hint }}</small></span><span class="m-toggle"><input type="checkbox" role="switch" name="email:{{ row.kind }}"{% if row.on %} checked{% endif %}><i aria-hidden="true"></i><span class="visually-hidden">{{ row.label }}</span></span></label></li>{% endfor %}</ul>
+      <p class="m-fact m-row">{% icon "clock-3" %}<span><b>Quiet hours · WAT</b><br>No alerts between 9 pm and 7 am. Reminders about your own tasks and meetings still arrive. Sign-in and security messages are always sent.</span></p>
+      <button class="m-btn" type="submit">Save preferences</button>
+    </form>
+  </section>
+
+  <section class="m-card m-pad m-flow" aria-labelledby="account-title">
+    <h2 id="account-title">Account</h2>
+    <p class="m-subtle">You sign in with {{ workspace.identity.email }}</p>
+    <form method="post" action="{% url 'operations:account' %}" class="m-flow">{% csrf_token %}
+      {% if form.non_field_errors %}<p class="m-alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+      <div class="m-two-fields"><label class="m-field">First name<input name="first_name" maxlength="150" value="{{ form.first_name.value|default:'' }}" autocomplete="given-name"></label>
+        <label class="m-field">Last name<input name="last_name" maxlength="150" value="{{ form.last_name.value|default:'' }}" autocomplete="family-name"></label></div>
+      <div><button class="m-btn outline" type="submit">Save name</button></div>
+    </form>
+    <ul class="m-list">
+      <li><a class="m-rowlink" href="{% url 'password_change' %}"><span class="m-circle">{% icon "lock" %}</span><span><b>Change password</b></span>{% icon "chevron-right" %}</a></li>
+      {% if digimail_enabled %}<li><a class="m-rowlink" href="{% url 'hub:digimail-settings' %}"><span class="m-circle">{% icon "mail" %}</span><span><b>DigiMail sign-in</b><small>Sign in with a code sent to your DigiMail</small></span>{% icon "chevron-right" %}</a></li>{% endif %}
+    </ul>
+  </section>
+
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="m-btn outline red" type="submit">{% icon "log-out" %}Sign out</button></form>
+</div>
+{% endblock %}

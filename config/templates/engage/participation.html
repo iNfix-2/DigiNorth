@@ -1,0 +1,29 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block header_action %}<p class="actions"><a class="button quiet" href="{% url 'return-queues' %}">{% icon "list-todo" %}Follow-ups</a></p>{% endblock %}
+{% block content %}
+<form method="get" class="panel participation-filter">
+  <div class="field"><label for="p-cohort">Who</label><select id="p-cohort" name="cohort"><option value="">Every member ({{ f.people }})</option>{% for row in cohorts %}<option value="{{ row.pk }}"{% if row == cohort %} selected{% endif %}>{{ row.title }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="p-days">Period</label><select id="p-days" name="days">{% for n in day_choices %}<option value="{{ n }}"{% if n == f.days %} selected{% endif %}>Last {{ n }} days</option>{% endfor %}</select></div>
+  <button class="button quiet small">Show</button>
+  {% if f.partial %}<p class="panel-note">Counting started part-way through this period, so early days may be missing.</p>{% endif %}
+</form>
+<section class="stats participation-stats" aria-label="Pilot targets">
+  {% with r=f.reach %}<div><strong>{% if r.percent is None %}<span aria-label="No data yet">–</span>{% else %}{{ r.percent }}%{% endif %}</strong><span>Reach</span><small>{{ r.top }} of {{ r.bottom }} opened DigiNorth · {{ f.setup }} still to set up an account</small></div>{% endwith %}
+  <div><strong>{{ f.contributors }}</strong><span>Contributors</span><small>Target {{ f.targets.contributors }} · {{ f.new }} for the first time</small></div>
+  {% with r=f.repeat %}<div><strong>{{ r.top }}</strong><span>Contributed on 2+ days</span><small>Target {{ f.targets.repeat }} · of {{ r.bottom }} members, last 7 days</small></div>{% endwith %}
+  {% with r=f.coverage %}<div><strong>{% if r.percent is None %}<span aria-label="No data yet">–</span>{% else %}{{ r.percent }}%{% endif %}</strong><span>Answered within 24 hours</span><small>Target {{ f.targets.coverage }}% · {{ r.top }} of {{ r.bottom }} first contributions</small></div>{% endwith %}
+  {% with r=f.next_day %}<div><strong>{% if r.percent is None %}<span aria-label="No data yet">–</span>{% else %}{{ r.percent }}%{% endif %}</strong><span>Came back the next day</span><small>{{ r.top }} of {{ r.bottom }} (complete days only)</small></div>{% endwith %}
+  <div><strong>{{ f.outcome }}</strong><span>Acted on feedback</span><small>Revised work or replied to a team's change</small></div>
+</section>
+<div class="grid">
+  <section class="panel"><header class="panel-head"><h2>From email to coming back</h2><span class="panel-note">people, not clicks</span></header>
+    <ol class="funnel">{% for label, value in f.funnel %}<li><span>{{ label }}</span><strong>{{ value }}</strong><span class="funnel-bar" style="--w: {% widthratio value f.funnel_top 100 %}%"></span></li>{% endfor %}</ol>
+    <p class="panel-body panel-note">People who came straight to DigiNorth without an email are counted from “Opened DigiNorth” on.</p></section>
+  <section class="panel"><header class="panel-head"><h2>What people did</h2></header>
+    {% if f.kinds %}<ul class="question-tally panel-body">{% for kind, count in f.kinds %}<li><span>{{ kind|capfirst }}</span><strong>{{ count }}</strong></li>{% endfor %}</ul>
+    {% else %}<p class="empty">{% icon "activity" %}<span>No contributions in this period yet.</span></p>{% endif %}
+    <p class="panel-body panel-note">Counted: posts and replies with real words, answers, feedback, first drafts, work handed in or revised, and asking to join a team. Not counted: page views, sign-ins, cheers, autosaves and practice accounts.</p></section>
+</div>
+{% endblock %}

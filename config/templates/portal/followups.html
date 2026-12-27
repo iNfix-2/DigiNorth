@@ -1,0 +1,21 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block extra_assets %}<script defer src="{% static 'js/registration-live.js' %}"></script>{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'dashboard' %}">{% icon "arrow-left" %}Admin dashboard</a>{% endblock %}
+{% block content %}
+<section class="panel">
+<form class="filters" role="search"><div class="filter-line"><input type="hidden" name="show" value="{{ selected }}">
+<div class="search">{% icon "search" %}<input type="search" name="q" value="{{ q }}" aria-label="Search follow-ups" placeholder="Search by name, email or project"></div>
+<button class="button quiet">Search</button></div></form>
+<p class="filter-note">Earliest follow-up first <small data-live-status>Updates every 15 seconds</small></p>
+<div data-live-results>
+<nav class="tabs" aria-label="Follow-up filters">{% for key,label,count in tabs %}<a href="?show={{ key }}&amp;q={{ q|urlencode }}"{% if selected == key %} aria-current="page"{% endif %}>{{ label }} <span class="tab-count">{{ count }}</span></a>{% endfor %}</nav>
+{% for row in rows %}<article class="panel-body">
+<header class="panel-head"><h2><a href="{{ row.url }}">{{ row.name }}</a></h2><span class="tag{% if row.overdue %} danger{% endif %}">{% if row.overdue %}Overdue · {% endif %}Follow up {{ row.due|date:"j M Y"|default:"unscheduled" }}</span></header>
+<div class="panel-body">
+<p class="panel-note">{{ row.email }} · Owner: {{ row.owner }}</p>
+{% if row.reply %}<p><strong>Replied {{ row.reply.created|date:"j M, H:i" }}</strong> · <a href="{% url 'workspace-mail' %}?folder={{ row.reply.folder }}&amp;item={{ row.reply.pk }}">Read reply: {{ row.reply.subject|default:"No subject" }}</a></p>{% endif %}
+{% if row.latest and row.latest != row.reply %}<p>Incoming email · <a href="{% url 'workspace-mail' %}?folder={{ row.latest.folder }}&amp;item={{ row.latest.pk }}">{{ row.latest.subject|default:"No subject" }}</a> · {{ row.latest.created|date:"j M, H:i" }}</p>{% elif not row.latest %}<p class="panel-note">No incoming email recorded</p>{% endif %}
+<strong>Next action</strong><ul>{% if row.latest %}<li>Read the member’s message and update their follow-up.</li>{% endif %}{% for label,url in row.actions %}<li>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</li>{% endfor %}</ul>
+<a href="{{ row.url }}">Open registration and follow-up date {% icon "arrow-right" %}</a>
+</div></article>{% empty %}<p class="empty">No follow-ups match this view.</p>{% endfor %}
+</div></section>{% endblock %}

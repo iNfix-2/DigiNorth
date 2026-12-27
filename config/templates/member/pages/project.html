@@ -1,0 +1,58 @@
+{% extends "member/page.html" %}{% load static ui %}
+{% block crumb %}{% url 'open-projects' as back %}{% include "member/crumb.html" with url=back label="Projects" %}{% endblock %}
+{% block tools %}{% include "member/parts/save_button.html" with saved=saved %}{% endblock %}
+{% block content %}
+<div class="m-columns">
+  <div class="m-stack">
+    <section class="m-card m-pad m-flow m-detail" aria-labelledby="first-title">
+      <img class="m-projectpic" src="{% static 'images/member/cover-'|add:cover_name %}" alt="" width="800" height="200">
+      <div class="m-row m-wrap">{% for role in roles %}<span class="m-tag">{{ role }}</span>{% empty %}<span class="m-tag">{{ project.stage.name }}</span>{% endfor %}</div>
+      {% if answer %}
+        <h2 id="first-title">Your contribution</h2>
+        <div class="m-fact"><b>{{ answer.question.prompt }}</b><p>{% if answer.choice %}{{ answer.choice }}{% endif %}{% if answer.choice and answer.text %} · {% endif %}{{ answer.text|truncatechars:160 }}</p></div>
+        <div class="m-actions"><a class="m-btn soft" href="{% url 'question' answer.question_id %}">See what happened</a></div>
+      {% elif question %}
+        <h2 id="first-title">A first task for you</h2>
+        <p>{{ question.prompt }}</p>
+        <div class="m-actions"><a class="m-btn" href="{% url 'question' question.pk %}">Try this task</a><span class="m-subtle m-row m-tight">{% icon "clock-3" %}About {{ question.minutes }} min</span></div>
+      {% elif opening.first_task %}
+        <h2 id="first-title">A first task for someone new</h2>
+        <p class="m-copy">{{ opening.first_task }}</p>
+      {% else %}
+        <h2 id="first-title">About this project</h2>
+        <p class="m-copy">{{ project.objectives }}</p>
+      {% endif %}
+    </section>
+    {% if latest %}<section class="m-card m-pad m-flow" aria-labelledby="latest-title"><h2 id="latest-title">Latest update</h2>
+      {% if latest.author_id == project.lead_id %}{% include "member/parts/person.html" with person=latest.author role="Project lead" at=latest.created %}{% else %}{% include "member/parts/person.html" with person=latest.author role="" at=latest.created %}{% endif %}
+      <p class="m-copy">{{ latest.body|truncatechars:400 }}</p>
+      <a class="m-link" href="{% url 'community-post' latest.pk %}">{% icon "message-square" %}Discuss this project</a></section>
+    {% elif change %}<section class="m-card m-pad m-flow"><h2>What changed</h2><p class="m-copy">{{ change.summary }}</p>
+      <a class="m-link" href="{% url 'question' change.question_id %}#change-{{ change.pk }}">{% icon "arrow-right" %}See the update</a></section>{% endif %}
+  </div>
+  <div class="m-stack">
+    <section class="m-card m-pad m-flow" aria-labelledby="join-title"><h2 id="join-title">{% if state == "team" %}Your team{% elif state == "lead" %}Your project{% else %}Join the team{% endif %}</h2>
+      <div class="m-faces">{% for person in team|slice:":4" %}{% include "member/parts/face.html" with person=person size=32 %}{% endfor %}</div>
+      <p>{{ project.lead.identity.user.get_full_name|default:"The lead" }} leads this project.{% if opening.looking_for %} {{ opening.looking_for }}{% endif %}{% if contact != project.lead %} {{ contact.identity.user.get_full_name }} replies to newcomers{% if away %} while the lead is away{% endif %}.{% endif %}</p>
+      {% if state == "open" %}<form method="post" action="{% url 'open-projects' %}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="ask"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ here }}">
+          <button type="submit" class="m-btn">Ask to join</button>
+          <details><summary class="m-link">{% icon "plus" %}Add a note for {{ contact.identity.user.first_name|default:"the lead" }} <span class="m-optional">(optional)</span></summary>
+            <label class="m-field" style="margin-top:10px">What you'd bring<textarea name="message" rows="2" maxlength="600" placeholder="Your skills, what you'd like to learn, how much time you have"></textarea></label></details></form>
+      {% elif state == "asked" %}<form method="post" action="{% url 'open-projects' %}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="withdraw"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ here }}">
+          <div class="m-row m-wrap"><span class="m-tag gold">{% icon "hourglass" %}Request pending</span><span class="m-subtle">Sent {{ join_request.created|date:"j M" }}. {{ contact.identity.user.first_name|default:"The lead" }} will reply here.</span></div>
+          <button type="submit" class="m-btn outline">Withdraw request</button></form>
+      {% elif state == "team" %}<p class="m-okay">You're on this team.</p><a class="m-btn soft" href="{% url 'operations:detail' 'project' project.pk %}">{% icon "users-round" %}Open my team</a>
+      {% elif state == "lead" %}<a class="m-btn soft" href="{% url 'operations:detail' 'project' project.pk %}">{% icon "folder-kanban" %}Open the project record</a>
+      {% elif state == "full" %}<p class="m-note">The team is full for now. You can still try its task or follow its updates.</p>
+      {% elif state == "declined" %}<p class="m-note">The team can't take you on right now. You can still try its task or follow its updates.</p>
+      {% else %}<p class="m-note">The team isn't taking new members right now, but you can try its task and follow its updates.</p>{% endif %}
+      {% if state != "team" and state != "lead" %}<form method="post" action="{% url 'project-follow' project.pk %}">{% csrf_token %}<input type="hidden" name="on" value="{% if following %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{{ here }}">
+        <button type="submit" class="m-btn outline m-wide-btn">{% if following %}{% icon "check" %}Following{% else %}{% icon "bell" %}Follow updates{% endif %}</button></form>{% endif %}
+    </section>
+    {% if reason %}<section class="m-card m-pad m-stacks" aria-labelledby="why-title"><h3 id="why-title">Why this project?</h3><p class="m-small">{{ reason }}. You can try a short task before joining.</p>
+      <form method="post" action="{% url 'recommend-choose' %}">{% csrf_token %}<input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{% url 'open-projects' %}">
+        <button class="m-link" name="op" value="dismiss">Not for me</button></form></section>{% endif %}
+    {% if manage %}{% include "member/parts/project_manage.html" %}{% endif %}
+  </div>
+</div>
+{% endblock %}

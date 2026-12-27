@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} — DigiNorth Projects{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--project-detail">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'pages:projects' %}">Projects</a><span>/</span><span aria-current="page">{{ project.title }}</span></nav>
+      <p class="system-hero__kicker">{{ project.category|default:"DigiNorth project" }} · {{ project.stage }}</p>
+      <h1>{{ project.title }}</h1>
+      <p class="lede">{{ project.summary }}</p>
+      <div class="system-hero__actions">{% if project.accepting_contributors %}<a class="button button--light" href="{% url 'pages:community_register' %}">Contribute to this project</a>{% endif %}{% if project.demo_url %}<a class="button button--secondary" href="{{ project.demo_url }}" rel="noopener">View demonstration</a>{% endif %}</div>
+      <div class="system-hero__meta"><span>Stage · {{ project.stage }}</span><span>Progress · {{ project.progress }}%</span>{% if project.lead %}<span>Lead · {{ project.lead }}</span>{% endif %}</div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // PROJECT" visual_title=project.title visual_node_one=project.stage visual_node_two=project.category visual_node_three=project.progress visual_mode="DELIVERY" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Project status summary"><div class="shell system-band__grid"><div class="system-band__item"><span>Stage</span><strong>{{ project.stage }}</strong><small>Current approved project stage.</small></div><div class="system-band__item"><span>Progress</span><strong>{{ project.progress }}%</strong><small>Validated progress recorded by authorised staff.</small></div><div class="system-band__item"><span>Programme</span><strong>{{ project.programme|default:"Not assigned" }}</strong><small>{% if project.cohort %}{{ project.cohort.name }}{% else %}No public cohort assigned.{% endif %}</small></div><div class="system-band__item"><span>Contribution</span><strong>{% if project.accepting_contributors %}Open{% else %}Not currently open{% endif %}</strong><small>Contribution status set by the project team.</small></div></div></section>
+
+<section class="system-section">
+  <div class="shell control-layout">
+    <article class="control-copy">
+      {% if project.cover_image %}<div class="system-media control-block"><img src="{{ project.cover_image.url }}" alt="{{ project.image_alt|default:project.title }}" loading="lazy"><div class="system-media__readout"><span>PROJECT VISUAL</span><strong>{{ project.title }}</strong></div></div>{% endif %}
+      <section><p class="eyebrow">Problem definition</p><h2>The problem</h2><p>{{ project.problem_statement|linebreaksbr }}</p></section>
+      {% if project.proposed_solution %}<section><p class="eyebrow">Solution direction</p><h2>Proposed solution</h2><p>{{ project.proposed_solution|linebreaksbr }}</p></section>{% endif %}
+      {% if project.why_it_matters %}<section><p class="eyebrow">Impact context</p><h2>Why it matters</h2><p>{{ project.why_it_matters|linebreaksbr }}</p></section>{% endif %}
+      {% if project.target_users %}<section><p class="eyebrow">User focus</p><h2>Who it is for</h2><p>{{ project.target_users }}</p></section>{% endif %}
+
+      {% if project.milestones.all %}<section><p class="eyebrow">Delivery map</p><h2>Public milestones</h2><ol class="milestone-list">{% for milestone in project.milestones.all %}{% if milestone.is_public %}<li><strong>{{ milestone.title }}</strong>{% if milestone.description %}<p>{{ milestone.description }}</p>{% endif %}{% if milestone.target_date %}<small>Target: {{ milestone.target_date|date:"j M Y" }}</small>{% endif %}{% if milestone.completed_at %}<span class="status">Completed {{ milestone.completed_at|date:"j M Y" }}</span>{% endif %}</li>{% endif %}{% endfor %}</ol></section>{% endif %}
+
+      {% if updates %}<section><p class="eyebrow">Approved progress</p><h2>Project activity</h2><div class="activity-feed">{% for update in updates %}<article class="activity-item"><div class="card-kicker"><span class="status">{{ update.get_category_display }}</span><span>{{ update.published_at|date:"j M Y" }}</span></div><h3>{{ update.title }}</h3><p>{{ update.summary }}</p>{% if update.work_completed %}<p><strong>Work completed:</strong> {{ update.work_completed }}</p>{% endif %}{% if update.learning %}<p><strong>Learning:</strong> {{ update.learning }}</p>{% endif %}{% if update.next_step %}<p><strong>Next step:</strong> {{ update.next_step }}</p>{% endif %}</article>{% endfor %}</div></section>{% endif %}
+    </article>
+
+    <aside class="control-aside">
+      <section class="control-card control-card--dark"><p class="eyebrow">Project control</p><h2>Status overview</h2><div class="control-progress"><strong>{{ project.progress }}%</strong><label class="progress-label" for="project-progress">Validated project progress</label><progress id="project-progress" max="100" value="{{ project.progress }}">{{ project.progress }}%</progress></div><ul class="data-list"><li><span>Stage</span><strong>{{ project.stage }}</strong></li>{% if project.lead %}<li><span>Lead</span><strong>{{ project.lead }}</strong></li>{% endif %}{% if project.programme %}<li><span>Programme</span><strong>{{ project.programme }}</strong></li>{% endif %}{% if project.cohort %}<li><span>Cohort</span><strong>{{ project.cohort.name }}</strong></li>{% endif %}</ul></section>
+      {% if project.technology_list %}<section class="control-card"><p class="eyebrow">Technology</p><h2>Current stack</h2><ul class="tag-list" aria-label="Technologies">{% for tag in project.technology_list %}<li>{{ tag }}</li>{% endfor %}</ul></section>{% endif %}
+      {% if project.accepting_contributors %}<section class="control-card"><p class="eyebrow">Open contribution</p><h2>Join the work</h2><p>{{ project.contribution_details|default:"Apply to DigiNorth and tell the team how you can contribute." }}</p><a class="button" href="{% url 'pages:community_register' %}">Join DigiNorth</a></section>{% endif %}
+      {% if project.demo_url or project.repository_url %}<section class="control-card"><p class="eyebrow">External resources</p><div class="button-row">{% if project.demo_url %}<a class="button button--secondary" href="{{ project.demo_url }}" rel="noopener">Demonstration</a>{% endif %}{% if project.repository_url %}<a class="button button--secondary" href="{{ project.repository_url }}" rel="noopener">Repository</a>{% endif %}</div></section>{% endif %}
+    </aside>
+  </div>
+</section>
+
+{% if related_projects %}<section class="system-section system-section--surface"><div class="shell"><div class="system-heading"><div><p class="eyebrow">Related work</p><h2>More projects in this domain.</h2></div><a class="button button--secondary" href="{% url 'pages:projects' %}">All projects</a></div><div class="grid grid--3">{% for project in related_projects %}{% include "partials/project_card.html" %}{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% comment %}A column chart for counts over time. Takes chart as (label, number) pairs, unit and heading.{% endcomment %}{% load ui %}
+{% with peak=chart|largest %}{% with top=peak|axis_top %}
+<div class="chart">
+  <div class="chart-axis" aria-hidden="true"><span>{{ top }}</span><span>{{ top|halve }}</span><span>0</span></div>
+  <ol class="chart-columns{% if chart|length > 8 %} is-dense{% endif %}" aria-label="{{ heading }}">
+    {% for label, value in chart %}<li tabindex="0" data-tip="{{ value }} {{ unit }} · {{ label }}"><span class="visually-hidden">{{ label }}: {{ value }} {{ unit }}</span><span class="chart-bar" style="--size:{{ value|percent_of:top }}%">{% if value and value == peak %}<b aria-hidden="true">{{ value }}</b>{% endif %}</span><span class="chart-tick" aria-hidden="true">{{ label }}</span></li>{% endfor %}
+  </ol>
+</div>
+<details class="chart-table"><summary>See the numbers</summary>
+  <table><thead><tr><th scope="col">Period</th><th scope="col">{{ unit|capfirst }}</th></tr></thead>
+  <tbody>{% for label, value in chart %}<tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}</tbody></table>
+</details>
+{% endwith %}{% endwith %}

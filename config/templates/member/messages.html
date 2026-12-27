@@ -1,0 +1,2 @@
+{% load ui %}{% for message in messages %}{% if message.level >= 30 %}<div class="m-alert" role="alert">{% icon "circle-alert" %}<span>{{ message }}</span></div>{% endif %}{% endfor %}
+{% if messages %}<div class="m-toasts" role="status">{% for message in messages %}{% if message.level < 30 %}<p class="m-toast">{% icon "circle-check" %}<span>{{ message }}</span></p>{% endif %}{% endfor %}</div>{% endif %}

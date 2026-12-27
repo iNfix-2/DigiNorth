@@ -1,0 +1,171 @@
+/* Targeted visual QA fixes — Stories, Events, BuildLab — 27 Aug 2026 */
+
+/* STORIES: keep the image blend out of the copy column so headings never fade. */
+.page-stories .ref-stories-copy{
+  position:relative;
+  z-index:3;
+  overflow:visible;
+}
+.page-stories .ref-stories-copy::after{
+  content:none !important;
+  display:none !important;
+}
+.page-stories .ref-stories-copy .ref-display,
+.page-stories .ref-stories-copy .ref-copy,
+.page-stories .ref-stories-copy .ref-label{
+  position:relative;
+  z-index:4;
+  opacity:1 !important;
+  filter:none !important;
+}
+.page-stories .ref-stories-media{
+  position:relative;
+  isolation:isolate;
+}
+.page-stories .ref-stories-media::before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  width:18%;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(90deg,var(--ref-navy) 0%,rgba(0,29,57,.82) 24%,rgba(0,29,57,0) 100%);
+}
+.page-stories .ref-stories-media img{
+  position:relative;
+  z-index:0;
+}
+
+/* EVENTS: compact date language. Long display labels must never become giant stacked text. */
+.page-events .ref-event-row{
+  grid-template-columns:140px minmax(0,1fr) 175px 250px;
+  gap:24px;
+}
+.page-events .ref-event-date-card{
+  display:grid;
+  grid-template-columns:auto 1fr;
+  grid-template-rows:auto auto;
+  align-items:end;
+  column-gap:9px;
+  row-gap:2px;
+  width:130px;
+  min-width:0;
+  color:#66a8ff;
+  font-family:"Space Grotesk",sans-serif;
+}
+.page-events .ref-event-date-card .ref-event-date-kicker{
+  grid-column:1/-1;
+  display:block;
+  margin-bottom:2px;
+  color:#8cbfff;
+  font-size:10px;
+  line-height:1;
+  font-weight:700;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+.page-events .ref-event-row time .ref-event-date-day{
+  display:block;
+  margin:0;
+  font-size:38px !important;
+  line-height:.9 !important;
+  font-weight:600;
+  letter-spacing:-.04em;
+}
+.page-events .ref-event-date-card .ref-event-date-month{
+  display:block;
+  padding-bottom:1px;
+  color:#6ba9ff;
+  font-size:14px;
+  line-height:1.1;
+  font-weight:600;
+  text-transform:uppercase;
+}
+.page-events .ref-event-row time .ref-event-date-monthyear{
+  grid-column:1/-1;
+  display:block;
+  max-width:130px;
+  margin:0;
+  color:#66a8ff;
+  font-size:27px !important;
+  line-height:1.02 !important;
+  font-weight:600;
+  letter-spacing:-.035em;
+}
+.page-events .ref-event-date-note{
+  grid-column:1/-1;
+  display:block;
+  margin-top:6px;
+  color:#a9bed6;
+  font:600 9px/1.25 "Inter",sans-serif;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+}
+
+/* BUILDLAB: tighter hero with a deliberately art-directed prototype image. */
+@media (min-width:1101px){
+  .page-buildlab .ref-buildlab-hero{
+    grid-template-columns:.42fr .38fr .20fr;
+    height:465px;
+    min-height:465px;
+    max-height:465px;
+  }
+  .page-buildlab .ref-buildlab-copy{
+    padding-top:48px;
+    padding-bottom:42px;
+  }
+  .page-buildlab .ref-buildlab-media{
+    height:465px;
+    min-height:465px;
+    max-height:465px;
+  }
+  .page-buildlab .ref-buildlab-media img{
+    object-position:center 52%;
+  }
+  .page-buildlab .ref-buildlab-rail{
+    padding:24px 24px 20px 22px;
+  }
+  .page-buildlab .ref-buildlab-rail article{
+    padding:10px 0;
+  }
+  .page-buildlab .ref-buildlab-rail b{
+    width:36px;
+    height:36px;
+  }
+  .page-buildlab .ref-buildlab-rail strong{
+    font-size:14px;
+  }
+  .page-buildlab .ref-buildlab-rail small{
+    font-size:11px;
+  }
+}
+
+@media (max-width:1100px) and (min-width:721px){
+  .page-buildlab .ref-buildlab-hero{
+    min-height:auto;
+  }
+  .page-buildlab .ref-buildlab-media{
+    height:400px;
+    min-height:400px;
+  }
+  .page-events .ref-event-row{
+    grid-template-columns:125px minmax(0,1fr) 155px;
+  }
+}
+
+@media (max-width:720px){
+  .page-stories .ref-stories-media::before{
+    width:11%;
+  }
+  .page-events .ref-event-date-card{
+    width:auto;
+  }
+  .page-events .ref-event-row time .ref-event-date-monthyear{
+    max-width:none;
+    font-size:23px !important;
+  }
+  .page-buildlab .ref-buildlab-media{
+    height:330px;
+    min-height:330px;
+  }
+}

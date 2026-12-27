@@ -1,0 +1,23 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'operations:inbox' %}">{% icon "arrow-left" %}Notifications</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  <section class="panel">
+    <header class="panel-head"><h2>{{ author }} asked: “{{ row.question }}”</h2><span class="tag {% if row.state == 'replied' %}good{% elif row.state == 'help' %}warn{% else %}info{% endif %}">{{ row.get_state_display }}</span></header>
+    <div class="panel-body"><p class="eyebrow">The part they shared · {{ row.created|when }}</p><blockquote>{{ row.extract|linebreaksbr }}</blockquote>
+      <p class="panel-note">{% icon "lock" %}This is all they chose to share. Please keep it between you.</p></div>
+  </section>
+  {% if row.state == "replied" %}<section class="panel"><div class="panel-body"><p class="eyebrow">{% if row.recipient %}{{ row.recipient.identity.user.get_full_name }}{% endif %} replied {{ row.replied|when }}</p><p>{{ row.reply|linebreaksbr }}</p></div></section>
+  {% else %}<form method="post" class="panel form">{% csrf_token %}<input type="hidden" name="op" value="reply">
+    <div class="fields"><div class="field is-wide"><label for="reply-text">Your feedback</label>
+      <textarea id="reply-text" name="reply" rows="5" maxlength="1500" required placeholder="What's clear, what's missing, and one thing they could try."></textarea></div></div>
+    <div class="form-actions"><button type="submit" class="button">{% icon "send" %}Send feedback</button></div>
+  </form>
+  {% if row.state == "requested" and row.recipient_id == workspace.pk %}<form method="post" class="panel form">{% csrf_token %}<input type="hidden" name="op" value="help">
+    <p class="panel-note">Can't help with this one? A facilitator will find someone else. They won't be told why.</p><button type="submit" class="button quiet small">I can't help with this</button></form>{% endif %}
+  {% if is_facilitator and peers %}<form method="post" class="panel form">{% csrf_token %}<input type="hidden" name="op" value="pass">
+    <div class="field"><label for="pass-to">Pass it to a member</label><select id="pass-to" name="to">{% for person in peers %}<option value="{{ person.pk }}">{{ person.identity.user.get_full_name|default:"A member" }}</option>{% endfor %}</select></div>
+    <button type="submit" class="button quiet small">{% icon "forward" %}Pass it on</button></form>{% endif %}{% endif %}
+</div>
+{% endblock %}

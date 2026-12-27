@@ -1,0 +1,26 @@
+{% load static %}
+<section class="people-editorial people-about" aria-labelledby="people-about-title">
+  <div class="ref-shell shell">
+    <div class="people-editorial__head">
+      <div>
+        <p class="ref-label" style="color:#1767e8">People behind DigiNorth</p>
+        <h2 id="people-about-title">An ecosystem becomes real when <span>people own the work.</span></h2>
+        <div class="people-editorial__meta"><span>Direction</span><span>Community</span><span>Learning</span><span>Build</span><span>Partnerships</span></div>
+      </div>
+      <p>These portraits introduce the human layer around DigiNorth. The visual system intentionally avoids assigning names or job titles to photographs unless those details are already present in approved leadership records.</p>
+    </div>
+
+    {% include "partials/people_portrait_mosaic.html" %}
+    {% include "partials/people_route.html" %}
+
+    <div class="people-about__seventh">
+      <div class="people-about__seventh-media" style="height:420px"><img src="{% static 'images/people/team-05.webp' %}" alt="DigiNorth team portrait" width="832" height="1200" loading="lazy" style="object-fit:cover;object-position:center top"></div>
+      <div class="people-about__seventh-copy">
+        <p class="ref-label">The human layer</p>
+        <h3>Different strengths. One regional mission.</h3>
+        <p>DigiNorth needs people who can organise, teach, build, research, communicate, mentor, connect institutions, and create room for others to progress. The work is multidisciplinary by design.</p>
+        <a class="button button--secondary" href="{% url 'pages:leadership' %}">View approved leadership profiles →</a>
+      </div>
+    </div>
+  </div>
+</section>

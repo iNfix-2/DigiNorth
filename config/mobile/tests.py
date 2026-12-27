@@ -1,0 +1,476 @@
+from datetime import timedelta
+from unittest.mock import patch
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from django.test import TestCase, Client, override_settings
+from django.utils import timezone
+
+from config.test_people import workspace
+from config.accounts.models import Role, Scope
+from config.people.models import Membership, ApplicantIntake, ProgramReference
+from config.operations import models as m
+from config.learning import services as s, models as l
+from config.engage import models as e, points
+from .models import Studio, Revision, DeviceSession
+from .studio import lookup
+
+ROOT = "/api/mobile/v1/"
+
+
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+class Mobile(TestCase):
+    def setUp(self):
+        self.scope = Scope.ECOSYSTEM
+        self.member, self.mentor, self.lead, self.reviewer = [
+            workspace(name, Role.MEMBER, self.scope)
+            for name in ("learner", "mentor", "lead", "reviewer")
+        ]
+        self.staff = workspace("manager", Role.MANAGEMENT, self.scope)
+        for w in (self.member, self.mentor, self.lead, self.reviewer):
+            Membership.objects.update_or_create(
+                identity=w.identity, scope=self.scope, defaults={"status": "active"}
+            )
+        self.a, self.b, self.c, self.r = [
+            self.login(w.identity.email)
+            for w in (self.member, self.mentor, self.lead, self.reviewer)
+        ]
+        self.task = m.Task.objects.create(
+            scope=self.scope,
+            created_by=self.staff,
+            title="Week 1 problem map",
+            assignee=self.member,
+            reviewer=self.reviewer,
+            due=timezone.now() + timedelta(days=2),
+            status="assigned",
+        )
+
+    def login(self, email, password="unused-test-password"):
+        client = Client(enforce_csrf_checks=True)
+        token = self.api(
+            client,
+            "login",
+            {"email": email, "password": password, "platform": "android"},
+        )["token"]
+        client.defaults["HTTP_AUTHORIZATION"] = "Bearer " + token
+        return client
+
+    def api(self, c, path, data=None, status=200, key=None):
+        response = (
+            c.get(ROOT + path)
+            if data is None
+            else c.post(
+                ROOT + path,
+                data,
+                content_type="application/json",
+                HTTP_IDEMPOTENCY_KEY=str(key or uuid4()),
+            )
+        )
+        self.assertEqual(response.status_code, status, (path, response.content[:300]))
+        return response.json()
+
+    def test_intake_and_web_activation(self):
+        personal = {
+            "full_name": "Test Person",
+            "email": "person@example.test",
+            "phone": "+234 800 1234567",
+            "institution": "KASU",
+            "field": "Engineering",
+            "current_status": "__write_in__",
+            "current_status_other": "Researcher",
+            "consent": "on",
+        }
+        c = Client()
+        self.api(c, "registration")
+        self.api(c, "registration", {}, 422)
+        with (
+            patch(
+                "config.people.intake.deliver_email", return_value={"id": "stub"}
+            ) as mail,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.api(c, "registration", personal)
+        path = urlsplit(mail.call_args.args[3].split()[-1]).path
+        password = "Fixture-passphrase-94753"
+        self.assertEqual(
+            c.post(path, {"password1": password, "password2": password}).status_code,
+            302,
+        )
+        phone = self.login(personal["email"], password)
+        for step, data in [
+            ("interests", {"interests": ["Idea development"]}),
+            ("idea", {"skip": "later"}),
+            (
+                "commitment",
+                {
+                    "motivation": "Collaborate",
+                    "hours": 4,
+                    "availability": "Flexible",
+                    "mode": "Hybrid",
+                    "processing": "on",
+                    "guidelines": "on",
+                    "updates": "no",
+                    "goals": "Build",
+                    "contribution": "Testing",
+                    "activities": ["Community events"],
+                    "beginner_support": "Guidance",
+                },
+            ),
+            ("review", {"confirm": "yes"}),
+        ]:
+            current = self.api(phone, "application")
+            self.assertEqual(current["step"], step)
+            if step == "review":
+                self.assertEqual(current["fields"], [])
+            self.api(
+                phone, "application/" + step, {**data, "version": current["version"]}
+            )
+        receipt = self.api(phone, "application")
+        self.assertEqual(receipt["status"], "Submitted")
+        self.assertEqual(ApplicantIntake.objects.count(), 1)
+        self.assertEqual(c.get("/dashboard/application/").status_code, 200)
+
+    def test_auth_and_revocation(self):
+        c = Client()
+        c.force_login(self.member.identity.user)
+        self.api(c, "me", status=401)
+        self.api(self.a, "home")
+        self.api(self.a, "device", {"token": "fake"})
+        self.api(self.a, "logout", {})
+        self.api(self.a, "me", status=401)
+        self.assertFalse(DeviceSession.objects.filter(push_token="fake").exists())
+        self.mentor.active = False
+        self.mentor.save()
+        self.api(self.b, "work", status=403)
+
+    def test_work_to_community(self):
+        t = f"work/{self.task.pk}"
+        d = self.api(self.a, t)
+        self.api(self.b, t, status=404)
+        self.api(
+            self.a,
+            t + "/save",
+            {"version": d["version"], "who": "Students", "why": "Delays"},
+        )
+        self.assertFalse(e.Post.objects.exists())
+        self.assertEqual(e.Draft.objects.get(task=self.task).data["who"], "Students")
+        self.api(
+            self.a, t + "/save", {"version": d["version"], "who": "overwrite"}, 409
+        )
+        data = {"version": self.api(self.a, t)["version"], "confirm": "yes"}
+        key = uuid4()
+        post = self.api(self.a, t + "/share", data, key=key)["id"]
+        self.assertTrue(self.api(self.a, t + "/share", data, key=key)["replayed"])
+        self.api(self.a, t + "/share", {**data, "version": 0}, 409, key=key)
+        self.api(self.b, f"posts/{post}/reply", {"body": "Measure a queue"})
+        self.assertEqual(self.api(self.a, f"posts/{post}")["items"][0]["count"], 1)
+        self.api(self.a, t + "/save", {**data, "who": "private edit"})
+        self.assertNotIn("private edit", e.Post.objects.get().body)
+        self.assertEqual(
+            m.Notice.objects.filter(workspace=self.member, target=post).count(), 1
+        )
+
+    def test_mentorship(self):
+        program = ProgramReference.objects.create(scope=self.scope, name="Test")
+        version = m.ProgramVersion.objects.create(
+            program=program, number=1, active=True, objectives="Build."
+        )
+        track = m.Track.objects.create(version=version, name="Web")
+        step = l.LearningStep.objects.create(
+            track=track, position=1, title="HTML", status="approved"
+        )
+        self.api(
+            self.a,
+            "learning/plan",
+            {"track": track.pk, "level": "beginner", "hours": 3},
+        )
+        self.api(
+            self.a, "learning/ask", {"goal": "Learn to build an app", "when": "Friday"}
+        )
+        s.answer_invite(self.mentor, True, tracks=[track])
+        match = s.propose(self.staff, l.MentorshipRequest.objects.get(), self.mentor)
+        path = f"mentorships/{match.pk}"
+        self.api(self.a, path, status=404)
+        self.api(self.b, path + "/answer", {"decision": "accept"})
+        self.api(self.a, "learning/complete", {"step": step.pk, "note": "private"})
+        self.api(self.a, path + "/entry", {"kind": "question", "body": "Can we talk?"})
+        self.api(self.b, path + "/entry", {"kind": "note", "body": "Yes"})
+        messages = self.api(self.a, path)["entries"]
+        self.assertEqual(len(messages), 3)
+        self.assertNotIn("private", str(messages))
+        self.api(self.c, path, status=404)
+        self.api(self.b, path + "/end", {"reason": "Finished"})
+        self.api(self.a, path + "/entry", {"kind": "note", "body": "late"}, 404)
+
+    def project(self, kind):
+        stage = m.ProjectStage.objects.create(
+            scope=self.scope, name="Build", position=100
+        )
+        x = m.Project.objects.create(
+            scope=self.scope,
+            created_by=self.staff,
+            lead=self.lead,
+            title="Campus Shuttle" if kind == "shuttle" else "Research",
+            stage=stage,
+        )
+        Studio.objects.create(
+            project=x, kind=kind, reviewer=self.reviewer, brief="Build and test"
+        )
+        e.Opening.objects.create(project=x, opened_by=self.lead)
+        path = f"studio/{x.pk}"
+        self.api(self.a, path, status=403)
+        self.api(self.a, f"projects/{x.pk}/ask", {"message": "Ready"})
+        req = e.JoinRequest.objects.get()
+        self.api(self.b, f"projects/{x.pk}/accept", {"request": req.pk}, 403)
+        self.api(self.c, f"projects/{x.pk}/accept", {"request": req.pk})
+        self.assertTrue(self.api(self.a, "projects")["items"][0]["joined"])
+
+        def edit(op, status=200, **data):
+            return self.api(
+                self.a,
+                path + "/" + op,
+                {"version": self.api(self.a, path)["version"], **data},
+                status,
+            )
+
+        edit("research", need="need", finding="private", criterion="safe")
+        if kind == "shuttle":
+            data = {
+                "from": "A",
+                "to": "B",
+                "time0": "15:30",
+                "time1": "16:15",
+                "time2": "17:00",
+                "time3": "18:30",
+            }
+            edit("build", 422, **{**data, "time1": "15:31"})
+            edit("build", **data)
+            line = self.api(self.a, path)["draft"]["product"]
+            self.assertEqual(lookup(line, "15:31")["wait"], 44)
+            self.assertEqual(lookup(line, "16:15")["wait"], 0)
+            self.assertEqual(lookup(line, "18:30")["wait"], 0)
+            self.assertEqual(lookup(line, "18:31")["tomorrow"], "15:30")
+            edit("test", check="between")
+            edit("test", check="after")
+            edit("build", **{**data, "to": "C"})
+            edit("submit", 409, summary="test", confirm="yes")
+            edit("test", check="between")
+            edit("test", check="after")
+        else:
+            edit("build", report="Public report")
+        edit("submit", summary="Built", confirm="yes")
+        v = Revision.objects.get()
+        self.api(self.c, f"reviews/{v.pk}/approve", {"feedback": "No"}, 404)
+        self.api(self.r, f"reviews/{v.pk}/changes", {"feedback": "Improve this"})
+        edit("submit", summary="Revised", confirm="yes")
+        self.api(self.r, f"reviews/{v.pk}/approve", {"feedback": "stale"}, 409)
+        latest = Revision.objects.latest("number")
+        self.api(self.r, f"reviews/{latest.pk}/approve", {"feedback": "Good"})
+        edit("finish", reflection="Private reflection")
+        self.assertEqual(e.PortfolioEntry.objects.get().visibility, "private")
+        show = f"showcase/{latest.work_id}"
+        self.api(self.b, show, status=404)
+        edit("visibility", publish="yes")
+        self.assertNotIn("private", str(self.api(self.b, show)).lower())
+        edit("visibility", publish="no")
+        self.api(self.b, show, status=404)
+        edit("visibility", publish="yes")
+        self.assertEqual(points.posts_for(self.mentor).count(), 1)
+        x.roster.update(ended=timezone.now())
+        self.assertFalse(points.posts_for(self.mentor).exists())
+        self.api(self.b, show, status=404)
+
+    def test_shuttle(self):
+        self.project("shuttle")
+
+    def test_report(self):
+        self.project("report")
+
+    def test_discreet_push_dedup_and_web_read(self):
+        from config.mobile.management.commands import mobile_push
+        from config.engage.alerts import waiting
+
+        self.api(self.a, "device", {"token": "fictional-test-token"})
+        now = timezone.now()
+        notice = m.Notice.objects.create(
+            workspace=self.member,
+            event_key="community:comment:test",
+            kind="community",
+            target=1,
+            module="community",
+            title="New reply",
+        )
+        with (
+            patch.object(mobile_push, "quiet", return_value=False),
+            patch.object(mobile_push, "send") as send,
+        ):
+            self.assertEqual(mobile_push.deliver(now), 1)
+            self.assertEqual(mobile_push.deliver(now), 0)
+            self.assertEqual(send.call_count, 1)
+            self.assertEqual(waiting(self.member, now + timedelta(minutes=20))[0], [])
+            self.api(self.a, f"notices/{notice.pk}", {})
+            self.assertTrue(m.Notice.objects.get(pk=notice.pk).read)
+
+    def test_profile_rsvp_ideas_and_preferences(self):
+        data = self.api(self.a, "profile")
+        self.assertTrue(data["fields"])
+        self.api(
+            self.a,
+            "profile",
+            {"first_name": "Lee", "last_name": "Lab", "location": "Kano"},
+        )
+        self.assertEqual(self.api(self.a, "me")["name"], "Lee Lab")
+        self.api(
+            self.a,
+            "ideas",
+            {"title": "New idea", "problem": "Delay", "solution": "Try"},
+        )
+        self.assertFalse(self.api(self.b, "ideas")["items"])
+        event = m.Meeting.objects.create(
+            scope=self.scope,
+            created_by=self.staff,
+            title="Test",
+            purpose="Practice",
+            audience="scope",
+            starts=timezone.now() + timedelta(days=2),
+            ends=timezone.now() + timedelta(days=2, hours=1),
+        )
+        for answer in ("yes", "yes", "no"):
+            self.api(self.a, f"events/{event.pk}", {"attend": answer})
+        self.assertFalse(event.registrations.get().confirmed)
+
+    def test_one_time_link_expiry_and_account_boundary(self):
+        from config.accounts import recovery
+
+        for expired in (True, False):
+            key = uuid4().hex
+            link = recovery.SignInLink.objects.create(
+                user=self.member.identity.user,
+                digest=recovery.digest(key),
+                expires=timezone.now() + timedelta(minutes=-5 if expired else 5),
+            )
+            d = {
+                "platform": "ios",
+                "token": key,
+                "email": self.member.identity.email,
+                "confirm": "yes",
+            }
+            c = Client()
+            self.api(c, "link", status=404)
+            self.api(c, "link", {**d, "email": self.mentor.identity.email}, 422)
+            self.api(self.b, "link", d, 409)
+            self.api(c, "link", {**d, "confirm": "no"}, 409)
+            link.refresh_from_db()
+            self.assertIsNone(link.used)
+            result = self.api(c, "link", d, 422 if expired else 200)
+            if not expired:
+                self.assertTrue(result["token"])
+                self.api(c, "link", d, 422)
+
+    def test_activation_without_browser_session(self):
+        data = {
+            "full_name": "New Person",
+            "email": "new@example.test",
+            "phone": "+234 800 1234567",
+            "institution": "KASU",
+            "field": "Engineering",
+            "current_status": "__write_in__",
+            "current_status_other": "Researcher",
+            "consent": "on",
+        }
+        c = Client()
+        with (
+            patch(
+                "config.people.intake.deliver_email", return_value={"id": "stub"}
+            ) as mail,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.api(c, "registration", data)
+        key = (
+            urlsplit(mail.call_args.args[3].split()[-1]).path.strip("/").split("/")[-1]
+        )
+        d = {
+            "email": data["email"],
+            "platform": "android",
+            "token": key,
+            "confirm": "yes",
+            "password1": "Local-test-Ok-72963",
+            "password2": "Local-test-Ok-72963",
+        }
+        self.api(c, "activate", {**d, "email": "other@example.test"}, 422)
+        self.api(c, "activate", {**d, "password2": "wrong"}, 422)
+        self.assertIsNone(ApplicantIntake.objects.get().identity_id)
+        token = self.api(c, "activate", d)["token"]
+        self.api(c, "activate", d, 422)
+        self.api(c, "me", status=401)
+        c.defaults["HTTP_AUTHORIZATION"] = "Bearer " + token
+        self.assertTrue(self.api(c, "me")["applicant"])
+
+    def test_team_question_and_receipt_scope(self):
+        stage = m.ProjectStage.objects.create(
+            scope=self.scope, name="First", position=100
+        )
+        project = m.Project.objects.create(
+            scope=self.scope,
+            created_by=self.staff,
+            lead=self.lead,
+            title="Lab",
+            stage=stage,
+        )
+        q = e.Question.objects.create(
+            project=project,
+            owner=self.lead,
+            created_by=self.lead,
+            prompt="What would help?",
+            status="open",
+        )
+        path = f"projects/{project.pk}/answer"
+        with (
+            patch("config.engage.jobs.is_on", return_value=True),
+            patch("config.engage.questions.is_on", return_value=True),
+        ):
+            self.assertEqual(
+                self.api(self.a, "projects")["items"][0]["question"]["id"], q.pk
+            )
+            self.api(self.a, path, {"question": q.pk, "text": "A shared timetable"})
+            self.assertEqual(q.answers.get().member, self.member)
+            self.assertFalse(project.roster.exists())
+            self.assertNotIn("A shared timetable", str(self.api(self.b, "projects")))
+            q.status = "closed"
+            q.save()
+            self.api(self.a, path, {"question": q.pk, "text": "late"}, 409)
+            self.api(self.a, "ideas/arbitrary-data", {"title": "x"}, 404)
+
+    def test_release_link_associations(self):
+        import os
+
+        c = Client()
+        android = "/.well-known/assetlinks.json"
+        apple = "/.well-known/apple-app-site-association"
+        with patch.dict(os.environ, ANDROID_RELEASE_SHA256="", APPLE_APP_PREFIX=""):
+            self.assertEqual(c.get(android).status_code, 404)
+            self.assertEqual(c.get(apple).status_code, 404)
+        with patch.dict(
+            os.environ,
+            ANDROID_RELEASE_SHA256=":".join(["AB"] * 32),
+            APPLE_APP_PREFIX="TEST123456",
+        ):
+            self.assertEqual(
+                c.get(android).json()[0]["target"]["package_name"],
+                "net.diginorth.mobile",
+            )
+            self.assertEqual(
+                c.get(apple).json()["applinks"]["details"][0]["appID"],
+                "TEST123456.net.diginorth.mobile",
+            )
+
+    def test_failed_login_counts_survive_domain_rollback(self):
+        with patch("config.accounts.throttle.EMAIL_PER_IP_LIMIT", 1):
+            c = Client()
+            body = {
+                "platform": "ios",
+                "email": "missing@example.test",
+                "password": "test",
+            }
+            self.api(c, "login", body, 401)
+            self.api(c, "login", body, 429)

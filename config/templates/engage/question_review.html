@@ -1,0 +1,30 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'question-lead' %}">{% icon "arrow-left" %}Weekly questions</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  {% if responder and responder != workspace %}<p class="message note">{% icon "info" %}<span>{{ responder.identity.user.get_full_name }} is the named contact for answers to this question.</span></p>{% endif %}
+  <section class="panel">
+    <header class="panel-head"><h2>Answers</h2><span class="panel-note">{{ answers|length }}</span></header>
+    {% if tally %}<div class="panel-body"><ul class="question-tally">{% for choice, count in tally %}<li><span>{{ choice }}</span><strong>{{ count }}</strong></li>{% endfor %}</ul></div>{% endif %}
+    {% if answers %}<form method="post" id="publish">{% csrf_token %}
+      <ul class="rows">{% for row in answers %}<li class="question-answer"><label class="choice"><input type="checkbox" name="used" value="{{ row.pk }}">
+        <span><strong>{{ row.member.identity.user.get_full_name|default:"A member" }}</strong>{% if row.choice %} · {{ row.choice }}{% endif %}{% if row.text %}<br>“{{ row.text }}”{% endif %}<br><small class="panel-note">{{ row.updated|when }}{% if row.pk in used %} · used in an update{% endif %}</small></span></label></li>{% endfor %}</ul>
+      <div class="panel-body form">
+        <h3>Say what changed</h3>
+        {% if form.non_field_errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>{% endif %}
+        <div class="fields">{% for field in form %}{% include "components/field.html" %}{% endfor %}</div>
+        <p class="panel-note">Tick the answers you used. Those members are told and see your update. “Still investigating” tells everyone who answered.</p>
+        <button type="submit" class="button">{% icon "send" %}Publish update</button>
+      </div>
+    </form>
+    {% else %}<p class="empty is-guided">{% icon "inbox" %}<span>No answers yet. Members see this question on Home and on Projects to join while it's open.</span></p>{% endif %}
+  </section>
+  {% for change in changes %}<section class="panel" id="change-{{ change.pk }}">
+    <header class="panel-head"><h2>{{ change.get_kind_display }}</h2><span class="panel-note">{{ change.created|when }} · {{ change.used.all|length }} answer{{ change.used.all|length|pluralize }} used</span></header>
+    <div class="panel-body"><p>{{ change.summary|linebreaksbr }}</p>{% if change.sample %}<blockquote>{{ change.sample|linebreaksbr }}</blockquote>{% endif %}
+      {% if change.replies.all %}<p class="eyebrow">Feedback from members</p><ul class="rows">{% for reply in change.replies.all %}<li><strong>{{ reply.member.identity.user.get_full_name }}</strong> · {{ reply.created|when }}<br>{{ reply.body|linebreaksbr }}</li>{% endfor %}</ul>
+      {% else %}<p class="panel-note">No feedback yet.</p>{% endif %}</div>
+  </section>{% endfor %}
+</div>
+{% endblock %}

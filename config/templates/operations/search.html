@@ -1,0 +1,7 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block content %}
+<form class="page-search" method="get" role="search"><div class="search">{% icon "search" %}<input type="search" name="q" maxlength="160" value="{{ query }}" aria-label="Search this workspace" placeholder="{% if workspace.role == 'member' %}Task, meeting or project{% else %}Person, task, meeting or project{% endif %}"{% if not query %} autofocus{% endif %}></div><button class="button" type="submit">Search</button></form>
+{% if query %}<section class="panel"><header class="panel-head"><h2>{{ rows|length }} result{{ rows|length|pluralize }} for “{{ query }}”</h2></header>
+{% include "operations/rows.html" with none="Nothing found. Check the spelling or try one word from the title." %}</section>
+{% else %}<p class="panel empty">{% icon "search" %}<span>{% if workspace.role == "member" %}Type part of a title to find tasks, meetings, projects, programs and community updates.{% else %}Type a name to find a member, or part of a title to find tasks, meetings, projects and programs.{% endif %}</span></p>{% endif %}
+{% endblock %}

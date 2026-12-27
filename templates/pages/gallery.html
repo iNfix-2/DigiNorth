@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Gallery — DigiNorth{% endblock %}
+{% block content %}
+<section class="system-hero system-hero--gallery">
+  <div class="shell system-hero__grid">
+    <div class="system-hero__copy">
+      <p class="system-hero__kicker">DigiNorth gallery · Approved media</p>
+      <h1>Moments from a <em>growing ecosystem.</em></h1>
+      <p class="lede">Published images from confirmed DigiNorth events, programmes, learning activity, project work, and community gatherings.</p>
+      <div class="system-hero__actions"><a class="button button--light" href="#visual-archive">Open the archive</a><a class="button button--secondary" href="{% url 'pages:events' %}">Explore events</a></div>
+      <div class="system-hero__meta"><span>Approved images</span><span>Accessible descriptions</span><span>Event context</span></div>
+    </div>
+    {% include "partials/system_visual.html" with visual_code="DN // GALLERY" visual_title="Visual Archive" visual_node_one="People" visual_node_two="Projects" visual_node_three="Events" visual_mode="MEDIA" %}
+  </div>
+</section>
+
+<section class="system-band" aria-label="Gallery standards"><div class="shell system-band__grid"><div class="system-band__item"><span>Consent</span><strong>Approved public media</strong><small>Only images cleared for publication appear here.</small></div><div class="system-band__item"><span>Access</span><strong>Meaningful alternative text</strong><small>Images are described for people using assistive technology.</small></div><div class="system-band__item"><span>Context</span><strong>Captions and related events</strong><small>Media should explain where it belongs.</small></div><div class="system-band__item"><span>Archive</span><strong>Moments that document progress</strong><small>Visual evidence of learning, building, and community.</small></div></div></section>
+
+<section class="system-section" id="visual-archive">
+  <div class="shell"><div class="catalogue-head"><div><p class="eyebrow">Visual archive</p><h2>Published DigiNorth media.</h2><p>Gallery items remain private until authorised staff approve them for public display.</p></div><div class="catalogue-count"><strong>{{ page_obj.paginator.count }}</strong><span>published image{{ page_obj.paginator.count|pluralize }}</span></div></div>{% if page_obj %}<div class="gallery-grid">{% for item in page_obj %}<figure class="gallery-item">{% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.image_alt }}" loading="lazy" decoding="async">{% elif item.image_url %}<img src="{{ item.image_url }}" alt="{{ item.image_alt }}" loading="lazy" decoding="async">{% endif %}<figcaption><span class="card-index">DN // MEDIA</span><br><strong>{{ item.title }}</strong>{% if item.caption %}<br>{{ item.caption }}{% endif %}{% if item.event %}<br><a class="text-link" href="{% url 'pages:event_detail' item.event.slug %}">{{ item.event.title }} →</a>{% endif %}</figcaption></figure>{% empty %}<div class="empty-state"><h2>No gallery images are published.</h2><p>Approved media will appear here.</p></div>{% endfor %}</div>{% include "partials/pagination.html" %}{% endif %}</div>
+</section>
+{% endblock %}

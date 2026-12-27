@@ -1,0 +1,30 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block content %}
+{% if focus %}<div class="m-columns">
+  <div class="m-stack">
+    <section class="m-card m-pad m-flow" aria-labelledby="meeting-title">
+      <h2 id="meeting-title">{{ focus.meeting.title }}</h2>
+      {% if focus.meeting.purpose %}<p class="m-copy">{{ focus.meeting.purpose }}</p>{% endif %}
+      {% if focus.cancelled %}<p class="m-warning">This meeting was cancelled.</p>{% endif %}
+      <div class="m-fact"><b>{{ focus.day }}</b><p>{{ focus.time }} · {{ focus.format }}</p>{% if focus.where %}<p>{{ focus.where }}</p>{% endif %}
+        {% if focus.meeting.online_url and not focus.past and not focus.cancelled %}<p><a class="m-link" href="{{ focus.meeting.online_url }}" target="_blank" rel="noopener">{% icon "video" %}Join online</a></p>{% endif %}
+        {% if focus.attended %}<p class="m-row">{% icon "check" %}{{ focus.attended }}</p>{% elif focus.response %}<p class="m-row">{% icon "check" %}Your reply: {{ focus.response }}</p>{% endif %}</div>
+      {% if focus.meeting.agenda %}<div class="m-stacks"><h3>Agenda</h3><p class="m-copy">{{ focus.meeting.agenda }}</p></div>{% endif %}
+      {% if focus.meeting.description %}<p class="m-copy">{{ focus.meeting.description }}</p>{% endif %}
+      {% if focus.meeting.summary %}<div class="m-stacks"><h3>Summary</h3><p class="m-copy">{{ focus.meeting.summary|linebreaksbr }}</p></div>{% endif %}
+      {% if focus.decisions %}<div class="m-stacks"><h3>Decisions</h3><ul class="m-plainlist">{% for decision in focus.decisions %}<li>{{ decision.text }}</li>{% endfor %}</ul></div>{% endif %}
+      {% if focus.tasks %}<div class="m-stacks"><h3>Follow-up tasks</h3><ul class="m-list">{% for task in focus.tasks %}<li><a class="m-rowlink" href="{% url 'operations:detail' 'task' task.pk %}"><span class="m-circle">{% icon "clipboard-list" %}</span><span><b>{{ task.title }}</b>{% if task.due %}<small>Due {{ task.due|date:"j M Y" }}</small>{% endif %}</span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul></div>{% endif %}
+      <p class="m-note">An RSVP saves your response. The facilitator records attendance separately after the session.</p>
+      {% if focus.can_manage %}<a class="m-link" href="{% url 'operations:detail' 'meeting' focus.meeting.pk %}?manage=1">{% icon "clipboard-check" %}Run this meeting</a>{% endif %}
+    </section>
+    {% if past %}<section class="m-card m-pad m-stacks" aria-labelledby="past-title"><h2 id="past-title">Earlier meetings</h2>
+      <ul class="m-list">{% for row in past %}<li><a class="m-rowlink" href="{% url 'operations:detail' 'meeting' row.pk %}"><span class="m-circle">{% icon "calendar-check" %}</span><span><b>{{ row.title }}</b><small>{{ row.starts|date:"j M Y" }}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}</ul></section>{% endif %}
+  </div>
+  <div class="m-stack">
+    {% include "member/parts/meeting_side.html" with row=focus %}
+    {% for row in others %}{% include "member/parts/meeting_side.html" with row=row label="Also coming up" %}{% endfor %}
+  </div>
+</div>
+{% for row in others %}{% include "member/parts/rsvp_dialog.html" %}{% endfor %}{% if not focus.cancelled and not focus.past %}{% include "member/parts/rsvp_dialog.html" with row=focus %}{% endif %}
+{% else %}<section class="m-card m-empty-state"><span class="m-circle">{% icon "calendar-days" %}</span><p>Waiting for the team to schedule the next meeting. It will appear here.</p></section>{% endif %}
+{% endblock %}

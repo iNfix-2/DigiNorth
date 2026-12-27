@@ -1,0 +1,26 @@
+{% extends "member/page.html" %}{% load ui member_shell %}
+{% block titleclass %} m-readhead{% endblock %}
+{% block intro %}<p>Replies, decisions and reminders about your work.</p>{% endblock %}
+{% block tools %}<a class="m-link" href="{% url 'operations:account' %}#notifications">{% icon "settings" %}Preferences</a>{% endblock %}
+{% block content %}
+<section class="m-card m-read" aria-label="Notifications">
+  <div class="m-pair m-notehead">
+    <nav class="m-tabs" aria-label="Show">
+      <a href="{% url 'operations:inbox' %}"{% if not show and not unread and not module_filter %} aria-current="page"{% endif %}>All</a>
+      <a href="?show=needs"{% if show == "needs" %} aria-current="page"{% endif %}>Needs you{% if needs_count %} <span class="m-count">{{ needs_count }}</span>{% endif %}</a>
+      <a href="?show=updates"{% if show == "updates" %} aria-current="page"{% endif %}>Updates</a>
+    </nav>
+    {% if unread_count %}<form method="post" action="{% url 'operations:notifications-read-all' %}">{% csrf_token %}<button class="m-btn outline sm" type="submit">{% icon "check" %}Mark all read</button></form>{% endif %}
+  </div>
+  {% if page.object_list %}<ul class="m-list m-notices">{% for item in page %}<li{% if not item.read %} class="is-unread"{% endif %}>
+    <form method="post" action="{% url 'operations:notice' item.pk %}">{% csrf_token %}<button type="submit" class="m-notice">
+      <span class="m-dotcell" aria-hidden="true">{% if not item.read %}<i></i>{% endif %}</span>
+      <span><b>{{ item.title }}</b>{% if item.body %}<small>{{ item.body|truncatechars:160 }}</small>{% endif %}<small class="m-when">{% if not item.read %}<span class="visually-hidden">Unread · </span>{% endif %}{{ item.created|since }}</small></span>
+      {% icon "chevron-right" %}</button></form></li>{% endfor %}</ul>
+  {% else %}<div class="m-empty-state m-empty-inner"><span class="m-circle">{% icon "bell" %}</span><p>{% if show == "needs" %}Nothing needs you right now.{% elif unread %}You're up to date.{% else %}No notifications here yet. When someone replies to you or your work is reviewed, it appears here.{% endif %}</p></div>{% endif %}
+  {% if page.paginator.num_pages > 1 %}<nav class="m-pair m-pad" aria-label="Pages">
+    {% if page.has_previous %}<a class="m-btn outline sm" href="?{% if show %}show={{ show }}&{% endif %}page={{ page.previous_page_number }}">{% icon "chevron-left" %}Newer</a>{% else %}<span></span>{% endif %}
+    <span class="m-subtle">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="m-btn outline sm" href="?{% if show %}show={{ show }}&{% endif %}page={{ page.next_page_number }}">Older{% icon "chevron-right" %}</a>{% else %}<span></span>{% endif %}</nav>{% endif %}
+</section>
+{% endblock %}

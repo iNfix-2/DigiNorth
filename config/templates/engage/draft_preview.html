@@ -1,0 +1,34 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'operations:detail' 'task' task.pk %}">{% icon "arrow-left" %}My work</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  {% if state == "waiting" %}<section class="panel draft-receipt">
+    <div class="panel-body"><p class="draft-receipt-head">{% icon "circle-check" %}<strong>Submitted{% if latest %} {{ latest.created|when }}{% endif %}</strong></p>
+      <p>{% if reviewer %}{{ reviewer }} is reviewing it.{% else %}The team will review it.{% endif %} You'll get a notice when they reply. You don't need to submit again.</p>
+      <p><a class="button quiet" href="{% url 'community-feed' %}?show=answer">{% icon "messages-square" %}Help another member while you wait</a></p></div>
+  </section>
+  {% elif state == "approved" %}<section class="panel draft-receipt is-good">
+    <div class="panel-body"><p class="draft-receipt-head">{% icon "badge-check" %}<strong>Approved{% if review %} by {{ review.reviewer.identity.user.get_full_name }}{% endif %}</strong></p>
+      {% if review.feedback %}<blockquote>{{ review.feedback|linebreaksbr }}</blockquote>{% endif %}
+      <p><a class="button" href="{% url 'portfolio' %}?add=work&amp;id={{ task.pk }}">{% icon "award" %}Add to my portfolio</a></p></div>
+  </section>
+  {% elif state == "closed" %}<p class="message note">{% icon "info" %}<span>This task is closed, so it can't be changed.</span></p>{% endif %}
+
+  <section class="panel prose draft-preview">
+    <header class="panel-head"><h2>{% if state == "write" %}Check your work{% else %}What you handed in{% endif %}</h2><span class="panel-note">{{ done }} of {{ total }} section{{ total|pluralize }} ready</span></header>
+    {% for section in sections %}<div class="draft-section{% if not section.done %} is-missing{% endif %}">
+      <div class="draft-section-head"><h3>{{ section.name }}</h3>{% if state == "write" %}<a class="button quiet small" href="{% url 'work-draft' task.pk %}?step={{ section.n }}">{% icon "pencil" %}Edit</a>{% endif %}</div>
+      {% for label, value in section.rows %}<p><strong>{{ label }}</strong><br>{% if value %}{{ value|linebreaksbr }}{% else %}<span class="panel-note">Not written yet</span>{% endif %}</p>{% endfor %}
+      {% if section.flag %}<p class="panel-note">{% icon "check" %}{{ section.flag }}</p>{% endif %}
+    </div>{% endfor %}
+    {% if link %}<p><strong>Link</strong><br><a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></p>{% endif %}
+  </section>
+
+  {% if state == "write" %}<form method="post" class="panel form draft-submit">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+    {% if ready %}<p>When you submit, {% if reviewer %}{{ reviewer }}{% else %}the team{% endif %} can read it and reply. Your draft stays saved.{% if due %} The deadline is {{ due }}.{% endif %}</p>
+    <div class="form-actions"><button type="submit" class="button">{% icon "send" %}{{ label }}</button><a class="text-link" href="{% url 'work-draft' task.pk %}">Keep writing</a></div>
+    {% else %}<p class="message note">{% icon "info" %}<span>A section still needs a few words. Press Edit beside it. You can save and come back any time{% if due %} before {{ due }}{% endif %}.</span></p>{% endif %}
+  </form>{% endif %}
+</div>
+{% endblock %}

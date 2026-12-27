@@ -1,0 +1,74 @@
+{% extends 'dashboard/command_base.html' %}
+{% load static %}
+{% block title %}Hackathon Submissions | Command Centre{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/command-centre-hackathon.css' %}">{% endblock %}
+
+{% block content %}
+<section class="vibe-page-hero hackathon-vibe-hero" aria-labelledby="hackathon-title">
+    <div class="vibe-hero-grid">
+        <div>
+            <span class="vibe-eyebrow">Hackathon / selection queue</span>
+            <h1 id="hackathon-title" class="vibe-page-title">Move strong ideas through the selection pipeline.</h1>
+            <p class="vibe-page-copy">Review the information teams actually submitted, compare stage context, inspect supporting materials and make the next selection decision without leaving the workbench.</p>
+            <div class="vibe-hero-actions"><a href="{% url 'pages:dashboard_command_judging' %}" class="btn-cmd btn-cmd-primary">Open judging</a><a href="{% url 'pages:dashboard_command_communication' %}" class="btn-cmd btn-cmd-secondary">Message participants</a></div>
+        </div>
+        <div class="vibe-hero-aside">
+            <span class="vibe-hero-aside-label">Submission queue</span>
+            <strong class="vibe-hero-aside-value">{{ all_count }}</strong>
+            <span class="vibe-hero-aside-title">Live Hackathon entries</span>
+            <span class="vibe-hero-aside-copy">Every entry in the workbench is pulled from the active submission database.</span>
+        </div>
+    </div>
+    <div class="hackathon-stage-line" aria-label="Selection status summary">
+        <div><strong>{{ under_review_count }}</strong><span>Under review</span></div>
+        <div><strong>{{ shortlisted_count }}</strong><span>Shortlisted</span></div>
+        <div><strong>{{ finalists_count }}</strong><span>Finalists</span></div>
+        <div><strong>{{ winners_count }}</strong><span>Winners</span></div>
+    </div>
+</section>
+
+<div class="vibe-search-dock">
+    <form method="get" class="vibe-search-form" aria-label="Filter Hackathon submissions">
+        <div class="vibe-search-input"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><input type="search" name="q" value="{{ filters.q }}" placeholder="Search idea, team or submission ID..." aria-label="Search submissions"></div>
+        <select name="status" class="btn-cmd btn-cmd-secondary" aria-label="Filter by stage"><option value="all" {% if filters.status == 'all' %}selected{% endif %}>All stages</option><option value="submitted" {% if filters.status == 'submitted' %}selected{% endif %}>Submitted</option><option value="under_review" {% if filters.status == 'under_review' %}selected{% endif %}>Under Review</option><option value="shortlisted" {% if filters.status == 'shortlisted' %}selected{% endif %}>Shortlisted</option><option value="finalist" {% if filters.status == 'finalist' %}selected{% endif %}>Finalist</option><option value="winner" {% if filters.status == 'winner' %}selected{% endif %}>Winner</option><option value="rejected" {% if filters.status == 'rejected' %}selected{% endif %}>Rejected</option></select>
+        <div></div>
+        <div class="vibe-search-actions"><button type="submit" class="btn-cmd btn-cmd-primary">Apply</button>{% if filters.q or filters.status != 'all' %}<a href="{% url 'pages:dashboard_command_hackathon' %}" class="btn-cmd btn-cmd-secondary">Reset</a>{% endif %}</div>
+    </form>
+</div>
+
+<div class="hackathon-workbench">
+    <section class="hackathon-list-pane" aria-label="Hackathon submissions list">
+        <form id="hackathon-email-selection" class="selection-bar" method="post" action="{% url 'pages:dashboard_email_composer_prefill' %}" data-loading-form>{% csrf_token %}<input type="hidden" name="source" value="hackathon"><span id="hackathon-selected-count" class="selection-count" aria-live="polite">0 selected</span><button type="submit" class="btn-cmd btn-cmd-primary" id="hackathon-email-selected" disabled>Email selected teams</button></form>
+        <div class="hackathon-list-heading"><div><div class="hackathon-list-title">Submission queue</div><div class="hackathon-list-subtitle">{{ items.paginator.count }} record{{ items.paginator.count|pluralize }} in this view · select one to inspect it on the right.</div></div><span class="badge badge-gray">Live records</span></div>
+        <div class="hackathon-list-columns" aria-hidden="true"><div><input type="checkbox" id="hackathon-select-all" aria-label="Select all submissions on this page"></div><div>Idea & team</div><div>Category</div><div>Stage</div><div>Date</div></div>
+        <div class="hackathon-list-scroll">
+            {% for item in items %}
+            <a href="?sub_id={{ item.id }}{% if filters.q %}&q={{ filters.q|urlencode }}{% endif %}{% if filters.status != 'all' %}&status={{ filters.status|urlencode }}{% endif %}" class="hackathon-list-row {% if selected_submission and selected_submission.id == item.id %}active{% elif not selected_submission and forloop.first %}active{% endif %}">
+                <div><input type="checkbox" class="hackathon-select" name="selected_ids" value="{{ item.pk }}" form="hackathon-email-selection" onclick="event.stopPropagation()" aria-label="Select {{ item.idea_title }}"></div>
+                <div class="hackathon-idea-cell"><div class="hackathon-idea-icon" aria-hidden="true"><svg width="19" height="19" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div><div style="min-width:0"><div class="hackathon-idea-title">{{ item.idea_title }}</div><div class="hackathon-team-name">{{ item.full_name }}{% if item.team_name %} · {{ item.team_name }}{% endif %}</div></div></div>
+                <div><span class="badge badge-blue command-chip" title="{{ item.category }}">{{ item.category }}</span></div>
+                <div>{% if item.status == 'submitted' %}<span class="badge badge-gray">Submitted</span>{% elif item.status == 'under_review' %}<span class="badge badge-blue">Under Review</span>{% elif item.status == 'shortlisted' %}<span class="badge badge-purple">Shortlisted</span>{% elif item.status == 'finalist' %}<span class="badge badge-amber">Finalist</span>{% elif item.status == 'winner' %}<span class="badge badge-green">Winner</span>{% else %}<span class="badge badge-red">Rejected</span>{% endif %}</div>
+                <div class="hackathon-date">{{ item.created_at|date:"M d" }}</div>
+            </a>
+            {% empty %}<div class="empty-state"><h3>No submissions match this view</h3><p>Change the search or stage filter to inspect another part of the queue.</p></div>{% endfor %}
+        </div>
+        <div class="command-pagination"><span>{% if items.paginator.count %}Showing {{ items.start_index }}–{{ items.end_index }} of {{ items.paginator.count }} submissions{% else %}0 submissions{% endif %}</span>{% if items.paginator.num_pages > 1 %}<nav aria-label="Hackathon submission pages">{% if items.has_previous %}<a class="btn-cmd btn-cmd-secondary" href="?page={{ items.previous_page_number }}&q={{ filters.q|urlencode }}&status={{ filters.status|urlencode }}">Previous</a>{% endif %}{% for page in items.paginator.page_range %}<a class="btn-cmd {% if page == items.number %}btn-cmd-primary{% else %}btn-cmd-secondary{% endif %}" href="?page={{ page }}&q={{ filters.q|urlencode }}&status={{ filters.status|urlencode }}">{{ page }}</a>{% endfor %}{% if items.has_next %}<a class="btn-cmd btn-cmd-secondary" href="?page={{ items.next_page_number }}&q={{ filters.q|urlencode }}&status={{ filters.status|urlencode }}">Next</a>{% endif %}</nav>{% endif %}</div>
+    </section>
+
+    <aside class="hackathon-detail-pane" aria-label="Selected submission details">
+        {% if selected_submission or items|length > 0 %}{% with sub=selected_submission|default:items.0 %}
+        <div class="hackathon-detail-header"><div class="hackathon-detail-kicker">Selected submission · {{ sub.submission_id }}</div><div class="hackathon-detail-title-row"><div class="hackathon-detail-icon" aria-hidden="true"><svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg></div><div style="min-width:0"><h2 class="hackathon-detail-title">{{ sub.idea_title }}</h2><div class="hackathon-detail-badges"><span class="badge badge-blue">{{ sub.category }}</span>{% if sub.status == 'submitted' %}<span class="badge badge-gray">Submitted</span>{% elif sub.status == 'under_review' %}<span class="badge badge-blue">Under Review</span>{% elif sub.status == 'shortlisted' %}<span class="badge badge-purple">Shortlisted</span>{% elif sub.status == 'finalist' %}<span class="badge badge-amber">Finalist</span>{% elif sub.status == 'winner' %}<span class="badge badge-green">Winner</span>{% else %}<span class="badge badge-red">Rejected</span>{% endif %}</div></div></div></div>
+        <div class="hackathon-detail-body">
+            <section><div class="hackathon-detail-section-title">Summary</div><div class="hackathon-detail-copy">{{ sub.one_sentence_description|default:sub.problem_solved }}</div></section>
+            <div class="hackathon-context-grid"><section class="hackathon-context-card"><div class="hackathon-context-label">Current stage</div><div class="hackathon-context-value">{{ sub.current_stage|default:"Not specified" }}</div></section><section class="hackathon-context-card"><div class="hackathon-context-label">Target beneficiaries</div><div class="hackathon-context-value">{{ sub.target_beneficiaries|default:"Not specified"|truncatechars:110 }}</div></section></div>
+            <section><div class="hackathon-detail-section-title">Supporting materials</div><div class="hackathon-material-actions">{% if sub.supporting_materials_link %}<a class="btn-cmd btn-cmd-secondary" href="{{ sub.supporting_materials_link }}" rel="noopener" target="_blank">Open materials</a>{% endif %}{% if sub.supporting_file %}<a class="btn-cmd btn-cmd-secondary" href="{{ sub.supporting_file.url }}" target="_blank">Open uploaded file</a>{% endif %}{% if not sub.supporting_materials_link and not sub.supporting_file %}<span class="field-help">No supporting materials were provided with this submission.</span>{% endif %}</div></section>
+            <section><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><div class="hackathon-detail-section-title" style="margin:0">Team roster</div><span class="badge badge-gray">{{ sub.submission_type|default:"Individual" }}</span></div><div class="hackathon-roster-shell"><table class="cmd-table"><thead><tr><th>Role</th><th>Name</th><th>Contact</th></tr></thead><tbody><tr><td>Team lead</td><td><strong>{{ sub.full_name }}</strong></td><td style="font-family:var(--font-mono);font-size:10px">{{ sub.email }}</td></tr>{% for member in sub.get_structured_team_members %}<tr><td>Member {{ forloop.counter }}</td><td><strong>{{ member.name }}</strong></td><td style="font-family:var(--font-mono);font-size:10px">{{ member.contact|default:"Not provided" }}</td></tr>{% empty %}<tr><td colspan="3" class="field-help">No additional team members were provided.</td></tr>{% endfor %}</tbody></table></div></section>
+            <div class="hackathon-detail-meta"><span>Submitted {{ sub.created_at|date:"M d, Y" }} · {{ sub.created_at|date:"H:i" }}</span><span>{{ sub.submission_id }}</span></div>
+        </div>
+        <div class="hackathon-action-footer"><form method="post" action="{% url 'pages:dashboard_command_update_submission_status' pk=sub.pk %}" data-loading-form>{% csrf_token %}{% if sub.status == 'submitted' %}<button type="submit" name="status" value="under_review" class="btn-cmd btn-cmd-primary primary-stage-action">Start review</button><button type="submit" name="status" value="shortlisted" class="btn-cmd btn-cmd-secondary">Move to shortlist</button>{% elif sub.status == 'under_review' %}<button type="submit" name="status" value="shortlisted" class="btn-cmd btn-cmd-primary primary-stage-action">Move to shortlist</button>{% elif sub.status == 'shortlisted' %}<button type="submit" name="status" value="finalist" class="btn-cmd btn-cmd-primary primary-stage-action">Make finalist</button>{% elif sub.status == 'finalist' %}<button type="submit" name="status" value="winner" class="btn-cmd btn-cmd-primary primary-stage-action">Mark as winner</button>{% elif sub.status == 'rejected' %}<button type="submit" name="status" value="under_review" class="btn-cmd btn-cmd-primary primary-stage-action">Return to review</button>{% else %}<span class="badge badge-green">Winner selected</span>{% endif %}<a href="{% url 'pages:dashboard_command_communication' %}?email={{ sub.email|urlencode }}" class="btn-cmd btn-cmd-secondary">Send email</a>{% if sub.status != 'rejected' and sub.status != 'winner' %}<button type="submit" name="status" value="rejected" class="btn-cmd btn-cmd-secondary" style="color:var(--danger)">Reject</button>{% endif %}</form></div>
+        {% endwith %}{% else %}<div class="empty-state" style="padding:70px 28px"><h3>No submission selected</h3><p>Select a submission from the queue to inspect its details.</p></div>{% endif %}
+    </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script>document.addEventListener('DOMContentLoaded',()=>{const all=document.getElementById('hackathon-select-all'),boxes=[...document.querySelectorAll('.hackathon-select')],count=document.getElementById('hackathon-selected-count'),button=document.getElementById('hackathon-email-selected');function sync(){const n=boxes.filter(box=>box.checked).length;if(count)count.textContent=`${n} selected`;if(button)button.disabled=!n;if(all)all.checked=n===boxes.length&&n>0}all?.addEventListener('change',()=>{boxes.forEach(box=>box.checked=all.checked);sync()});boxes.forEach(box=>box.addEventListener('change',sync));sync()});</script>{% endblock %}

@@ -1,0 +1,15 @@
+{% comment %}The onboarding checklist. Takes onboarding, member and heading; each open step shows what to do or who it is waiting for.{% endcomment %}{% load ui %}<section class="panel" id="onboarding">
+  <header class="panel-head"><h2>{{ heading }}</h2><span class="tag {{ onboarding.state|tone }}">{{ onboarding.state }}</span></header>
+  {% if onboarding.steps %}<div class="panel-body">{% include "components/meter.html" with label="Onboarding progress" value=onboarding.percent note=None %}</div>
+  <ol class="steps">{% for step in onboarding.steps %}<li id="step-{{ step.id }}" class="{% if step.done %}is-done{% elif step.id == mine.id %}is-next{% endif %}">
+    {% if step.done %}{% icon "circle-check" %}{% else %}{% icon "circle" %}{% endif %}
+    <div><strong>{{ step.title }}</strong>{% if not step.required %} <span class="optional">(optional)</span>{% endif %}
+      {% if step.description and not step.done %}<p>{{ step.description }}</p>{% endif %}
+      {% if step.material %}<details class="plain-details"{% if step.can_complete %} open{% endif %}><summary>{% if step.done %}Read it again{% else %}Read this{% endif %}</summary><div class="material">{{ step.material|linebreaks }}</div></details>{% endif %}</div>
+    {% if step.can_complete %}<form method="post" action="{% url 'people:onboarding_complete' member.pk step.id %}">{% csrf_token %}<input type="hidden" name="version" value="{{ step.version }}">
+      <button class="button small" type="submit">{% if workspace.role == "member" %}I have read this{% else %}Mark as done{% endif %}</button></form>
+    {% elif step.field and not step.done and workspace.role == "member" %}<a class="button quiet small" href="{% url 'people:action' 'profile' 0 %}?field={{ step.field }}">Add this</a>
+    {% else %}<small>{% if step.done and step.date %}{{ step.date|day_label }}{% elif workspace.role == "member" %}{{ step.label|plain }}{% else %}{{ step.label }}{% endif %}</small>{% endif %}
+  </li>{% endfor %}</ol>
+  {% else %}<p class="empty">{% icon "info" %}<span>No onboarding steps have been set up for this area.</span></p>{% endif %}
+</section>

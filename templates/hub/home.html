@@ -1,0 +1,219 @@
+{% extends "hub/base.html" %}
+
+{% block title %}Home — DigiNorth Hub{% endblock %}
+
+{% block content %}
+<div class="hub-home-grid">
+  <div class="hub-home-main">
+    <section class="hub-home-hero" aria-labelledby="hub-home-title">
+      <div class="hub-home-identity">
+        <span class="hub-eyebrow">{{ greeting|upper }},</span>
+        <h1 id="hub-home-title">{{ first_name }}<span class="hub-name-dot" aria-hidden="true"></span></h1>
+        <p class="hub-home-question">What are you<br>moving forward today?</p>
+        <div class="hub-home-meta">
+          {% if active_space %}<span>{{ active_space.name|upper }}</span>{% else %}<span>DIGINORTH MEMBER</span>{% endif %}
+          <b aria-hidden="true">·</b>
+          <span>{% if current_update and current_update.cohort %}{{ current_update.cohort.name|upper }}{% else %}COMMUNITY{% endif %}</span>
+        </div>
+        <div class="hub-home-actions">
+          <a class="hub-primary-action" href="{% url 'pages:submit_update' %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>
+            <span>Share something</span>
+          </a>
+          {% if current_project %}
+            <a class="hub-secondary-action" href="{% url 'pages:project_detail' current_project.slug %}">Continue {{ current_project.title }} <span aria-hidden="true">→</span></a>
+          {% else %}
+            <a class="hub-secondary-action" href="{% url 'pages:projects' %}">Explore projects <span aria-hidden="true">→</span></a>
+          {% endif %}
+        </div>
+      </div>
+
+      <section class="hub-today-card" data-clock-panel aria-label="Today's check-in">
+        <div class="hub-section-heading">TODAY</div>
+        <div class="hub-rule"></div>
+        {% if clock_in %}
+          <div class="hub-check-state is-done">
+            <span class="hub-check-dot" aria-hidden="true"></span>
+            <strong>CHECKED IN</strong>
+            <time data-clock-time>{{ clock_in_time }}</time>
+          </div>
+          <p class="hub-today-date" data-clock-date>{{ today_label }}</p>
+          <div class="hub-focus-block">
+            <span>Today's focus</span>
+            {% if current_project %}
+              <strong>Continue {{ current_project.title }}</strong>
+            {% else %}
+              <strong>Move one useful thing forward</strong>
+            {% endif %}
+          </div>
+          <a class="hub-blue-link" href="{% url 'pages:submit_update' %}">Update focus <span aria-hidden="true">→</span></a>
+        {% else %}
+          <div class="hub-check-state">
+            <strong>NOT CHECKED IN</strong>
+          </div>
+          <p class="hub-today-date">{{ today_label }}</p>
+          <p class="hub-today-prompt">Start your DigiNorth day with one deliberate check-in.</p>
+          <form method="post" action="{% url 'hub:clock_in' %}" data-clock-form>
+            {% csrf_token %}
+            <button class="hub-clock-button" type="submit" data-clock-button>Clock In</button>
+          </form>
+        {% endif %}
+      </section>
+    </section>
+
+    <section class="hub-context-row" aria-label="Current DigiNorth context">
+      <article class="hub-context-cell">
+        <div class="hub-context-icon hub-context-icon--lime">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M10 13h6M10 17h4"/></svg>
+        </div>
+        <div><span>CURRENT WORK</span>
+          {% if current_project %}<strong>{{ current_project.title }} / {{ current_project.stage }}</strong><small>{% if current_update %}{{ current_update.title }}{% else %}In progress{% endif %}</small>
+          {% else %}<strong>No current project yet</strong><small>Connect a published update to a project.</small>{% endif %}
+        </div>
+      </article>
+      <article class="hub-context-cell">
+        <div class="hub-context-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+        </div>
+        <div><span>NEXT EVENT</span>
+          {% if next_event %}<strong>{{ next_event.title }}</strong><small>{{ next_event.start_date|date:"D" }} · {{ next_event.start_date|date:"H:i"|default:"Upcoming" }}</small>
+          {% else %}<strong>No upcoming event</strong><small>Published sessions will appear here.</small>{% endif %}
+        </div>
+      </article>
+      <article class="hub-context-cell">
+        <div class="hub-context-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div><span>ACTIVE SPACE</span>
+          {% if active_space %}<strong>{{ active_space.name }}</strong><small>{{ active_space.get_programme_type_display }}</small>
+          {% else %}<strong>DigiNorth Community</strong><small>Your spaces will appear here.</small>{% endif %}
+        </div>
+      </article>
+    </section>
+
+    <section class="hub-stream" aria-labelledby="hub-stream-title">
+      <div class="hub-stream-tabs">
+        <nav aria-label="Feed filters">
+          <span class="is-active">FOR YOU</span>
+          <span>FOLLOWING</span>
+          <span>PROJECTS</span>
+          <span>OFFICIAL</span>
+        </nav>
+        <button type="button" class="hub-filter-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+          Filter
+        </button>
+      </div>
+
+      <div class="hub-feed-list">
+        {% for update in feed_updates %}
+          {% if update.author and update.author.is_staff %}
+            <article class="hub-feed-card hub-feed-card--official">
+              <header class="hub-feed-author">
+                <span class="hub-feed-avatar hub-feed-avatar--dn">DN</span>
+                <div><strong>DigiNorth Team</strong><small>{{ update.published_at|timesince }} ago · Official</small></div>
+                <span class="hub-feed-more">•••</span>
+              </header>
+              <div class="hub-official-panel">
+                <span>DN // OFFICIAL</span>
+                <div class="hub-official-copy">
+                  <h3>{{ update.title }}</h3>
+                  <p>{{ update.summary }}</p>
+                </div>
+                {% if update.next_step %}<div class="hub-official-next"><span>NEXT</span><strong>{{ update.next_step }}</strong></div>{% endif %}
+              </div>
+            </article>
+          {% else %}
+            <article class="hub-feed-card">
+              <header class="hub-feed-author">
+                <span class="hub-feed-avatar">{% if update.author %}{{ update.author.username|slice:":1"|upper }}{% else %}DN{% endif %}</span>
+                <div>
+                  <strong>{% if update.author %}{{ update.author.get_full_name|default:update.author.username }}{% else %}DigiNorth Member{% endif %}</strong>
+                  <small>{{ update.published_at|timesince }} ago · {% if update.category == 'milestone' or update.milestone %}Milestone{% else %}Project Update{% endif %}</small>
+                </div>
+                {% if update.project %}<span class="hub-feed-tag">{{ update.project.title|upper }}</span>{% endif %}
+                <span class="hub-feed-more">•••</span>
+              </header>
+
+              <div class="hub-feed-content{% if update.project and update.project.cover_image %} has-media{% endif %}">
+                <div class="hub-feed-copy">
+                  <h3>{{ update.title }}</h3>
+                  <p>{{ update.summary }}</p>
+                  {% if update.next_step %}<p class="hub-feed-next"><span>NEXT</span> {{ update.next_step }}</p>{% endif %}
+                </div>
+                {% if update.project and update.project.cover_image %}
+                  <a class="hub-feed-visual" href="{% url 'pages:project_detail' update.project.slug %}" aria-label="Open {{ update.project.title }}">
+                    <img src="{{ update.project.cover_image.url }}" alt="{{ update.project.image_alt|default:update.project.title }}">
+                  </a>
+                {% elif update.project %}
+                  <a class="hub-feed-visual hub-feed-visual--type" href="{% url 'pages:project_detail' update.project.slug %}" aria-label="Open {{ update.project.title }}">
+                    <span>DN // PROJECT</span><strong>{{ update.project.title }}</strong><small>{{ update.project.stage }}</small>
+                  </a>
+                {% endif %}
+              </div>
+
+              <footer class="hub-feed-actions">
+                <span>♡</span><span>Comment</span><span>↗ Share</span>
+                {% if update.project %}<a href="{% url 'pages:project_detail' update.project.slug %}">View project →</a>{% endif %}
+              </footer>
+            </article>
+          {% endif %}
+        {% empty %}
+          <div class="hub-feed-empty">
+            <span>DN // COMMUNITY</span>
+            <h3>Your community feed starts with real work.</h3>
+            <p>Published project updates, questions and official DigiNorth signals will appear here.</p>
+            <a class="hub-primary-action" href="{% url 'pages:submit_update' %}">Share something</a>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="hub-home-rail" aria-label="Your DigiNorth context">
+    <section class="hub-rail-card hub-rail-card--event">
+      <div class="hub-rail-card__head"><span>UP NEXT</span><a href="{% url 'pages:events' %}">View all</a></div>
+      {% if next_event %}
+        <div class="hub-event-preview">
+          <div class="hub-event-date"><strong>{{ next_event.start_date|date:"d" }}</strong><span>{{ next_event.start_date|date:"M"|upper }}</span></div>
+          <div class="hub-event-copy"><strong>{{ next_event.title }}</strong><p>{{ next_event.summary|truncatechars:80 }}</p><small>{{ next_event.start_date|date:"D" }}{% if next_event.location %} · {{ next_event.location }}{% endif %}</small></div>
+        </div>
+      {% else %}
+        <div class="hub-rail-empty"><strong>No published event yet.</strong><p>The next DigiNorth session will appear here when it is published.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="hub-rail-card">
+      <div class="hub-rail-card__head"><span>OPPORTUNITY</span><a href="#" aria-disabled="true">View all</a></div>
+      <div class="hub-opportunity-preview">
+        <span class="hub-new-tag">NEW</span>
+        <strong>Opportunity board</strong>
+        <p>Jobs, internships, grants and calls for collaborators will live here.</p>
+        <small>Coming with the Opportunities module</small>
+      </div>
+    </section>
+
+    <section class="hub-rail-card">
+      <div class="hub-rail-card__head"><span>PEOPLE TO KNOW</span><a href="#" aria-disabled="true">View all</a></div>
+      <div class="hub-people-list">
+        {% for person in suggested_people %}
+          <div class="hub-person-row">
+            <span class="hub-person-avatar">{{ person.username|slice:":1"|upper }}</span>
+            <div><strong>{{ person.get_full_name|default:person.username }}</strong><small>DigiNorth member</small></div>
+            <span class="hub-person-message">▢</span>
+          </div>
+        {% empty %}
+          <div class="hub-rail-empty hub-rail-empty--compact"><strong>Your network is taking shape.</strong><p>Member suggestions will appear here as community accounts activate.</p></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="hub-invite-card">
+      <div class="hub-invite-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
+      </div>
+      <div><strong>INVITE PEOPLE</strong><small>Grow the DigiNorth community</small></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

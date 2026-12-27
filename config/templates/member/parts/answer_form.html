@@ -1,0 +1,8 @@
+{% load ui %}<form method="post" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="answer">
+  {% if options %}<fieldset class="m-choices"><legend class="visually-hidden">{{ item.prompt }}</legend>
+    {% for option in options %}<label class="m-choice"><input type="radio" name="choice" value="{{ option }}" required{% if mine.choice == option %} checked{% endif %}><span>{{ option }}</span></label>{% endfor %}</fieldset>{% endif %}
+  {% if item.allow_text or not options %}<label class="m-field">{% if options %}Why does this matter? <span class="m-optional">(optional)</span>{% else %}Your answer{% endif %}
+    <textarea name="text" rows="3" maxlength="1000" placeholder="Write a short response…"{% if not options %} required{% endif %}>{{ mine.text|default:'' }}</textarea></label>{% endif %}
+  <p class="m-row m-small m-muted">{% icon "lock" %}<span>Only {{ audience }} will see your answer. Answering doesn't add you to a team.</span></p>
+  <button type="submit" class="m-btn">{% if mine %}Update my answer{% elif item.project %}Share with {{ item.project.title }}{% else %}Share my answer{% endif %}</button>
+</form>

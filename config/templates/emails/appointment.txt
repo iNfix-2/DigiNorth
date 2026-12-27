@@ -1,0 +1,13 @@
+Dear {{ member.get_full_name|default:appointment.assignment.identity.email }},
+
+DigiNorth Management has invited you to serve as a {{ appointment.assignment.get_role_display }} for {{ appointment.assignment.get_scope_display }}.
+
+Responsibilities: {{ appointment.responsibility }}
+Appointment date: {{ appointment.appointed|date:"j M Y" }}
+
+Review the appointment while signed in to your existing DigiNorth account:
+{{ review_url }}
+
+Acceptance does not activate new permissions until you complete secure password confirmation. This private link expires after {{ expiry_hours }} hours; do not forward it.
+
+DigiNorth Management

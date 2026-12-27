@@ -1,0 +1,49 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/public-leadership-home.css' %}">
+<section class="section people-editorial people-home-preview leadership-home" aria-labelledby="people-home-title">
+  <div class="shell">
+    <div class="people-editorial__head leadership-home__head">
+      <div>
+        <p class="eyebrow">People // Leadership</p>
+        <h2 id="people-home-title">The people helping shape DigiNorth's direction.</h2>
+      </div>
+      <p>DigiNorth is strengthened by leaders building technology capability, partnerships, and long-term institutional direction across the ecosystem.</p>
+    </div>
+
+    <div class="leadership-showcase" aria-label="DigiNorth leadership">
+      <figure class="leadership-showcase__person leadership-showcase__person--founder">
+        <img src="{% static 'images/people/home-doyin-v2.webp' %}" alt="Doyin Akerele" width="1122" height="1402" loading="lazy">
+        <figcaption class="leadership-showcase__identity">
+          <span class="leadership-showcase__index">01 / FOUNDER</span>
+          <h3>Doyin Akerele</h3>
+          <p>Founder <span aria-hidden="true">·</span> Nethawk Solutions</p>
+        </figcaption>
+      </figure>
+
+      <div class="leadership-showcase__stack">
+        <figure class="leadership-showcase__person leadership-showcase__person--olamide">
+          <img src="{% static 'images/people/home-olamide-v2.webp' %}" alt="Olamide" width="1122" height="1402" loading="lazy">
+          <figcaption class="leadership-showcase__identity">
+            <span class="leadership-showcase__index">02 / LEADERSHIP</span>
+            <h3>Olamide</h3>
+            <p>Managing Director <span aria-hidden="true">·</span> Nethawk Solutions</p>
+          </figcaption>
+        </figure>
+
+        <figure class="leadership-showcase__person leadership-showcase__person--ovidi">
+          <img src="{% static 'images/people/home-ovidi-v2.webp' %}" alt="Ovidi" width="1122" height="1402" loading="lazy">
+          <figcaption class="leadership-showcase__identity">
+            <span class="leadership-showcase__index">03 / LEADERSHIP</span>
+            <h3>Ovidi</h3>
+            <p>Chief Executive Officer <span aria-hidden="true">·</span> Digi02 Tech Systems</p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="people-home-preview__footer leadership-home__footer">
+      <p>Leadership shaping DigiNorth's direction.</p>
+      <a class="button button--secondary" href="{% url 'pages:leadership' %}">See the full team →</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,25 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static behaviour %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/behaviour.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'behaviour' %}?tab=reports">{% icon "arrow-left" %}Reports</a>{% endblock %}
+{% block content %}
+<section class="panel bh-report">
+  <p class="panel-note">{{ row.starts|date:"j M H:i" }} to {{ row.ends|date:"j M H:i" }}{% if d.populations.holiday %} · Holiday period: absence is not disengagement{% endif %}{% if d.populations.partial %} · Partial: visits are only recorded from 21 Dec{% endif %}</p>
+  {% if row.alerts %}<h2 class="section-title">Alerts</h2><ul class="bh-attention">{% for a in row.alerts %}<li class="is-high"><strong>{{ a.title }}</strong><p>{{ a.detail }}</p></li>{% endfor %}</ul>{% endif %}
+  <h2 class="section-title">Platform health</h2>
+  <ul class="rows"><li><span>Members</span><b>{{ d.populations.members }}</b></li><li><span>Members seen</span><b>{{ d.populations.seen }}</b></li>
+    <li><span>Visible contributors</span><b>{{ d.populations.contributors }}</b></li><li><span>Back on 2+ days</span><b>{{ d.populations.returning }}</b></li>
+    <li><span>Posts waiting for a first reply</span><b>{{ d.waiting_for_reply }}</b></li>
+    <li><span>Emails bounced or failed</span><b>{{ d.failed_emails }}</b></li></ul>
+  <h2 class="section-title">Release 1 measures</h2>
+  <ul class="rows">
+    <li><span>Two-minute first step saved</span><b>{{ d.release1.first_step.saved }} ({{ d.release1.first_step.shared }} shared, {{ d.release1.first_step.private }} private)</b></li>
+    <li><span>First posts replied within 24 h</span><b>{{ d.release1.first_reply.first_within_24h|ratio }}</b></li>
+    <li><span>Came back to read replies</span><b>{{ d.release1.reply_loop.read|ratio }}</b></li>
+    <li><span>Automatic pop-ups per session</span><b>{{ d.release1.popups.per_session|default_if_none:"–" }}</b></li>
+    <li><span>Week 1 handed in</span><b>{{ d.release1.week1.submitted }} of {{ d.release1.week1.assigned }}</b></li>
+    <li><span>Member-to-member replies</span><b>{{ d.release1.member_to_member.replies }}</b></li></ul>
+  <h2 class="section-title">Needs attention, and what to do</h2>
+  {% if d.attention %}<ul class="bh-attention">{% for item in d.attention %}<li class="is-{{ item.level }}"><strong>{{ item.title }}</strong><p>{{ item.evidence }} {{ item.action }}</p></li>{% endfor %}</ul>{% else %}<p class="panel-note">Nothing.</p>{% endif %}
+  <details><summary class="text-link">Every figure in this report</summary><pre>{{ row.data|pprint }}</pre></details>
+</section>
+{% endblock %}

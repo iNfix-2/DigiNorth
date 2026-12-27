@@ -1,0 +1,11 @@
+{% extends "layouts/base_dashboard.html" %}{% load static ui %}
+{% block title %}{{ heading }} · Mail{% endblock %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/campaigns.css' %}">{% endblock %}
+{% block head %}
+<header class="page-head crm-head">
+  <div class="page-head-copy">{% block back %}{% endblock %}<h1>{% block report_title %}{{ heading }}{% endblock %}</h1>{% block intro %}{% if intro %}<p>{{ intro }}</p>{% endif %}{% endblock %}</div>
+  {% block header_action %}{% endblock %}
+</header>
+{% include "operations/mail_tabs.html" with crm_nav=True %}
+{% endblock %}
+{% block content %}<div class="crm">{% block workspace %}{% endblock %}</div>{% endblock %}

@@ -3,11 +3,12 @@
 /.pnp
 .pnp.js
 .yarn/install-state.gz
+/venv
 
 # testing
 /coverage
 
-# next.js
+# Next.js
 /.next/
 /out/
 
@@ -33,3 +34,35 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Django
+*.pyc
+__pycache__/
+db.sqlite3
+db.sqlite3.*
+media/
+
+# Environment
+.env
+
+# Node
+node_modules/
+.next/
+# Members' private work uploads (DIGINORTH_WORK_FILE_ROOT). Never commit them.
+/private-work-files/
+
+# Release working folders (code snapshots, backups, staging databases and sign-ins, screenshots). Private: never commit.
+/release-packages/
+
+.venv/
+.env.*
+!.env.example
+*.sqlite3*
+*.log
+*.sql
+*.dump
+*.key
+*.p12
+*.pfx
+/staticfiles/
+/private_media/

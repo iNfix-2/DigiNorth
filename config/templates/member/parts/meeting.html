@@ -1,0 +1,11 @@
+{% load ui %}<section class="m-card m-rsvp" aria-labelledby="m-meeting-title">
+  <h2>Coming up</h2>
+  <a class="m-flyer" href="{{ meeting.url }}" tabindex="-1" aria-hidden="true"><span class="m-daybox">{{ meeting.month }}<b>{{ meeting.day }}</b></span></a>
+  <div class="m-eventbody">
+    <h3 id="m-meeting-title"><a href="{{ meeting.url }}">{{ meeting.name }}</a></h3>
+    <p class="m-row">{% icon "clock-3" %}{{ meeting.time }}</p>
+    {% if meeting.location %}<p class="m-row">{% icon "map-pin" %}{{ meeting.location }}</p>{% endif %}
+    {% if meeting.answered %}<p class="m-row m-reply{% if meeting.going %} going{% endif %}">{% icon "check" %}{% if meeting.going %}You’re going{% else %}You said: {{ meeting.response }}{% endif %}</p>{% endif %}
+    <a class="m-btn soft wide" href="{{ meeting.rsvp }}">{% if meeting.answered %}Change response{% else %}Confirm attendance{% endif %}</a>
+  </div>
+</section>

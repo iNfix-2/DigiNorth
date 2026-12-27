@@ -54,12 +54,12 @@ export default function LockSection({ onOpenRegister }) {
 
         {/* Solid White Button */}
         <div className="mt-6">
-          <button
-            onClick={onOpenRegister}
-            className="bg-white hover:bg-slate-100 text-black font-semibold text-sm sm:text-base px-8 py-3 rounded-lg shadow-xl transition-all duration-200 active:scale-95 cursor-pointer"
+          <a
+            href="/hackathon/submit/"
+            className="bg-white hover:bg-slate-100 text-black font-semibold text-sm sm:text-base px-8 py-3 rounded-lg shadow-xl transition-all duration-200 active:scale-95 cursor-pointer inline-block"
           >
             Apply Now
-          </button>
+          </a>
         </div>
 
         {/* Interactive Progress Timeline with Glowing & Loading Beam Animations */}

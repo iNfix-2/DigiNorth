@@ -1,0 +1,28 @@
+{% extends "member/page.html" %}{% load ui static engage member_shell %}
+{% block extra_assets %}<script defer src="{% static 'js/community.js' %}"></script>{% endblock %}
+{% block intro %}<p>See what people are building and help each other.</p>{% endblock %}
+{% block tools %}<a class="m-btn sm" href="?compose=1#post-body" data-dialog="new-post">{% icon "pencil-line" %}Write a post</a>{% endblock %}
+{% block content %}
+<div class="m-columns">
+  <div class="m-stack">
+    <nav class="m-tabs" aria-label="Show">{% for key, name in filters %}<a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+    {% if compose %}<section class="m-card" aria-labelledby="compose-title"><div class="m-dhead"><h2 id="compose-title">Share with the community</h2></div>{% include "member/parts/composer.html" %}</section>{% endif %}
+    {% if thin %}<p class="m-note m-row">{% icon "info" %}<span>Not much for you yet, so here's everything.</span></p>{% endif %}
+    {% if starter %}<section class="m-card m-pad m-flow">{% if starter.kind == "question" %}
+      <span class="m-tag">{% icon "target" %}A question from {{ starter.item.project.title }}</span><h3>{{ starter.item.prompt }}</h3>
+      <div><a class="m-btn soft" href="{% url 'question' starter.item.pk %}">Answer in {{ starter.item.minutes }} min</a></div>
+      {% else %}<span class="m-tag">{% icon "calendar-days" %}Next get-together</span><h3>{{ starter.item.title }}</h3><p>{{ starter.item.starts|when }}</p>
+      <div><a class="m-btn soft" href="{% url 'operations:detail' 'meeting' starter.item.pk %}">See the details</a></div>{% endif %}</section>{% endif %}
+    {% for post in posts %}{% include "member/parts/post.html" %}{% empty %}
+      <section class="m-card m-empty-state"><span class="m-circle">{% icon "message-square" %}</span><p>{% if show == "all" or show == "foryou" %}Nothing here yet. Be the first: say hello, tell people what you're learning or what you'd like to build.{% elif show == "mine" %}You haven't posted yet.{% elif show == "answer" %}Every post has a reply. Thank you!{% else %}No posts of this kind yet.{% endif %}</p></section>
+    {% endfor %}
+    {% if page.paginator.num_pages > 1 %}<nav class="m-pair" aria-label="Pages">
+      {% if page.has_previous %}<a class="m-btn outline sm" href="?show={{ show }}&page={{ page.previous_page_number }}">{% icon "chevron-left" %}Newer</a>{% else %}<span></span>{% endif %}
+      <span class="m-subtle">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="m-btn outline sm" href="?show={{ show }}&page={{ page.next_page_number }}">Older{% icon "chevron-right" %}</a>{% else %}<span></span>{% endif %}</nav>{% endif %}
+  </div>
+  <aside class="m-stack" aria-label="This week">{% include "member/parts/community_side.html" %}</aside>
+</div>
+{% if not compose %}<dialog class="m-dialog" id="new-post" aria-labelledby="new-post-title"><div class="m-dhead"><h2 id="new-post-title">Share with the community</h2><button type="button" class="m-icon" data-close-dialog aria-label="Close">{% icon "x" %}</button></div>
+  {% include "member/parts/composer.html" %}</dialog>{% endif %}
+{% endblock %}

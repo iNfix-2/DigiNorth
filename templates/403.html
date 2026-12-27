@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Access restricted — DigiNorth{% endblock %}
+{% block content %}
+<section class="success-console">
+  <div class="success-console__panel">
+    <p class="error-code">403</p>
+    <p class="eyebrow">Access restricted</p>
+    <h1>This workspace requires additional permission.</h1>
+    <p>Your account is signed in, but it is not authorised to open or change this record. DigiNorth staff access is
+      limited by role and model permission.</p>
+    <div class="button-row" style="justify-content:center"><a class="button button--light"
+        href="{% url 'pages:home' %}">Open public DigiNorth</a>{% if request.user.is_staff %}<a
+        class="button button--secondary" style="color:white" href="{% url 'pages:dashboard_home' %}">Return to
+        dashboard</a>{% else %}<a class="button button--secondary" style="color:white"
+        href="{% url 'pages:dashboard_login' %}">Staff sign in</a>{% endif %}</div>
+  </div>
+</section>
+{% endblock %}

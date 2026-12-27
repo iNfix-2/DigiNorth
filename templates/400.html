@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Request could not be processed — DigiNorth{% endblock %}
+{% block content %}
+<section class="success-console">
+  <div class="success-console__panel">
+    <p class="error-code">400</p>
+    <p class="eyebrow">Request interrupted</p>
+    <h1>We could not process that request.</h1>
+    <p>The submitted information may be incomplete, expired, or formatted in a way the platform could not safely accept.</p>
+    <div class="button-row" style="justify-content:center"><a class="button button--light" href="{% url 'pages:home' %}">Return to DigiNorth</a><button class="button button--secondary" style="color:white" type="button" onclick="history.back()">Go back</button></div>
+  </div>
+</section>
+{% endblock %}

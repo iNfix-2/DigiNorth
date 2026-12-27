@@ -1,0 +1,13 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}Workspace access{% endblock %}
+{% block content %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Workspace access required</h1>
+    <p>Your account has no active workspace. Contact your DigiNorth administrator to request access.</p>
+  </header>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="button quiet">{% icon "log-out" %}Sign out</button>
+  </form>
+{% endblock %}

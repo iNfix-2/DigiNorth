@@ -1,0 +1,20 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'work-draft' task.pk %}">{% icon "arrow-left" %}My draft</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  <p class="message note">{% icon "info" %}<span>This draft was saved on another device while you were writing here. Nothing has been replaced. Choose which version to keep.</span></p>
+  <section class="panel">
+    <header class="panel-head"><h2>What's different</h2></header>
+    <ul class="rows">{% for row in rows %}<li class="draft-compare"><strong>{{ row.label }}</strong>
+      <div class="draft-compare-pair"><div><p class="eyebrow">On this device</p><p>{{ row.mine|default:"(empty)"|linebreaksbr }}</p></div>
+      <div><p class="eyebrow">Saved on your other device</p><p>{{ row.theirs|default:"(empty)"|linebreaksbr }}</p></div></div></li>
+    {% empty %}<li>Both versions are the same.</li>{% endfor %}</ul>
+  </section>
+  <form method="post" action="{% url 'work-draft-resolve' task.pk %}" class="panel form">{% csrf_token %}
+    <input type="hidden" name="mine" value="{{ mine_json }}"><input type="hidden" name="step" value="{{ step }}">
+    <div class="form-actions"><button type="submit" class="button" name="keep" value="mine">Keep this device's version</button>
+      <button type="submit" class="button quiet" name="keep" value="theirs">Keep the other version</button></div>
+  </form>
+</div>
+{% endblock %}

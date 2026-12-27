@@ -1,0 +1,5 @@
+{% load ui %}<section class="m-card m-recent" aria-labelledby="m-recent-title">
+  <div class="m-pair m-panelhead"><h2 id="m-recent-title">{{ feed.title }}</h2><a class="m-link" href="{% url 'operations:inbox' %}">View all</a></div>
+  {% if feed.rows %}<div class="m-activity">{% for row in feed.rows %}{% include "member/parts/activity_row.html" %}{% endfor %}</div>
+  {% else %}{% include "member/parts/empty.html" with icon_name="circle-check" text="You’re up to date. New replies and decisions will appear here." %}{% endif %}
+</section>

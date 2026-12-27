@@ -1,0 +1,100 @@
+{% extends 'dashboard/command_base.html' %}
+{% load static %}
+{% block title %}Settings | Command Centre{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <span class="technical-label">SYSTEM / SETTINGS</span>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-subtitle">View the administrator account and Command Centre access configuration.</p>
+</div>
+
+<div class="dashboard-two-col settings-simple-grid">
+    <section class="cmd-card">
+        <div class="cmd-card-header">
+            <div>
+                <span class="technical-label" style="margin-bottom:4px;">ADMIN ACCOUNT</span>
+                <h2 class="cmd-card-title" style="font-family:var(--font-main); text-transform:none; font-size:16px; letter-spacing:0;">Administrator profile</h2>
+            </div>
+            <span class="badge badge-green">Active</span>
+        </div>
+        <div style="padding:22px; display:grid; gap:18px;">
+            <div style="display:flex; align-items:center; gap:14px; padding-bottom:18px; border-bottom:1px solid var(--border-color);">
+                <div class="sidebar-user-avatar" style="width:46px; height:46px; font-size:16px;">{{ request.user.username|slice:":1"|upper }}</div>
+                <div>
+                    <div style="font-size:16px; font-weight:800; color:var(--text-dark);">{{ user_full_name|default:request.user.username }}</div>
+                    <div style="font-size:12px; color:var(--text-muted);">Administrator</div>
+                </div>
+            </div>
+
+            <div class="command-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+                <div>
+                    <label style="display:block; margin-bottom:6px; color:var(--text-muted); font-family:var(--font-mono); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.7px;">Admin ID</label>
+                    <div style="min-height:42px; display:flex; align-items:center; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-card-raised); color:var(--primary); font-family:var(--font-mono); font-weight:700;">{{ admin_id|default:"DN-ADM-0001" }}</div>
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:6px; color:var(--text-muted); font-family:var(--font-mono); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.7px;">Username</label>
+                    <div style="min-height:42px; display:flex; align-items:center; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-card-raised); color:var(--text-dark);">{{ request.user.username }}</div>
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:6px; color:var(--text-muted); font-family:var(--font-mono); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.7px;">Email</label>
+                    <div style="min-height:42px; display:flex; align-items:center; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-card-raised); color:var(--text-dark); overflow-wrap:anywhere;">{{ request.user.email|default:"Not set" }}</div>
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:6px; color:var(--text-muted); font-family:var(--font-mono); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.7px;">Access level</label>
+                    <div style="min-height:42px; display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-card-raised); color:var(--text-dark);">
+                        <span class="status-dot-green"></span>
+                        Full Command Centre access
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div style="display:flex; flex-direction:column; gap:24px;">
+        <section class="cmd-card">
+            <div class="cmd-card-header">
+                <h2 class="cmd-card-title">Access model</h2>
+                <span class="badge badge-blue">Single admin level</span>
+            </div>
+            <div style="padding:22px;">
+                <div style="display:flex; gap:14px; align-items:flex-start;">
+                    <div class="stat-icon-wrapper" style="margin-top:2px;">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    </div>
+                    <div>
+                        <h3 style="margin:0 0 7px; color:var(--text-dark); font-size:14px;">One administrator access level</h3>
+                        <p style="margin:0; color:var(--text-muted); font-size:12px; line-height:1.65;">Any authenticated active administrator can access Overview, Community, Hackathon, Judging, Communication, Analytics and Settings. The dashboard does not separate administrators into different permission tiers.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="cmd-card">
+            <div class="cmd-card-header">
+                <h2 class="cmd-card-title">Session & security</h2>
+            </div>
+            <div style="padding:22px; display:grid; gap:14px;">
+                <div style="display:flex; justify-content:space-between; gap:16px; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border-color);">
+                    <div>
+                        <div style="font-weight:700; color:var(--text-dark); font-size:13px;">Authentication</div>
+                        <div style="color:var(--text-muted); font-size:11px; margin-top:3px;">Django administrator sign-in</div>
+                    </div>
+                    <span class="badge badge-green">Required</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:16px; align-items:center; padding-bottom:14px; border-bottom:1px solid var(--border-color);">
+                    <div>
+                        <div style="font-weight:700; color:var(--text-dark); font-size:13px;">Account status</div>
+                        <div style="color:var(--text-muted); font-size:11px; margin-top:3px;">Only active admin accounts may enter</div>
+                    </div>
+                    <span class="badge badge-green">Active</span>
+                </div>
+                <form method="post" action="{% url 'pages:dashboard_logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-cmd btn-cmd-secondary" style="width:100%; justify-content:center;">Sign out of Command Centre</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

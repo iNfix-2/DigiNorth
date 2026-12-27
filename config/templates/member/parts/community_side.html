@@ -1,0 +1,12 @@
+{% load ui engage %}{% if challenge_now and challenge_now.pk != item.pk %}<section class="m-card m-pad m-stacks" aria-labelledby="challenge-side">
+  <div><span class="m-tag gold">{% icon "trophy" %}Weekly challenge</span></div>
+  <h3 id="challenge-side">{{ challenge_now.title }}</h3>
+  <p class="m-small">{{ challenge_now.brief|truncatechars:120 }}</p>
+  <p class="m-row m-subtle">{% icon "clock-3" %}{{ challenge_now.points }} points · Ends {{ challenge_now|closes }}</p>
+  <a class="m-btn soft wide" href="{% url 'challenge' challenge_now.pk %}">Take part</a>
+</section>{% endif %}
+<section class="m-card m-pad m-stacks" aria-labelledby="explore-side"><h3 id="explore-side">Explore members</h3>
+  {% if people %}<div class="m-faces">{% for person in people %}<img class="m-pic" src="{{ person.face_url }}" width="32" height="32" alt="">{% endfor %}</div>{% endif %}
+  <a class="m-link" href="{% url 'members' %}">Open directory</a>
+</section>
+<nav class="m-card m-pad m-stacks" aria-label="More in Community"><a class="m-link" href="{% url 'challenges' %}">{% icon "flag" %}All challenges and points</a><a class="m-link" href="{% url 'operations:index' 'community' %}">{% icon "megaphone" %}Announcements</a></nav>

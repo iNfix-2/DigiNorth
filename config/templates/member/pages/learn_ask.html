@@ -1,0 +1,22 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endblock %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  {% url 'learn' as back %}{% include "member/crumb.html" with url=back label="Learn" %}
+  <section class="m-card"><div class="m-dhead"><h2>Ask for a mentor</h2></div>
+    <form method="post" class="m-dinner">{% csrf_token %}
+      <p>Mentors are volunteers: members a few steps ahead of you, or the DigiNorth team. The team reads your request and asks someone who fits. It can take a few days.</p>
+      <label class="m-field">What would you like help with?<textarea name="goal" rows="4" maxlength="600" required minlength="10" placeholder="For example: I'm learning web development and want someone to look at my first site and tell me what to learn next">{{ goal }}</textarea></label>
+      <label class="m-field">Topic<select name="track"><option value="">Something else</option>{% for track in tracks %}<option value="{{ track.pk }}"{% if track.pk == chosen_track %} selected{% endif %}>{{ track.name }}</option>{% endfor %}</select></label>
+      <label class="m-field">If something else, what? <span class="m-optional">(optional)</span><input name="topic" maxlength="150" placeholder="For example: quantum computing"></label>
+      <fieldset class="m-choices"><legend>How could a mentor help? <span class="m-optional">(choose any)</span></legend>
+        {% for choice in help_choices %}<label class="m-choice"><input type="checkbox" name="help" value="{{ choice }}"><span>{{ choice }}</span></label>{% endfor %}</fieldset>
+      <label class="m-field">When are you usually free? <span class="m-optional">(optional)</span><input name="when" maxlength="150" placeholder="For example: weekday evenings, Saturdays"></label>
+      <fieldset class="m-choices"><legend>How would you like to meet?</legend>
+        {% for value, label in modes %}<label class="m-choice"><input type="radio" name="mode" value="{{ value }}"{% if forloop.first %} checked{% endif %}><span>{{ label }}</span></label>{% endfor %}</fieldset>
+      <p class="m-note m-row">{% icon "circle-alert" %}<span>You and your mentor talk in a shared space on DigiNorth. The DigiNorth team can read it if there's a concern. Phone numbers are never shared.</span></p>
+      <button type="submit" class="m-btn wide">Send my request</button>
+    </form></section>
+</div>
+{% endblock %}

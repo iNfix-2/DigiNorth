@@ -1,0 +1,9 @@
+{% load static ui %}<article class="m-card m-projecttile">
+  <div class="m-cover"><a href="{{ card.url }}" tabindex="-1" aria-hidden="true"><img src="{% static 'images/member/cover-'|add:card.cover_name %}" alt="" width="400" height="150" loading="lazy"></a>
+    <form method="post" action="{% url 'recommend-choose' %}">{% csrf_token %}<input type="hidden" name="project" value="{{ card.project.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% if card.saved %}<button class="m-icon m-save saved" name="op" value="unsave" aria-label="Saved. Remove {{ card.name }} from saved" title="Saved">{% icon "bookmark" %}</button>
+      {% else %}<button class="m-icon m-save" name="op" value="save" aria-label="Save {{ card.name }}" title="Save project">{% icon "bookmark" %}</button>{% endif %}</form>
+  </div>
+  <a class="m-pcopy" href="{{ card.url }}"><h3>{{ card.name }}</h3>{% if card.summary %}<p>{{ card.summary }}</p>{% endif %}
+    <span class="m-pair m-row"><span class="m-tag gray">{{ card.tag }}</span>{% if card.minutes %}<small>{{ card.minutes }} min</small>{% endif %}</span></a>
+</article>

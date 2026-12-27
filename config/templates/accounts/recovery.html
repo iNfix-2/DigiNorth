@@ -1,0 +1,52 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block content %}
+{% if view == "sent" %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Check your email</h1>
+    <p>If <strong>{{ email }}</strong> belongs to a DigiNorth account, we've sent {{ what }} to it. It can take a minute or two to arrive.</p>
+  </header>
+  <p class="auth-note">{% icon "info" %}<span>Nothing there? Look in your spam or promotions folder. Still nothing after a few minutes? <a href="{% url 'login' %}">Try another way to sign in</a> or email <a href="mailto:hello@diginorth.net">hello@diginorth.net</a>.</span></p>
+  <a class="button next wide" href="{% url 'login' %}">Back to sign in</a>
+{% elif view == "expired" %}
+  <header class="auth-heading">
+    <h1 id="auth-title">This {{ what }} no longer works</h1>
+    <p>It has been used already, or it's too old. That keeps your account safe. You can ask for a new one; it takes a moment.</p>
+  </header>
+  <a class="button next wide" href="{{ again }}">Send me a new one</a>
+  <p class="auth-footer"><a href="{% url 'login' %}">Back to sign in</a></p>
+{% elif view == "use" %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Sign in to DigiNorth</h1>
+    <p>You're signing in as <strong>{{ email }}</strong> on this device.</p>
+  </header>
+  <form method="post">{% csrf_token %}<button type="submit" class="button next wide">Sign in</button></form>
+  <p class="auth-footer">Not you? <a href="{% url 'login' %}">Sign in another way</a></p>
+{% elif view == "choose" %}
+  <header class="auth-heading">
+    <h1 id="auth-title">Choose a new password</h1>
+    <p>{% if email %}For <strong>{{ email }}</strong>. {% endif %}Use at least 8 characters that aren't easy to guess.</p>
+  </header>
+  {% if form.non_field_errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>{% endif %}
+  <form method="post">{% csrf_token %}
+    {% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button type="submit" class="button next wide">Save my new password</button>
+  </form>
+{% else %}
+  <header class="auth-heading">
+    {% if view == "reset" %}<h1 id="auth-title">Forgot your password?</h1>
+      <p>Enter the email address you use for DigiNorth. We'll send you a link to choose a new password.</p>
+    {% elif view == "link" %}<h1 id="auth-title">Email me a sign-in link</h1>
+      <p>No password needed. We'll email you a link that signs you in once, on this device.</p>
+    {% else %}<h1 id="auth-title">Set up your account</h1>
+      <p>Approved to join DigiNorth but never set up your account, or your setup link stopped working? Enter the email address you applied with and we'll send a fresh link.</p>{% endif %}
+  </header>
+  {% if form.non_field_errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>{% endif %}
+  <form method="post">{% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="field">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+    <button type="submit" class="button next wide">{% if view == "reset" %}Send me a reset link{% elif view == "link" %}Email me a sign-in link{% else %}Send me a setup link{% endif %}</button>
+  </form>
+  <p class="auth-footer"><a href="{% url 'login' %}">Back to sign in</a> · Need help? <a href="mailto:hello@diginorth.net">hello@diginorth.net</a></p>
+{% endif %}
+{% endblock %}

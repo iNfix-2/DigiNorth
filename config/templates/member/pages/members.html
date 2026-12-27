@@ -1,0 +1,17 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block intro %}<p>Meet other builders at DigiNorth.</p>{% endblock %}
+{% block tools %}<form class="m-search-inline" method="get" role="search"><label class="visually-hidden" for="people-q">Search people</label>
+  <input id="people-q" name="q" value="{{ q }}" placeholder="Search by name, skill or project" autocomplete="off">{% if q %}<a class="m-link" href="{% url 'members' %}">Clear</a>{% endif %}</form>{% endblock %}
+{% block content %}
+{% if cards %}<ul class="m-peoplegrid" aria-label="Members">{% for card in cards %}<li class="m-card m-personcard">
+  {% include "member/parts/face.html" with person=card.workspace size=46 %}
+  <h2>{{ card.name }}</h2><p class="m-subtle">{{ card.line }}</p>
+  {% if card.skills %}<div class="m-chips">{% for s in card.skills|slice:":3" %}<span class="m-tag">{{ s }}</span>{% endfor %}</div>{% endif %}
+  <a class="m-link" href="{% url 'member-card' card.workspace.pk %}" aria-label="View {{ card.name }}’s profile">View profile</a>
+</li>{% endfor %}</ul>
+{% else %}<section class="m-card m-empty-state"><span class="m-circle">{% icon "users" %}</span><p>{% if q %}No one matches “{{ q }}”. Try a skill such as design or hardware.{% else %}No one else is listed yet.{% endif %}</p></section>{% endif %}
+{% if me %}<section class="m-card m-pad m-pair m-directory-me" aria-label="Your place in People">
+  <p class="m-small">{% if me.hidden %}You're hidden from People. Other members can't find you here.{% else %}You're listed in People. Other members see your name, photo and the line under it.{% endif %}</p>
+  <form method="post">{% csrf_token %}<button class="m-btn outline sm" name="op" value="{% if me.hidden %}show{% else %}hide{% endif %}">{% if me.hidden %}Show me in People{% else %}Hide me from People{% endif %}</button></form>
+</section>{% endif %}
+{% endblock %}

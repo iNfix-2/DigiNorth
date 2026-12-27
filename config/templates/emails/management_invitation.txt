@@ -1,0 +1,11 @@
+Dear {{ invitation.first_name|default:"future manager" }},
+
+DigiNorth Management has invited you to an authorised Management role for {{ invitation.get_scope_display }}.
+{% if invitation.responsibility %}Responsibilities: {{ invitation.responsibility }}{% endif %}
+
+Review the appointment and activate your account:
+{{ accept_url }}
+
+This secure link expires after {{ expiry_hours }} hours.
+
+DigiNorth Management

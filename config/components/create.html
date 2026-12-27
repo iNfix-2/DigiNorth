@@ -1,0 +1,3 @@
+{% comment %}Buttons that add something new. Three or more share one menu.{% endcomment %}{% load ui %}{% if actions|length > 2 %}<div class="actions"><details class="disclosure"><summary class="button">{% icon "plus" %}Add new{% icon "chevron-down" %}</summary>
+  <div class="dropdown">{% for label, url in actions %}<a class="dropdown-item" href="{{ url }}">{{ label }}</a>{% endfor %}</div></details></div>
+{% elif actions %}<div class="actions">{% for label, url in actions %}<a class="button{% if not forloop.first %} quiet{% endif %}" href="{{ url }}">{% if forloop.first %}{% icon "plus" %}{% endif %}{{ label }}</a>{% endfor %}</div>{% endif %}

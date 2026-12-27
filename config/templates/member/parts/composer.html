@@ -1,0 +1,9 @@
+{% load ui behaviour %}<form method="post" enctype="multipart/form-data" action="{% url 'community-feed' %}" class="m-dinner" data-composer>{% csrf_token %}
+  <label class="m-field">Post type<select name="kind"><option value="update">Update</option><option value="question">Question</option><option value="showcase">Show and tell</option></select></label>
+  {% if projects %}<label class="m-field">Project<select name="project"><option value="">No project</option>{% for p in projects %}<option value="{{ p.pk }}"{% if p.pk == chosen_project %} selected{% endif %}>{{ p.title }}</option>{% endfor %}</select></label>{% endif %}
+  <label class="m-field">What are you working on?<textarea id="post-body" name="body" rows="3" maxlength="3000" required placeholder="Share an update or ask for help…"></textarea></label>
+  <label class="m-field">Link <span class="m-optional">(optional)</span><input type="url" name="link" maxlength="500" placeholder="https://"></label>
+  <label class="m-field">Add an image <span class="m-optional">(optional)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" data-shrink><small>JPG, PNG or WebP up to 500 KB</small></label>
+  <p class="m-row m-small m-muted">{% icon "users-round" %}Visible to the DigiNorth community{% reply_promise as promise %}{% if promise %} · {{ promise }}{% endif %}</p>
+  <button type="submit" class="m-btn wide">Post to community</button>
+</form>

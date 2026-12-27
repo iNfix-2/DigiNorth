@@ -1,0 +1,10 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'people:index' %}">{% icon "arrow-left" %}Back to People</a>{% endblock %}
+{% block header_action %}{% if can_configure %}<div class="actions"><a class="button quiet" href="{% url 'people:onboarding_config' %}">{% icon "settings" %}Change the steps</a></div>{% endif %}{% endblock %}
+{% block content %}
+<section class="panel" aria-label="Member onboarding">
+  <nav class="tabs" aria-label="Onboarding stages"><a href="?"{% if not status %} aria-current="page"{% endif %}>Everyone</a>{% for value in statuses %}<a href="?status={{ value|urlencode }}"{% if value == status %} aria-current="page"{% endif %}>{{ value }}</a>{% endfor %}</nav>
+  {% include "operations/rows.html" with none="No members match. Choose another stage above." %}
+  {% include "components/pager.html" with pager_label="Member pages" %}
+</section>
+{% endblock %}

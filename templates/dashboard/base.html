@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Ecosystem Command — DigiNorth{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}"><link rel="stylesheet" href="{% static 'css/dashboard-modules.css' %}">{% endblock %}
+{% block content %}
+<div class="dashboard-shell shell">
+  <aside class="dashboard-nav">
+    <div class="dashboard-nav__brand">
+      <img src="{% static 'images/digi.png' %}" width="42" height="42" alt="">
+      <div><span>DigiNorth</span><small>Ecosystem Command</small></div>
+    </div>
+    <div class="dashboard-nav__status"><span aria-hidden="true"></span> Staff workspace</div>
+    <nav aria-label="Dashboard">
+      <a {% if section == 'home' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_home' %}"><span>01</span>Overview</a>
+      {% if perms.pages.view_event %}<a {% if section == 'events' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_events' %}"><span>02</span>Events</a>{% endif %}
+      {% if perms.pages.view_project %}<a {% if section == 'projects' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_projects' %}"><span>03</span>Projects</a>{% endif %}
+      {% if perms.pages.view_projectupdate %}<a {% if section == 'updates' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_updates' %}"><span>04</span>Progress updates</a>{% endif %}
+      {% if perms.pages.view_blogpost %}<a {% if section == 'blog' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_blog' %}"><span>05</span>Stories</a>{% endif %}
+      {% if perms.pages.view_leadershipmember %}<a {% if section == 'leadership' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_leadership' %}"><span>06</span>Leadership</a>{% endif %}
+      {% if perms.pages.view_galleryimage %}<a {% if section == 'gallery' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_gallery' %}"><span>07</span>Gallery</a>{% endif %}
+      {% if perms.pages.view_joinsubmission %}<a {% if section == 'submissions' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_submissions' %}"><span>08</span>Applications</a>{% endif %}
+      {% if perms.pages.view_joinsubmission %}<a {% if section == 'festival' %}aria-current="page"{% endif %} href="{% url 'pages:dashboard_festival' %}"><span>09</span>Festival</a>{% endif %}
+    </nav>
+    <div class="dashboard-nav__footer">
+      <div class="dashboard-user"><span>{{ request.user.username|slice:":1"|upper }}</span><div><strong>{% firstof request.user.get_full_name request.user.username %}</strong><small>Authorised staff</small></div></div>
+      <form method="post" action="{% url 'pages:dashboard_logout' %}">{% csrf_token %}<button class="button button--secondary" type="submit">Sign out</button></form>
+    </div>
+  </aside>
+  <section class="dashboard-main">
+    <header class="dashboard-topbar"><div><span>DigiNorth / Staff</span><strong>{% block dashboard_label %}Overview{% endblock %}</strong></div><a href="{% url 'pages:home' %}" target="_blank" rel="noopener">Open public website ↗</a></header>
+    {% block dashboard_content %}{% endblock %}
+  </section>
+</div>
+{% endblock %}

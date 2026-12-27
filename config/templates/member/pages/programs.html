@@ -1,0 +1,16 @@
+{% extends "member/page.html" %}{% load ui %}
+{% block content %}
+<div class="m-columns">
+  <div class="m-stack">
+    {% for row in enrolled %}<section class="m-card m-pad m-flow" aria-labelledby="program-{{ row.enrollment.pk }}">
+      <div><span class="m-tag {% if row.done %}good{% else %}good{% endif %}">{% if row.done %}Completed{% else %}Enrolled{% endif %}</span></div>
+      <div><h2 id="program-{{ row.enrollment.pk }}">{{ row.program }}</h2><p class="m-small">{{ row.cohort.title }} · {{ row.dates }}</p></div>
+      {% if row.items %}<ul class="m-list">{% for item in row.items %}<li>{% if item.url %}<a class="m-rowlink" href="{{ item.url }}">{% else %}<span class="m-rowlink">{% endif %}<span class="m-circle">{% icon item.icon %}</span><span><b>{{ item.title }}</b><small>{{ item.note }}</small></span>{% if item.url %}{% icon "chevron-right" %}</a>{% else %}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      <a class="m-btn wide" href="{% url 'operations:index' 'work' %}">Continue my program</a>
+    </section>{% empty %}
+    <section class="m-card m-empty-state"><span class="m-circle">{% icon "graduation-cap" %}</span><p>You're not in a program yet. When the team places you in a cohort, it appears here with your work and meetings.</p>
+      <a class="m-link" href="?tab=catalog">See available programs</a></section>{% endfor %}
+  </div>
+  {% if work %}{% include "member/parts/progress.html" %}{% endif %}
+</div>
+{% endblock %}

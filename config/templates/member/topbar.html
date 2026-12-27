@@ -1,0 +1,41 @@
+{% load static ui %}<header class="m-top">
+  <div class="m-topin">
+    <a class="m-brand m-compact-only" href="{% url 'dashboard' %}"><img src="{% static 'images/diginorth-logo.png' %}" alt="" width="29" height="29">DigiNorth</a>
+    <form class="m-search m-wide-only" method="get" action="{% url 'operations:search' %}" role="search" data-tour="search">
+      {% icon "search" %}
+      <input name="q" type="search" maxlength="160" aria-label="Search workspace" placeholder="Search workspace">
+      <button class="visually-hidden" type="submit" tabindex="-1">Search</button>
+      <button class="m-kbd" type="button" data-guide-palette aria-label="Go to a page or ask a question (Control K)" title="Go to a page or ask a question"><kbd>Ctrl K</kbd></button>
+    </form>
+    {% if workspaces|length > 1 %}<details class="disclosure workspace m-wide-only m-workspace">
+      <summary><span data-workspace-label><strong>{{ workspace.get_scope_display }}</strong><small>{{ workspace.get_role_display }}</small></span>{% icon "chevron-down" %}</summary>
+      <div class="dropdown">{% include "member/workspace_switch.html" %}</div>
+    </details>{% endif %}
+    <span class="m-push"></span>
+    <a class="m-icon m-compact-only" href="{% url 'operations:search' %}" aria-label="Search">{% icon "search" %}</a>
+    <span class="m-vl m-wide-only" aria-hidden="true"></span>
+    <details class="disclosure notifications m-bell">
+      <summary class="m-icon" aria-label="Notifications{% if notifications %}, {{ notifications|length }} unread{% endif %}">{% icon "bell" %}{% if notifications %}<span class="m-dot" aria-hidden="true"></span>{% endif %}</summary>
+      <div class="dropdown">
+        <p class="dropdown-heading">Notifications</p>
+        {% for notification in notifications %}<form method="post" action="{% url 'operations:notice' notification.pk %}">{% csrf_token %}<button class="dropdown-item" type="submit"><span><strong>{{ notification.title }}</strong><small>{{ notification.created|when }}</small></span></button></form>
+        {% empty %}<p class="dropdown-text">No unread notifications.</p>{% endfor %}
+        <a class="dropdown-item dropdown-more" href="{% url 'operations:inbox' %}">See all notifications</a>
+        <button class="dropdown-item alerts-on" type="button" data-alerts-on hidden>{% icon "bell" %}Turn on browser alerts</button>
+      </div>
+    </details>
+    <details class="disclosure profile m-user">
+      <summary aria-label="Account menu for {{ name }}">{% include "components/account_avatar.html" %}<span class="m-wide-only">{% icon "chevron-down" %}</span></summary>
+      <div class="dropdown">
+        <p class="dropdown-heading">{{ name }}</p>
+        {% if workspaces|length > 1 %}<div class="m-compact-only m-switch">{% include "member/workspace_switch.html" %}</div>{% endif %}
+        <a class="dropdown-item" href="{% url 'people:index' %}">{% icon "user-round" %}My profile</a>
+        <a class="dropdown-item" href="{% url 'operations:account' %}">{% icon "settings" %}Account settings</a>
+        <a class="dropdown-item" href="{% url 'operations:notification-preferences' %}">{% icon "bell" %}Notification preferences</a>
+        <a class="dropdown-item" href="{% url 'operations:index' 'innovation' %}">{% icon "lightbulb" %}My ideas</a>
+        <button class="dropdown-item" type="button" data-guide-help>{% icon "circle-help" %}Help and guidance</button>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">{% icon "log-out" %}Sign out</button></form>
+      </div>
+    </details>
+  </div>
+</header>

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Registration received — DigiNorth{% endblock %}
+{% block content %}
+<section class="dn-success-layout">
+  <aside class="dn-success-context"><div class="dn-success-ring" aria-hidden="true"><span>DN</span></div></aside>
+  <div class="dn-success-panel"><p class="dn-label"><span></span> Registration complete</p><h1>Registration received</h1><p>Thank you. Your registration for <strong>{{ event.title }}</strong> has been received.</p><p>Your reference number is:</p><p class="dn-reference">{{ reference }}</p><p>We’ll be in touch with published updates about this event.</p><div class="dn-actions"><a class="button" href="{% url 'pages:event_detail' event.slug %}">Back to event</a><a class="button button--secondary" href="{% url 'pages:events' %}">Explore events</a></div></div>
+</section>
+{% endblock %}

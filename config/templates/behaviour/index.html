@@ -1,0 +1,137 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static behaviour %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/behaviour.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block header_action %}<p class="actions"><a class="button" href="{% url 'bi-home' %}">{% icon "activity" %}Behavioural Intelligence</a><a class="button quiet" href="{% url 'reply-queue' %}">{% icon "messages-square" %}First replies</a><a class="button quiet" href="{% url 'return-queues' %}">{% icon "list-todo" %}Follow-ups</a></p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <nav class="tabs bh-tabs" aria-label="Behaviour">{% for key, label in tabs %}<a href="?tab={{ key }}&days={{ days }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <div class="bh-body">
+  {% if tab != "register" and tab != "reports" and tab != "switches" and tab != "journeys" %}
+  <form method="get" class="bh-period"><input type="hidden" name="tab" value="{{ tab }}">
+    <label for="bh-days">Period</label><select id="bh-days" name="days" onchange="this.form.submit()">{% for d in periods %}<option value="{{ d }}"{% if d == days %} selected{% endif %}>Last {{ d }} days</option>{% endfor %}</select>
+    <noscript><button class="button small">Show</button></noscript>
+    <small>{{ start|date:"j M H:i" }} to {{ end|date:"j M H:i" }}{% if partial %} · <b>Partial:</b> visits are only recorded from {{ tracking|date:"j M" }}{% endif %}{% if holiday %} · <b>Holiday period:</b> absence is not disengagement{% endif %}</small></form>
+  {% endif %}
+
+{% if tab == "overview" %}
+  <h2 class="section-title">Needs attention</h2>
+  {% if attention %}<ul class="bh-attention">{% for item in attention %}<li class="is-{{ item.level }}">
+    <p class="bh-attention-title"><strong>{{ item.title }}</strong></p>
+    <dl><div><dt>Evidence</dt><dd>{{ item.evidence }}</dd></div><div><dt>Who it affects</dt><dd>{{ item.affected }}</dd></div>
+      <div><dt>Look into</dt><dd>{{ item.investigate }}</dd></div><div><dt>What to do</dt><dd>{{ item.action }}</dd></div></dl>
+    <a class="button quiet small" href="{{ item.url }}">Open{% icon "arrow-right" %}</a></li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "circle-check" %}<span>Nothing needs attention right now.</span></p>{% endif %}
+
+  <h2 class="section-title">Who we count</h2>
+  <p class="panel-note">Every page here uses these definitions. Staff and test accounts are never members.</p>
+  <div class="table-wrap"><table class="table bh-populations"><thead><tr><th scope="col">Population</th><th scope="col">Now</th><th scope="col">Who is in it</th></tr></thead>
+    <tbody>{% for key, label, text in populations %}<tr><th scope="row" data-label="Population">{{ label }}</th><td data-label="Now">{{ counts|get:key }}</td><td data-label="Who">{{ text }}</td></tr>{% endfor %}</tbody></table></div>
+
+  <h2 class="section-title">From registration to taking part</h2>
+  <p class="panel-note">All time for registrations; since {{ funnel.since|date:"j M" }} for visits and contributions. {{ funnel.sent }} people sent their application form; approval does not need it. {{ funnel.not_set_up }} approved people have no account yet.</p>
+  <ol class="funnel">{% with top=funnel.steps.0.1 %}{% for label, value in funnel.steps %}<li><span>{{ label }}</span><b>{{ value }}</b><span class="funnel-bar" style="--w:{% widthratio value top 100 %}%"></span></li>{% endfor %}{% endwith %}</ol>
+  {% if latest %}<p class="panel-note">Latest report: <a href="{% url 'behaviour-report' latest.pk %}">{{ latest }}</a>.</p>{% endif %}
+
+{% elif tab == "release1" %}
+  <p class="panel-note">{% if finding.deployed %}Release 1 went live {{ finding.deployed|date:"j M Y H:i" }}.{% else %}Release 1 is not live yet. These figures are the baseline it will be compared with.{% endif %} Passing tests is not success: these are the measures that decide it.</p>
+  {% if checkpoints %}<h2 class="section-title">Reviews after going live</h2>
+    <ul class="rows">{% for c in checkpoints %}<li><span><b>{{ c.label }}</b> · {{ c.at|date:"j M H:i" }}</span>{% if c.due %}<span class="tag good">Due: figures below are for this window</span>{% else %}<span class="tag calm">Not yet</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  <dl class="reply-figures bh-figures">
+    <div><dt>New members with a visible contribution within 48 hours</dt><dd>{{ r1.first_contribution.within_48h|ratio }}</dd><small>Joined since tracking began and observed 48 hours. Median {{ r1.first_contribution.median_hours|default_if_none:"–" }} h to the first one.</small></div>
+    <div><dt>Two-minute first step saved</dt><dd>{{ r1.first_step.saved }}</dd><small>{{ r1.first_step.shared }} shared, {{ r1.first_step.private }} kept private ({{ r1.first_step.shared_later }} shared later). Of members shown the card: {{ r1.first_step.saved_of_shown|ratio }}.</small></div>
+    <div><dt>First posts with a reply within 24 hours</dt><dd>{{ r1.first_reply.first_within_24h|ratio }}</dd><small>Posts at least a day old. Median {{ r1.first_reply.median_hours|default_if_none:"–" }} h to a first reply; {{ r1.first_reply.by_staff }} first replies by staff, {{ r1.first_reply.by_member }} by members.</small></div>
+    <div><dt>Came back to read the replies</dt><dd>{{ r1.reply_loop.read|ratio }}</dd><small>{{ r1.reply_loop.note }}</small></div>
+    <div><dt>Contributed again within 7 days of a reply</dt><dd>{{ r1.reply_loop.again_7d|ratio }}</dd><small>{{ r1.reply_loop.too_recent }} replies are too recent to count yet.</small></div>
+    <div><dt>Automatic pop-ups per session</dt><dd>{{ r1.popups.per_session|default_if_none:"–" }}</dd><small>{{ r1.popups.automatic }} automatic in {{ r1.popups.sessions }} sessions. Folded after showing once: {{ r1.popups.folded_once }}; by choice: {{ r1.popups.folded_by_choice }}.</small></div>
+    <div><dt>Week 1 handed in</dt><dd>{{ r1.week1.submitted }} of {{ r1.week1.assigned }}</dd><small>{{ r1.week1.started }} drafted at least one section; {{ r1.week1.all_drafted }} all three.{% for s in r1.week1.sections %} {{ s.name }}: {{ s.done }}.{% endfor %}</small></div>
+    <div><dt>Came back within 7 days</dt><dd>{{ r1.return_7d|ratio }}</dd><small>Members whose first visit in the period was at least 7 days ago.</small></div>
+    <div><dt>Member-to-member replies</dt><dd>{{ r1.member_to_member.replies }}</dd><small>Between {{ r1.member_to_member.pairs }} pairs of members; {{ r1.member_to_member.cheers }} cheers between members.</small></div>
+  </dl>
+  <h2 class="section-title">Release 1 switches</h2>
+  <p class="panel-note">Each change can be turned off on its own, without a deploy, under Switches.</p>
+  <ul class="rows">{% for row in switches %}<li><span><b>{{ row.label }}</b> <small class="muted">{{ row.key }}</small></span>{% if row.on %}<span class="tag good">On</span>{% else %}<span class="tag calm">Off</span>{% endif %}</li>{% endfor %}</ul>
+  {% if finding %}<p class="panel-note">Register entry: <a href="{% url 'behaviour-finding' finding.pk %}">{{ finding }}</a></p>{% endif %}
+
+{% elif tab == "community" %}
+  <p class="panel-note">The aim is a community that carries itself: staff answer first, then experienced members, then peers, project leads and mentors.</p>
+  <ol class="bh-stages">{% for s in c.stages %}<li><b>{{ s.value }}</b><span><strong>{{ s.stage }}</strong><small>{{ s.measure }}</small></span></li>{% endfor %}</ol>
+  <dl class="reply-figures bh-figures">
+    <div><dt>Posts by members</dt><dd>{{ c.member_posts }}</dd><small>{{ c.member_questions }} of them questions.</small></div>
+    <div><dt>Replies to members</dt><dd>{{ c.replies_to_members }}</dd><small>{{ c.member_to_member }} by other members, {{ c.staff_to_member }} by staff.</small></div>
+    <div><dt>Members who helped another member</dt><dd>{{ c.members_helping }}</dd><small>Replied to someone else's post.</small></div>
+    <div><dt>Questions answered without staff</dt><dd>{{ c.questions_answered_by_members_only }}</dd><small>{{ c.questions_answered_by_staff }} answered by staff; {{ c.questions_unanswered }} unanswered.</small></div>
+    <div><dt>Asked to join a project</dt><dd>{{ c.join_requests }}</dd><small>{{ c.joins_accepted }} accepted; {{ c.team_joins }} joined a team.</small></div>
+    <div><dt>Ideas sent by members</dt><dd>{{ c.ideas_by_members }}</dd><small>{{ c.projects_led_by_members }} projects are led by members (all time).</small></div>
+    <div><dt>Back on 2+ days without an email</dt><dd>{{ c.members_back_without_email }}</dd><small>{{ c.sessions_from_email }} of {{ c.sessions }} sessions began from an email link.</small></div>
+    <div><dt>Replies marked useful</dt><dd>{{ c.useful_marked }}</dd><small>By the post's author.</small></div>
+  </dl>
+
+{% elif tab == "communication" %}
+  <p class="panel-note">{{ mail.note }}</p>
+  {% if mail.kinds %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Email</th><th scope="col">Written</th><th scope="col">Sent</th><th scope="col">Delivered</th><th scope="col">Bounced or failed</th><th scope="col">Not sent</th><th scope="col">Clicked</th></tr></thead>
+    <tbody>{% for k in mail.kinds %}<tr><th scope="row" data-label="Email">{{ k.label }}</th><td data-label="Written">{{ k.written }}</td><td data-label="Sent">{{ k.sent }}</td><td data-label="Delivered">{{ k.delivered }}</td><td data-label="Failed">{{ k.failed }}</td><td data-label="Not sent">{{ k.not_sent }}</td><td data-label="Clicked">{{ k.clicked|ratio }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="empty">{% icon "mail" %}<span>No emails to members in this period.</span></p>{% endif %}
+  <p class="panel-note">{{ mail.members_emailed }} members were sent at least one email; the most any one member was sent is {{ mail.most_emails_one_member }}. {{ mail.sessions }} sessions in the period{% if mail.from_email %}, of which from an email: {% for kind, n in mail.from_email %}{{ kind }} {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+
+{% elif tab == "friction" %}
+  <dl class="reply-figures bh-figures">
+    <div><dt>Sessions under a minute, one page</dt><dd>{{ f.short|ratio }}</dd><small>Active time only.</small></div>
+    <div><dt>Welcome tour</dt><dd>{{ f.tour.finished }} of {{ f.tour.started }}</dd><small>finished; {{ f.tour.skipped }} skipped.{% for step, n in f.tour.by_step %} Step {{ step|add:1 }}: {{ n }}.{% endfor %}</small></div>
+    <div><dt>About pop-ups</dt><dd>{{ f.popups.automatic }}</dd><small>opened by themselves; {{ f.popups.opened }} opened by members; {{ f.popups.folded_by_choice }} "Don't show again".</small></div>
+    <div><dt>First-step card shown, not taken</dt><dd>{{ f.first_card.not_taken }} of {{ f.first_card.shown }}</dd><small>Members who saw it and haven't saved a first step.</small></div>
+    <div><dt>Drafts untouched for 3 days</dt><dd>{{ f.drafts_untouched_3d }}</dd><small>Open tasks only.</small></div>
+  </dl>
+  <div class="grid">
+    <section><h2 class="section-title">Where short sessions land</h2>{% if f.short_landing %}<ul class="rows">{% for page, n in f.short_landing %}<li><span>{{ page|page_name }}</span><b>{{ n }}</b></li>{% endfor %}</ul>{% else %}<p class="panel-note">None.</p>{% endif %}</section>
+    <section><h2 class="section-title">Last page of a session</h2>{% if f.exit_pages %}<ul class="rows">{% for page, n in f.exit_pages %}<li><span>{{ page|page_name }}</span><b>{{ n }}</b></li>{% endfor %}</ul>{% else %}<p class="panel-note">None.</p>{% endif %}</section>
+  </div>
+  <p class="panel-note">Devices: {% for device, n in f.devices %}{{ device }} {{ n }}{% if not forloop.last %}, {% endif %}{% empty %}none recorded{% endfor %}. Devices are recorded from Release 1 onwards.</p>
+
+{% elif tab == "journeys" %}
+  {% if j %}<p class="panel-note">{{ j.note }} Members seen since {{ j.since|date:"j M" }}; {{ j.never_seen }} members have no recorded visit. Below 5 people no percentage is shown.</p>
+  <div class="table-wrap"><table class="table"><thead><tr><th scope="col"></th><th scope="col">Made a visible contribution ({{ j.contributed.n }})</th><th scope="col">Not yet ({{ j.not_yet.n }})</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Median days visited</th><td>{{ j.contributed.median_days|default_if_none:"–" }}</td><td>{{ j.not_yet.median_days|default_if_none:"–" }}</td></tr>
+      <tr><th scope="row">Median sessions</th><td>{{ j.contributed.median_sessions|default_if_none:"–" }}</td><td>{{ j.not_yet.median_sessions|default_if_none:"–" }}</td></tr>
+      <tr><th scope="row">Median active minutes</th><td>{{ j.contributed.median_active_minutes|default_if_none:"–" }}</td><td>{{ j.not_yet.median_active_minutes|default_if_none:"–" }}</td></tr>
+      <tr><th scope="row">First session began from an email</th><td>{{ j.contributed.first_session_from_email|ratio }}</td><td>{{ j.not_yet.first_session_from_email|ratio }}</td></tr>
+      <tr><th scope="row">Opened a task draft</th><td>{{ j.contributed.opened_a_draft|ratio }}</td><td>{{ j.not_yet.opened_a_draft|ratio }}</td></tr>
+      <tr><th scope="row">In a project team</th><td>{{ j.contributed.in_a_team|ratio }}</td><td>{{ j.not_yet.in_a_team|ratio }}</td></tr>
+      <tr><th scope="row">Answered a meeting invitation</th><td>{{ j.contributed.answered_a_meeting|ratio }}</td><td>{{ j.not_yet.answered_a_meeting|ratio }}</td></tr>
+      <tr><th scope="row">First session on a phone</th><td>{{ j.contributed.phone_first|ratio }}</td><td>{{ j.not_yet.phone_first|ratio }}</td></tr>
+    </tbody></table></div>
+  <h2 class="section-title">Pages opened just before a first contribution</h2>
+  {% if j.pages_before_first %}<ul class="rows">{% for page, n in j.pages_before_first %}<li><span>{{ page|page_name }}</span><b>{{ n }}</b></li>{% endfor %}</ul>{% else %}<p class="panel-note">No contributions yet.</p>{% endif %}
+  <h2 class="section-title">Coming back, by the week of the first visit</h2>
+  {% if retention %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">First visit in the week of</th><th scope="col">Members</th><th scope="col">Back the next week</th><th scope="col">Week after</th><th scope="col">Third week</th><th scope="col">Fourth week</th></tr></thead>
+    <tbody>{% for row in retention %}<tr><th scope="row">{{ row.week|date:"j M" }}{% if row.holiday %} <span class="tag calm">Holiday</span>{% endif %}</th><td>{{ row.n }}</td>{% for cell in row.later %}<td>{% if cell %}{{ cell|ratio }}{% else %}<span class="muted">not yet</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    <p class="panel-note">A week is only shown once it has fully passed.</p>{% else %}<p class="panel-note">Not enough weeks recorded yet.</p>{% endif %}
+  {% else %}<p class="empty">{% icon "chart-no-axes-column-increasing" %}<span>No visits recorded yet.</span></p>{% endif %}
+
+{% elif tab == "register" %}
+  <div class="bh-register-head"><form method="get"><input type="hidden" name="tab" value="register"><label for="bh-status" class="visually-hidden">Status</label>
+    <select id="bh-status" name="status" onchange="this.form.submit()"><option value="">Every status</option>{% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+    <a class="button" href="{% url 'behaviour-finding-new' %}">{% icon "plus" %}New entry</a></div>
+  {% if findings %}<ul class="rows bh-findings">{% for row in findings %}<li><a href="{% url 'behaviour-finding' row.pk %}"><span><b>{{ row.reference }}</b> {{ row.title }}</span>
+    <small>{{ row.get_kind_display }} · {{ row.get_priority_display }} · {{ row.discovered|date:"j M" }}{% if row.release %} · {{ row.release }}{% endif %}{% if row.switch %} · switch {{ row.switch }}{% endif %}</small></a>
+    <span class="tag {% if row.status == 'live' or row.status == 'done' %}good{% elif row.status == 'dropped' %}calm{% elif row.status == 'ready' %}info{% else %}warn{% endif %}">{{ row.get_status_display }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "notebook-pen" %}<span>No entries{% if status %} with this status{% endif %}.</span></p>{% endif %}
+
+{% elif tab == "reports" %}
+  <p class="panel-note">The background job writes a daily report after 7 am and a weekly one on Mondays. Significant problems also appear under the bell for management; nothing is emailed.</p>
+  {% if reports %}<ul class="rows">{% for row in reports %}<li><a href="{% url 'behaviour-report' row.pk %}">{{ row }}</a>{% if row.alerts %}<span class="tag warn">{{ row.alerts|length }} alert{{ row.alerts|length|pluralize }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "file-text" %}<span>No reports yet. The first is written the morning after this goes live.</span></p>{% endif %}
+
+{% elif tab == "switches" %}
+  <p class="panel-note">Each Release 1 change has its own switch, so it can be measured and turned off on its own. Changes take effect on the next page anyone opens and are written to the audit log.</p>
+  <ul class="engage-switches">{% for row in switches %}<li>
+    <div class="engage-switch-head"><strong>{{ row.label }}</strong>{% if row.on %}<span class="tag good">On</span>{% else %}<span class="tag calm">Off</span>{% endif %}{% if row.on != row.default %}<small class="muted">changed from the default</small>{% endif %}</div>
+    <p>{{ row.help }}</p>
+    {% if row.key == "reply_promise" and not coverage.all and not row.on %}<p class="panel-note">Can't be turned on yet: {{ coverage.gaps }} of the next 14 days have no agreed responder and backup.</p>
+    {% else %}<form method="post" action="{% url 'behaviour-switch' row.key %}">{% csrf_token %}<input type="hidden" name="on" value="{% if row.on %}0{% else %}1{% endif %}">
+      <button class="button {% if row.on %}quiet{% endif %} small">{% if row.on %}Turn off{% else %}Turn on{% endif %}</button></form>{% endif %}
+  </li>{% endfor %}</ul>
+{% endif %}
+  </div>
+</section>
+{% endblock %}

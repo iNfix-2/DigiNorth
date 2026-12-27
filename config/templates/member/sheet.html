@@ -1,0 +1,9 @@
+{% load ui %}{% comment %}The bottom sheet: the More menu on phones. A <dialog>, so focus, Esc and the back gesture behave as people expect.{% endcomment %}
+<dialog class="m-sheet" id="{{ sheet_id }}" aria-labelledby="{{ sheet_id }}-title">
+  <div class="m-sheet-head"><h2 id="{{ sheet_id }}-title">{{ sheet_title }}</h2>
+    <form method="dialog"><button class="m-icon" aria-label="Close">{% icon "x" %}</button></form></div>
+  <div class="m-sheet-body">
+    {% for row in menu.more %}<a class="m-linkrow" href="{{ row.url }}"{% if row.active %} aria-current="page"{% endif %}><span class="m-circle">{% icon row.icon %}</span><span class="m-grow"><b>{{ row.label }}</b>{% if row.note %}<small>{{ row.note }}</small>{% endif %}</span>{% icon "chevron-right" %}</a>{% endfor %}
+    <button class="m-linkrow" type="button" data-guide-help data-close-sheet><span class="m-circle">{% icon "circle-help" %}</span><span class="m-grow"><b>Help &amp; support</b></span>{% icon "chevron-right" %}</button>
+  </div>
+</dialog>

@@ -1,0 +1,15 @@
+{% extends "layouts/base_auth.html" %}
+{% load static ui %}
+{% block content %}
+  <section class="auth-heading" data-digimail-complete="{{ popup }}" data-success="{{ success|yesno:'true,false' }}">
+    {% if success %}
+      <h1 id="auth-title">{% if connection %}DigiMail is connected{% else %}You’re signed in{% endif %}</h1>
+      <p>Return to the DigiNorth tab to continue.</p>
+    {% else %}
+      <h1 id="auth-title">DigiMail sign-in ended</h1>
+      <p>Return to DigiNorth to see what happened and try again.</p>
+    {% endif %}
+  </section>
+  <a class="button next wide" href="{{ destination }}">Continue to DigiNorth{% icon "arrow-right" %}</a>
+  <script defer src="{% static 'js/digimail-popup.js' %}?v=1"></script>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{% url 'people:onboarding_monitor' %}">{% icon "arrow-left" %}Back to onboarding</a>{% endblock %}
+{% block header_action %}<div class="actions"><a class="button" href="{% url 'people:onboarding_new' %}">{% icon "plus" %}Add a step</a></div>{% endblock %}
+{% block content %}
+<section class="panel"><header class="panel-head"><h2>Steps for new members</h2><span class="panel-note">{{ workspace.get_scope_display }}</span></header>
+  {% include "operations/rows.html" with none="No steps yet. Add one so new members know what to do." %}</section>
+{% endblock %}

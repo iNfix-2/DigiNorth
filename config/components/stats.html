@@ -1,0 +1,6 @@
+{% comment %}Headline numbers as one strip. Takes metrics as (label, value, icon, url); without a url the number is not a link.{% endcomment %}{% load ui %}
+<section class="stats{% if metrics|length > 6 %} is-compact{% endif %}" aria-label="Summary">
+  {% for label, value, icon_name, url in metrics %}
+  {% if url %}<a href="{{ url }}"{% if value %}{% if icon_name == "timer" or icon_name == "circle-alert" %} class="needs-care"{% endif %}{% endif %}>{% else %}<div>{% endif %}<strong>{{ value }}</strong><span>{{ label }}</span>{% if url %}</a>{% else %}</div>{% endif %}
+  {% endfor %}
+</section>

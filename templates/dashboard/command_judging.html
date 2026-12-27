@@ -1,0 +1,38 @@
+{% extends 'dashboard/command_base.html' %}
+{% load static %}
+{% block title %}Judging & Leaderboard | Command Centre{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/command-centre-judging.css' %}">{% endblock %}
+
+{% block content %}
+<section class="vibe-page-hero judging-vibe-hero" aria-labelledby="judging-title">
+    <div class="vibe-hero-grid">
+        <div>
+            <span class="vibe-eyebrow">Hackathon / judging</span>
+            <h1 id="judging-title" class="vibe-page-title">See what is rising to the top.</h1>
+            <p class="vibe-page-copy">Use saved judge reviews to compare ideas, understand scoring strength and identify the submissions that deserve the next decision.</p>
+            <div class="vibe-hero-actions"><a href="{% url 'pages:dashboard_command_hackathon' %}?status=under_review" class="btn-cmd btn-cmd-primary">Review pending submissions</a><a href="{% url 'pages:dashboard_command_export_csv' export_type='leaderboard' %}" class="btn-cmd btn-cmd-secondary">Export leaderboard</a></div>
+        </div>
+        <div class="vibe-hero-aside">
+            <div class="judging-score-block"><strong>{{ top_score }}</strong><span>Current top score</span></div>
+            <div class="judging-score-block"><strong>{{ avg_score }}</strong><span>Average completed score</span></div>
+            <div class="judging-score-block"><strong>{{ ideas_reviewed }}</strong><span>Saved reviews</span></div>
+            <div class="judging-score-block"><strong>{{ awaiting_review_count }}</strong><span>Awaiting review</span></div>
+        </div>
+    </div>
+</section>
+
+<div class="vibe-search-dock">
+    <form method="get" class="vibe-search-form" aria-label="Filter judging leaderboard">
+        <div class="vibe-search-input"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><input type="search" name="q" value="{{ filters.q }}" placeholder="Search team or idea..." aria-label="Search leaderboard"></div>
+        <select id="judging-category" name="category" class="btn-cmd btn-cmd-secondary" aria-label="Filter by category"><option value="">All categories</option>{% for cat in categories %}<option value="{{ cat.name }}" {% if filters.category == cat.name %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select>
+        <div></div>
+        <div class="vibe-search-actions"><button type="submit" class="btn-cmd btn-cmd-primary">Apply</button>{% if filters.q or filters.category %}<a href="{% url 'pages:dashboard_command_judging' %}" class="btn-cmd btn-cmd-secondary">Reset</a>{% endif %}</div>
+    </form>
+</div>
+
+<section class="vibe-panel" aria-labelledby="leaderboard-title">
+    <div class="vibe-panel-head"><div><span class="vibe-panel-kicker">Ranked from saved reviews</span><h2 id="leaderboard-title" class="vibe-panel-title">Leaderboard</h2><p class="vibe-panel-copy">The strongest current evaluations, ordered by overall score.</p></div><span class="badge badge-blue">{{ leaderboard|length }} shown</span></div>
+    <div class="table-shell"><table class="cmd-table judging-table"><thead><tr><th>Rank</th><th>Team & idea</th><th>Innovation</th><th>Technical</th><th>Impact</th><th>Design</th><th>Total score</th></tr></thead><tbody>{% for item in leaderboard %}<tr><td><div class="rank-badge {% if forloop.counter <= 3 %}rank-{{ forloop.counter }}{% endif %}">{{ forloop.counter }}</div></td><td><div class="team-title">{{ item.submission.idea_title|truncatechars:42 }}</div><div class="team-sub">{{ item.submission.full_name }}{% if item.submission.team_name %} · {{ item.submission.team_name }}{% endif %} · {{ item.submission.category }}</div></td><td class="score-cell">{{ item.score_innovation }}/5</td><td class="score-cell">{{ item.score_technical }}/5</td><td class="score-cell">{{ item.score_impact }}/5</td><td class="score-cell">{{ item.score_design }}/5</td><td><div class="total-score">{{ item.overall_score }}</div></td></tr>{% empty %}<tr><td colspan="7"><div class="empty-state"><h3>No completed evaluations found</h3><p>Completed judge reviews matching the current filters will appear here.</p></div></td></tr>{% endfor %}</tbody></table></div>
+    {% if leaderboard %}<footer class="judging-table-footer"><span>Showing top {{ leaderboard|length }} evaluation{{ leaderboard|length|pluralize }} from saved review records.</span><a href="{% url 'pages:dashboard_command_hackathon' %}?status=under_review" class="btn-cmd btn-cmd-secondary">Open review queue</a></footer>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ story.seo_title|default:story.title }} — DigiNorth{% endblock %}
+{% block meta_description %}{{ story.meta_description|default:story.excerpt }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block extra_head %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"{{ story.title|escapejs }}","datePublished":"{{ story.published_at|date:'c' }}","description":"{{ story.excerpt|escapejs }}"}</script>{% endblock %}
+{% block content %}
+<article>
+  <header class="system-hero system-hero--story-detail">
+    <div class="shell system-hero__grid">
+      <div class="system-hero__copy article-system">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{% url 'pages:stories' %}">Stories</a><span>/</span><span aria-current="page">{{ story.title }}</span></nav>
+        <p class="system-hero__kicker">{{ story.category|default:"Inside DigiNorth" }}</p>
+        <h1>{{ story.title }}</h1>
+        <p class="lede">{{ story.excerpt }}</p>
+        <div class="article-system__meta"><span>{{ story.published_at|date:"j F Y" }}</span><span>{{ story.reading_time }} min read</span>{% if story.author %}<span>{{ story.author.get_full_name|default:story.author.username }}</span>{% endif %}</div>
+      </div>
+      {% include "partials/system_visual.html" with visual_code="DN // ARTICLE" visual_title=story.category visual_node_one="Context" visual_node_two="Insight" visual_node_three="Progress" visual_mode="STORY" %}
+    </div>
+  </header>
+  <section class="system-section">
+    <div class="shell">
+      {% if story.cover_image %}<div class="system-media article-system" style="margin-bottom:3rem"><img src="{{ story.cover_image.url }}" alt="{{ story.image_alt|default:story.title }}" loading="eager"><div class="system-media__readout"><span>DIGINORTH STORY</span><strong>{{ story.title }}</strong></div></div>{% elif story.cover_image_url %}<div class="system-media article-system" style="margin-bottom:3rem"><img src="{{ story.cover_image_url }}" alt="{{ story.image_alt|default:story.title }}" loading="eager"><div class="system-media__readout"><span>DIGINORTH STORY</span><strong>{{ story.title }}</strong></div></div>{% endif %}
+      <div class="article-system__body">{{ story.body|linebreaks }}</div>
+    </div>
+  </section>
+</article>
+{% if related_stories %}<section class="system-section system-section--surface"><div class="shell"><div class="system-heading"><div><p class="eyebrow">Continue reading</p><h2>Related stories.</h2></div><a class="button button--secondary" href="{% url 'pages:stories' %}">All stories</a></div><div class="grid grid--3">{% for story in related_stories %}{% include "partials/story_card.html" %}{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

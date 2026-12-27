@@ -1,0 +1,70 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><script defer src="{% static 'js/draft.js' %}"></script>{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'operations:detail' 'task' task.pk %}">{% icon "arrow-left" %}My work</a>{% endblock %}
+{% block content %}
+<div class="narrow draft-page">
+  <div class="draft-bar">
+    <span class="tag calm">{% icon "lock" %}Private draft · Only you</span>
+    <span class="draft-status" data-draft-status aria-live="polite">{% if saved %}Saved at {{ saved }}{% else %}Not saved yet{% endif %}</span>
+  </div>
+  <ol class="draft-steps" aria-label="Sections">
+    {% for item in steps %}<li class="{% if item.current %}is-current{% endif %}{% if item.done %} is-done{% endif %}">
+      <a href="?step={{ item.n }}"{% if item.current %} aria-current="step"{% endif %}><span class="draft-step-bar"></span><span>{% if item.done %}{% icon "circle-check" %}{% endif %}{{ item.name }}</span></a></li>{% endfor %}
+  </ol>
+  <p class="panel-note draft-count">{{ done }} of {{ total }} section{{ total|pluralize }} drafted{% if due %} · Due {{ due }}{% endif %}</p>
+
+  {% if review %}<section class="panel draft-feedback" id="feedback" tabindex="-1">
+    <header class="panel-head"><h2>{% icon "reply" %}What to add</h2><span class="panel-note">{{ review.reviewer.identity.user.get_full_name|default:"Your reviewer" }} · {{ review.created|when }}</span></header>
+    <div class="panel-body"><p>{{ review.feedback|linebreaksbr }}</p><p class="panel-note">Your last answer is filled in below. Change what's needed, then submit again.</p></div>
+  </section>{% endif %}
+
+  <form method="post" class="panel form draft-form" data-draft data-version="{{ draft.version }}" data-url="{% url 'work-draft' task.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version>
+    <input type="hidden" name="step" value="{{ index }}">
+    <header class="draft-head"><h2>{{ step.name }}</h2><p class="panel-note">{{ step.lead }}</p></header>
+    <div class="fields">
+      {% for field in fields %}<div class="field is-wide">
+        <label for="draft-{{ field.key }}">{{ field.label }}</label>
+        {% if field.top > 300 %}<textarea id="draft-{{ field.key }}" name="{{ field.key }}" rows="{% if field.top > 1000 %}10{% else %}4{% endif %}" maxlength="{{ field.top }}" aria-describedby="hint-{{ field.key }}">{{ field.value }}</textarea>
+        {% else %}<input id="draft-{{ field.key }}" name="{{ field.key }}" type="text" maxlength="{{ field.top }}" value="{{ field.value }}" aria-describedby="hint-{{ field.key }}">{% endif %}
+        <small class="hint" id="hint-{{ field.key }}">{{ field.hint }}</small>
+      </div>{% endfor %}
+      {% if flag %}<div class="field is-wide"><label class="choice"><input type="hidden" name="{{ flag.0 }}" value=""><input type="checkbox" name="{{ flag.0 }}" value="1"{% if flag_on %} checked{% endif %}><span>{{ flag.1 }}</span></label></div>{% endif %}
+      {% if show_link %}<div class="field is-wide"><label for="draft-link">A link to your work <span class="optional">(optional)</span></label>
+        <input id="draft-link" name="link" type="url" maxlength="500" value="{{ data.link|default:'' }}" placeholder="https://"><small class="hint">A document, a picture or a page. Nothing needs to be uploaded.</small></div>{% endif %}
+    </div>
+    <div class="form-actions draft-actions">
+      {% if last %}<button type="submit" class="button" name="go" value="preview">Preview and submit{% icon "arrow-right" %}</button>
+      {% else %}<button type="submit" class="button" name="go" value="next">Continue{% icon "arrow-right" %}</button>{% endif %}
+      <button type="submit" class="button quiet" name="go" value="exit">Save and exit</button>
+      {% if index > 0 %}<button type="submit" class="text-link" name="go" value="back">Back</button>{% endif %}
+    </div>
+    <p class="draft-retry" data-draft-retry hidden><span>Couldn't save. Your words are still here.</span> <button type="button" class="button quiet small" data-draft-retry-button>Retry</button></p>
+  </form>
+
+  {% if introduction %}<details class="panel draft-intro"{% if not data.who %} open{% endif %}>
+    <summary>{% icon "message-square" %}<span><strong>Start from my introduction</strong><small>Copy the lines you want. Your community post stays as it is.</small></span>{% icon "chevron-down" %}</summary>
+    <form method="post" class="panel-body">{% csrf_token %}
+      <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version><input type="hidden" name="step" value="0"><input type="hidden" name="go" value="intro">
+      <label for="intro-excerpt" class="eyebrow">From your post on {{ introduction.created|date:"j M" }}. Delete what you don't need.</label>
+      <textarea id="intro-excerpt" name="excerpt" rows="6" maxlength="800">{{ introduction.body|truncatechars:800 }}</textarea>
+      <p class="panel-note">It's added under “Who faces the problem?”, after anything already there.</p>
+      <button type="submit" class="button quiet">{% icon "plus" %}Add to my draft</button>
+    </form>
+  </details>{% endif %}
+
+  {% if step.key == "feedback" or step.key == "work" %}<section class="panel" id="asks">
+    <header class="panel-head"><h2>Feedback</h2><a class="button quiet small" href="{% url 'work-draft-ask' task.pk %}">{% icon "messages-square" %}Request feedback</a></header>
+    {% if asks %}<ul class="rows">{% for ask in asks %}<li class="draft-ask" id="ask-{{ ask.pk }}">
+      <div><strong>{{ ask.question }}</strong>
+        <p class="panel-note">{% if ask.recipient %}{{ ask.recipient.identity.user.get_full_name|default:ask.recipient.identity.email }}{% else %}Finding someone for you{% endif %} · {{ ask.created|when }}</p>
+        {% if ask.state == "replied" %}<blockquote>{{ ask.reply|linebreaksbr }}</blockquote>{% endif %}</div>
+      <div class="draft-ask-side"><span class="tag {% if ask.state == 'replied' %}good{% elif ask.state == 'help' %}warn{% else %}info{% endif %}">{{ ask.get_state_display }}</span>
+        {% if ask.state == "replied" and state == "write" %}{% if ask.added %}<small>Added to your draft</small>{% else %}<form method="post" action="{% url 'feedback-add' ask.pk %}">{% csrf_token %}<button type="submit" class="button quiet small">{% icon "plus" %}Add to my draft</button></form>{% endif %}
+        {% elif ask.state == "requested" or ask.state == "help" %}<form method="post" action="{% url 'work-draft-ask' task.pk %}">{% csrf_token %}<button type="submit" class="text-link" name="withdraw" value="{{ ask.pk }}">Withdraw</button></form>{% endif %}</div>
+    </li>{% endfor %}</ul>
+    {% else %}<p class="empty is-guided">{% icon "messages-square" %}<span>Ask a peer or a facilitator about one part of your draft. Only the part you choose is shared. You can also write down feedback someone gave you in person.</span></p>{% endif %}
+  </section>{% endif %}
+</div>
+{% endblock %}

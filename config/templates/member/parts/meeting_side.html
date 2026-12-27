@@ -1,0 +1,11 @@
+{% load ui static %}<section class="m-card m-rsvp" aria-labelledby="side-{{ row.meeting.pk }}">
+  <h2 id="side-{{ row.meeting.pk }}">{{ label|default:"Coming up" }}</h2>
+  <div class="m-flyer" role="img" aria-label="{{ row.meeting.title }}"><span class="m-daybox">{{ row.month }}<b>{{ row.date }}</b></span></div>
+  <div class="m-eventbody"><h3><a href="{% url 'operations:detail' 'meeting' row.meeting.pk %}">{{ row.meeting.title }}</a></h3>
+    <p class="m-row">{% icon "clock-3" %}{{ row.short }}</p><p class="m-row">{% icon "map-pin" %}{{ row.place }}</p>
+    {% if row.cancelled %}<p class="m-row">{% icon "circle-alert" %}This meeting was cancelled</p>
+    {% elif row.past %}<p class="m-row">{% icon "check" %}This meeting has ended</p>
+    {% elif row.answered %}<a class="m-btn soft wide{% if row.going %} m-reply going{% endif %}" href="{% url 'operations:action' 'meeting' 'respond' row.meeting.pk %}" data-dialog="rsvp-{{ row.meeting.pk }}">{% if row.going %}{% icon "check" %}You’re going · Change{% else %}{{ row.response }} · Change{% endif %}</a>
+    {% else %}<a class="m-btn soft wide" href="{% if row.reply %}{% url 'operations:action' 'meeting' 'respond' row.meeting.pk %}{% else %}{% url 'operations:action' 'meeting' 'register' row.meeting.pk %}{% endif %}" data-dialog="rsvp-{{ row.meeting.pk }}">Confirm attendance</a>{% endif %}
+  </div>
+</section>

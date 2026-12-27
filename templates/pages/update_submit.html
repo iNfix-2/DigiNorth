@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Submit a Project Update — DigiNorth{% endblock %}
+{% block content %}
+<section class="form-stage">
+  <div class="shell">
+    <nav class="breadcrumbs"><a href="{% url 'pages:updates' %}">Inside DigiNorth</a><span>/</span><span>Submit progress</span></nav>
+    <div class="form-stage__grid">
+      <aside class="form-stage__intro"><p class="eyebrow">DN // REVIEW WORKFLOW</p><h2>Document progress without exposing private information.</h2><p>Your update remains private until authorised staff review and publish it.</p><ul><li>Describe what was actually completed.</li><li>Include evidence that reviewers can verify.</li><li>Record useful learning and a specific next step.</li><li>Keep credentials, private user data, sensitive blockers, and unapproved personal details out of public-facing text.</li></ul></aside>
+      <div class="form-console"><p class="eyebrow">Moderated submission</p><h1>Submit a progress update.</h1><p>Project leads or staff will review the update, evidence, permissions, and privacy before anything becomes public.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{% include "partials/form.html" %}<div class="form-console__foot"><small>Submitting does not publish the update. It enters the staff review queue.</small><button class="button" type="submit">Submit for review</button></div></form></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% load ui engage %}{% if challenge_now and challenge_now.pk != item.pk %}<section class="panel challenge-callout">
+  <p class="eyebrow">{% icon "flag" %}This week's challenge</p>
+  <h2><a href="{% url 'challenge' challenge_now.pk %}">{{ challenge_now.title }}</a></h2>
+  <p class="panel-note">{{ challenge_now.points }} points · ends {{ challenge_now|closes }}</p>
+  <a class="button small" href="{% url 'challenge' challenge_now.pk %}">Take part</a>
+</section>{% endif %}
+<section class="panel">
+  <header class="panel-head"><h2>You</h2><a href="{% url 'member-card' workspace.pk %}">My card</a></header>
+  <div class="standing">
+    <p><b>{{ standing.month }}</b><span>points this month</span></p>
+    <p><b>{{ standing.streak }}</b><span>week{{ standing.streak|pluralize }} in a row</span></p>
+    <p><b>{{ standing.badges|length }}</b><span>badge{{ standing.badges|length|pluralize }}</span></p>
+  </div>
+</section>
+<section class="panel">
+  <header class="panel-head"><h2>Most active this month</h2><a href="{% url 'challenges' %}">How points work</a></header>
+  {% if leaders %}<ol class="leaders">{% for row in leaders %}<li><span class="leader-rank">{{ forloop.counter }}</span><a href="{% url 'member-card' row.workspace.pk %}">{{ row.name }}</a><b>{{ row.points }}</b></li>{% endfor %}</ol>
+  {% else %}<p class="empty">{% icon "trophy" %}<span>Nobody has points yet this month. Post, reply or take part in the challenge to be first.</span></p>{% endif %}
+</section>
+<section class="panel">
+  <header class="panel-head"><h2>This week</h2><span class="panel-note">{{ week.active }} active</span></header>
+  {% if week.events %}<ul class="week-list">{% for e in week.events %}<li>{% icon e.icon %}<span>{% if e.link %}<a href="{{ e.link }}">{{ e.text }}</a>{% else %}{{ e.text }}{% endif %}<small>{{ e.when|when }}</small></span></li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "message-square" %}<span>Quiet so far this week.</span></p>{% endif %}
+</section>

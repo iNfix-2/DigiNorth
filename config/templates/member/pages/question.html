@@ -1,0 +1,47 @@
+{% extends "member/page.html" %}{% load static ui member_shell %}
+{% block pagetitle %}{% endblock %}
+{% block content %}
+<div class="m-read">
+  <div class="m-pair">{% if item.project %}{% url 'project-page' item.project.pk as back %}{% include "member/crumb.html" with url=back label=item.project.title %}{% else %}{% url 'open-projects' as back %}{% include "member/crumb.html" with url=back label="Projects" %}{% endif %}{% include "member/about.html" %}</div>
+  {% if mine %}
+    {% for change in shown %}<section class="m-card m-pad m-flow m-detail" id="change-{{ change.pk }}" tabindex="-1" aria-labelledby="change-title-{{ change.pk }}">
+      <div class="m-row"><span class="m-tag good">{% icon "check" %}Shared with {% if item.project %}{{ item.project.title }}{% else %}the DigiNorth team{% endif %}</span></div>
+      <h2 id="change-title-{{ change.pk }}">{% if change.kind == "looking" %}The team is looking into it{% elif change.my_reply %}Feedback shared{% else %}The team tried your suggestion{% endif %}</h2>
+      <div class="m-fact"><b>Your answer</b><p>{% if mine.choice %}{{ mine.choice }}{% endif %}{% if mine.choice and mine.text %} · {% endif %}{{ mine.text }}</p></div>
+      {% if change.author == item.project.lead %}{% include "member/parts/person.html" with person=change.author role="Project lead" at=change.created %}{% else %}{% include "member/parts/person.html" with person=change.author role="" at=change.created %}{% endif %}
+      <p class="m-copy">{{ change.summary }}{% if change.follow_up and not change.my_reply %} {{ change.follow_up }}{% endif %}</p>
+      {% if change.sample %}<div class="m-card"><div class="m-row m-gap m-start"><img class="m-samplepic" src="{% static 'images/member/cover-'|add:cover_name %}" width="100" height="102" alt=""><div class="m-samplecopy"><span class="m-subtle">The updated version</span><p class="m-copy">{{ change.sample }}</p></div></div></div>{% endif %}
+      {% if change.link %}<a class="m-link" href="{{ change.link }}" target="_blank" rel="noopener">{% icon "external-link" %}See it</a>{% endif %}
+      {% if change.kind == "change" %}{% if change.my_reply %}
+        <div class="m-okay"><b>Your feedback</b><p>{{ change.my_reply.body }}</p></div>
+        {% if not in_portfolio %}<a class="m-btn soft" href="{% url 'portfolio' %}?add=answer&amp;id={{ mine.pk }}">{% icon "plus" %}Add to portfolio</a>{% else %}<a class="m-link" href="{% url 'portfolio' %}">{% icon "briefcase-business" %}In your portfolio</a>{% endif %}
+      {% else %}<form method="post" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="feedback"><input type="hidden" name="change" value="{{ change.pk }}">
+        <label class="m-field">{% if change.follow_up %}Your answer{% else %}Does this help? What would you change?{% endif %}<textarea name="body" rows="3" maxlength="1000" required></textarea></label>
+        <button type="submit" class="m-btn">Send feedback</button></form>{% endif %}{% endif %}
+    </section>{% empty %}
+    <section class="m-card m-pad m-flow m-detail" id="after" tabindex="-1" aria-labelledby="in-title">
+      <div class="m-row"><span class="m-tag good">{% icon "check" %}Shared with {% if item.project %}{{ item.project.title }}{% else %}the DigiNorth team{% endif %}</span></div>
+      <h2 id="in-title">Your contribution is in</h2>
+      <div class="m-fact"><b>Your answer</b><p>{% if mine.choice %}{{ mine.choice }}{% endif %}{% if mine.choice and mine.text %} · {% endif %}{{ mine.text }}</p></div>
+      <p>{{ responder.identity.user.get_full_name|default:"The team" }} can now review your suggestion. You’ll see the team’s response here.</p>
+      {% if open %}<details><summary class="m-link">{% icon "pencil" %}Change my answer</summary>{% include "member/parts/answer_form.html" %}</details>{% endif %}
+    </section>{% endfor %}
+    <section class="m-card m-pad m-flow" aria-labelledby="build-title"><h3 id="build-title">Build on your answer</h3>
+      <p>Use this contribution in your private Week 1 problem map.</p>
+      <div class="m-actions">{% if week1 %}<a class="m-btn soft" href="{% url 'work-draft' week1.pk %}?step=0">{% icon "square-pen" %}{% if week1_draft.data %}Continue my Week 1 draft{% else %}Start a Week 1 draft{% endif %}</a>{% endif %}
+        {% if item.project %}<a class="m-link" href="{% url 'project-page' item.project.pk %}">Open project</a>{% else %}<a class="m-link" href="{% url 'open-projects' %}">See projects</a>{% endif %}
+        {% if next_post and not week1 %}<a class="m-link" href="{% url 'community-post' next_post.pk %}">Help another member</a>{% endif %}</div>
+    </section>
+  {% elif open %}
+    <section class="m-card m-pad m-flow m-detail" id="after" tabindex="-1" aria-labelledby="q-title">
+      <div class="m-pair"><span class="m-tag">{% if item.project %}{{ item.project.title }}{% else %}DigiNorth{% endif %}</span>{% if item.minutes %}<span class="m-subtle m-row m-tight">{% icon "clock-3" %}{{ item.minutes }} min</span>{% endif %}</div>
+      <h1 id="q-title" class="m-qtitle">{{ item.prompt }}</h1>
+      {% if item.detail %}<p>{{ item.detail }}</p>{% endif %}
+      {% include "member/parts/answer_form.html" %}
+    </section>
+  {% else %}
+    <section class="m-card m-pad m-flow"><h1 class="m-qtitle">{{ item.prompt }}</h1><p class="m-note">This question isn't open right now.</p></section>
+  {% endif %}
+  {% if can_run %}<a class="m-link" href="{% url 'question-review' item.pk %}">{% icon "clipboard-check" %}Review contributions</a>{% endif %}
+</div>
+{% endblock %}

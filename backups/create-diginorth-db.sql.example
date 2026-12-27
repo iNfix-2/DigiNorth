@@ -1,0 +1,8 @@
+-- Copy this file outside the repository and substitute strong, unique values.
+-- Never commit the completed SQL file or production credentials.
+CREATE DATABASE IF NOT EXISTS diginorth_prod_db
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'YOUR_DATABASE_USER'@'%'
+  IDENTIFIED BY 'GENERATE_A_STRONG_PASSWORD';
+GRANT ALL PRIVILEGES ON diginorth_prod_db.* TO 'YOUR_DATABASE_USER'@'%';
+FLUSH PRIVILEGES;

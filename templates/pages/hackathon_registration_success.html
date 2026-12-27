@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Registration submitted successfully — DigiNorth Hackathon{% endblock %}
+
+{% block content %}
+<section class="form-stage">
+  <div class="shell">
+    <div class="form-stage__grid">
+      <aside class="form-stage__intro">
+        <p class="eyebrow">DN // HACKATHON REGISTRATION</p>
+        <h2>Submission received.</h2>
+        <p>Your DigiNorth Hackathon registration has been received for review.</p>
+      </aside>
+      <section class="form-console" aria-labelledby="registration-success-title">
+        <p class="eyebrow">Registration confirmation</p>
+        <h1 id="registration-success-title">Registration submitted successfully</h1>
+        <p>Thank you for registering for the DigiNorth Hackathon. We have received your details and will review your registration. The DigiNorth team will contact you using the information you provided with the next steps.</p>
+        <div class="form-console__foot">
+          <div>
+            <small>SUBMISSION STATUS</small>
+            <strong>Received</strong>
+          </div>
+        </div>
+        <p>You do not need to submit this form again. Please keep an eye on the email address and phone number you provided.</p>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

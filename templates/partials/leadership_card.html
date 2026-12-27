@@ -1,0 +1,24 @@
+{% load static leadership_extras %}
+<article class="leadership-card">
+  <div class="leadership-card__portrait">
+    {% leadership_portrait_url leader as portrait_url %}
+    {% leadership_portrait_focal leader as portrait_focal %}
+    {% if portrait_url %}
+      <img src="{{ portrait_url }}" alt="{{ leader.portrait_alt_text|default:leader.full_name }}" loading="lazy" width="700" height="700" style="object-position: {{ portrait_focal }}">
+    {% else %}
+      <div class="leadership-card__initials" aria-label="{{ leader.full_name }} portrait pending">{{ leader.initials }}</div>
+    {% endif %}
+  </div>
+  <div class="leadership-card__body">
+    <p class="eyebrow">{{ leader.ecosystem_area }}</p>
+    <h3>{{ leader.full_name }}</h3>
+    <p class="leadership-card__role">{{ leader.role }}</p>
+    {% if leader.short_bio %}<p>{{ leader.short_bio }}</p>{% endif %}
+    {% if leader.linkedin_url or leader.website_url %}
+      <p class="leadership-card__links">
+        {% if leader.linkedin_url %}<a href="{{ leader.linkedin_url }}" rel="noopener" target="_blank">LinkedIn</a>{% endif %}
+        {% if leader.website_url %}<a href="{{ leader.website_url }}" rel="noopener" target="_blank">Website</a>{% endif %}
+      </p>
+    {% endif %}
+  </div>
+</article>

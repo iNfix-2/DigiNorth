@@ -1,0 +1,8 @@
+{% load ui %}<details class="m-menu"><summary class="m-icon" aria-label="More actions">{% icon "ellipsis" %}</summary><div class="m-menu-pop">
+  <form method="post" action="{% url 'community-act' %}">{% csrf_token %}<input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
+    <button type="submit" name="op" value="{% if post.muted %}unmute{% else %}mute{% endif %}">{% icon "bell" %}{% if post.muted %}Tell me about replies again{% else %}Mute this conversation{% endif %}</button></form>
+  {% if can_moderate %}<form method="post" action="{% url 'community-act' %}">{% csrf_token %}<input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
+    <button type="submit" name="op" value="{% if post.pinned %}unpin{% else %}pin{% endif %}">{% icon "pin" %}{% if post.pinned %}Unpin{% else %}Pin to the top{% endif %}</button>
+    <button type="submit" name="op" value="{% if post.hidden %}show{% else %}hide{% endif %}"{% if not post.hidden %} data-confirm="Hide this post from members?"{% endif %}>{% icon "eye-off" %}{% if post.hidden %}Show to members again{% else %}Hide from members{% endif %}</button></form>{% endif %}
+  {% if post.mine %}<form method="post" action="{% url 'community-act' %}">{% csrf_token %}<input type="hidden" name="post" value="{{ post.pk }}"><button type="submit" name="op" value="delete" data-confirm="Delete your post and its replies?">{% icon "trash-2" %}Delete my post</button></form>{% endif %}
+</div></details>

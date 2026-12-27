@@ -1,0 +1,1 @@
+{% load ui %}{% if frame and frame.crumbs|length > 2 %}<nav class="crumbs" aria-label="Where you are"><ol>{% for label, url in frame.crumbs %}<li>{% if url and not forloop.last %}<a href="{{ url }}">{{ label }}</a>{% else %}<span{% if forloop.last %} aria-current="page"{% endif %}>{{ label }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}

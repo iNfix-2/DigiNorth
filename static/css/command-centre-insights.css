@@ -1,0 +1,223 @@
+/* Analytics — insight-first spacious layout. Loaded after shared styles. */
+
+.page-analytics .analytics-header {
+    max-width: 840px;
+}
+
+.page-analytics .analytics-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 20px !important;
+    margin-bottom: 30px !important;
+}
+
+.page-analytics .analytics-kpis .stat-card {
+    min-height: 164px !important;
+    padding: 22px !important;
+}
+
+.page-analytics .analytics-kpis .stat-header {
+    align-items: flex-start !important;
+    gap: 14px !important;
+}
+
+.page-analytics .analytics-kpis .stat-icon-wrapper {
+    width: 42px !important;
+    height: 42px !important;
+}
+
+.page-analytics .analytics-kpis .stat-value {
+    margin-top: 0 !important;
+    font-size: 40px !important;
+    line-height: .95 !important;
+}
+
+.page-analytics .analytics-kpis .stat-label {
+    margin-top: 8px !important;
+    max-width: none !important;
+    font-size: 10px !important;
+}
+
+.page-analytics .analytics-pipeline {
+    overflow: hidden;
+    margin-bottom: 30px !important;
+    border-radius: 18px !important;
+}
+
+.page-analytics .analytics-pipeline .cmd-card-header {
+    min-height: 74px !important;
+    padding: 20px 24px !important;
+}
+
+.page-analytics .analytics-insight-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(360px, .82fr);
+    gap: 26px;
+    margin-bottom: 30px;
+    align-items: stretch;
+}
+
+.page-analytics .analytics-insight-grid > .cmd-card {
+    min-height: 420px;
+}
+
+.page-analytics .analytics-top-table {
+    min-width: 680px;
+}
+
+.page-analytics .analytics-top-table th {
+    height: 46px !important;
+}
+
+.page-analytics .analytics-top-table td {
+    padding-top: 19px !important;
+    padding-bottom: 19px !important;
+}
+
+.page-analytics .analytics-rank {
+    display: inline-flex;
+    min-width: 34px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary) 9%, var(--bg-card-raised));
+    border: 1px solid color-mix(in srgb, var(--primary) 17%, var(--border-color));
+    color: var(--primary);
+    font: 800 11px var(--font-mono);
+}
+
+.page-analytics .analytics-idea-link {
+    color: var(--text-dark);
+    text-decoration: none;
+    font-weight: 750;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.page-analytics .analytics-idea-link:hover {
+    color: var(--primary);
+}
+
+.page-analytics .analytics-score {
+    color: var(--primary);
+    font: 800 14px var(--font-mono);
+    white-space: nowrap;
+}
+
+.page-analytics .regional-reach-card {
+    overflow: hidden;
+}
+
+.page-analytics .regional-reach-list {
+    padding: 16px 24px 22px !important;
+}
+
+.page-analytics .regional-reach-row {
+    padding: 18px 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 58%, transparent);
+}
+
+.page-analytics .regional-reach-row:last-child {
+    border-bottom: 0;
+}
+
+.page-analytics .regional-reach-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 12px;
+}
+
+.page-analytics .regional-reach-name {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dark);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.page-analytics .regional-dot {
+    width: 9px;
+    height: 9px;
+    flex: 0 0 9px;
+    border-radius: 999px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.page-analytics .regional-reach-value {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--text-muted);
+}
+
+.page-analytics .regional-reach-value strong {
+    color: var(--text-dark);
+    font: 750 14px var(--font-mono);
+}
+
+.page-analytics .regional-reach-value span {
+    min-width: 42px;
+    text-align: right;
+    font: 600 10px var(--font-mono);
+}
+
+.page-analytics .regional-track {
+    width: 100%;
+    height: 8px !important;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--border-color) 64%, transparent);
+}
+
+.page-analytics .regional-fill {
+    display: block;
+    width: min(var(--region-width), 100%);
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 38%, var(--success)));
+}
+
+.page-analytics .analytics-records-card {
+    margin-top: 0;
+    border-radius: 18px !important;
+}
+
+.page-analytics .analytics-records-card .cmd-card-header {
+    min-height: 74px !important;
+    padding: 20px 24px !important;
+}
+
+.page-analytics .analytics-records-card .cmd-table td:nth-child(2) {
+    min-width: 260px;
+}
+
+.page-analytics .analytics-records-card .cmd-table td:first-child {
+    min-width: 210px;
+}
+
+html[data-theme="light"] .page-analytics .regional-track {
+    background: color-mix(in srgb, var(--border-color) 80%, white);
+}
+
+@media (max-width: 1120px) {
+    .page-analytics .analytics-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .page-analytics .analytics-insight-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-analytics .analytics-insight-grid > .cmd-card {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .page-analytics .analytics-kpis { grid-template-columns: 1fr !important; }
+    .page-analytics .regional-reach-list { padding-inline: 16px !important; }
+}

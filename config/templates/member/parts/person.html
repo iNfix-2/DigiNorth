@@ -1,0 +1,1 @@
+{% load member_shell %}<div class="m-person">{% include "member/parts/face.html" with person=person size=38 %}<div><b>{{ person.identity.user.get_full_name|default:person.identity.email }}</b>{% if role or at %}<p class="m-subtle">{{ role }}{% if role and at %} · {% endif %}{% if at %}{{ at|since }}{% endif %}</p>{% endif %}</div></div>

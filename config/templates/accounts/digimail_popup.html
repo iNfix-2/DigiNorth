@@ -1,0 +1,12 @@
+{% load static %}
+<dialog class="digimail-dialog" aria-labelledby="digimail-dialog-title" data-digimail-dialog
+        data-status-url="{% url 'hub:digimail-popup-status' %}">
+  <img src="{% static 'images/digimail-mark-black.svg' %}" width="33" height="26" alt="">
+  <h2 id="digimail-dialog-title">Continue with DigiMail</h2>
+  <p data-digimail-status role="status">The DigiMail window will bring you back here when you finish.</p>
+  <div class="digimail-dialog-actions">
+    <button class="button" type="button" data-digimail-same-tab>Continue in this tab</button>
+    <button class="button quiet" type="button" data-digimail-cancel>Cancel</button>
+  </div>
+</dialog>
+<script defer src="{% static 'js/digimail-popup.js' %}?v=1"></script>

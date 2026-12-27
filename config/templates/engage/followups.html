@@ -1,0 +1,24 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block header_action %}<p class="actions"><a class="button quiet" href="{% url 'participation' %}">{% icon "chart-no-axes-column-increasing" %}Participation figures</a></p>{% endblock %}
+{% block content %}
+<section class="panel">
+  <nav class="tabs" aria-label="Queues">{% for key, label, count in tabs %}<a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ label }}<span class="tab-count">{{ count }}</span></a>{% endfor %}</nav>
+  {% if show == "noreturn" or show == "access" %}{% if rows %}<p class="panel-body"><a class="button" href="{% url 'return-outreach' %}?issue={{ show }}">{% icon "mail" %}Review personal outreach for everyone here</a></p>{% endif %}{% endif %}
+  {% if rows %}<ul class="rows followup-rows">{% for row in rows %}<li>
+    <div class="followup-main"><strong>{{ row.who }}</strong>{% if row.detail %}<small>{{ row.detail }}</small>{% endif %}
+      <small>{% if row.since %}Waiting since {{ row.since|when }}{% endif %}{% if row.owner %} · Owner: {{ row.owner }}{% endif %}{% if row.follow_up %} · Follow up {{ row.follow_up|date:"j M" }}{% if row.follow_up < today %} <span class="tag warn">Due</span>{% endif %}{% endif %}</small>
+      {% if row.note %}<small class="followup-note">{% icon "phone" %}{{ row.note.get_channel_display }} {{ row.note.created|when }}{% if row.note.replied %} · replied{% endif %}{% if row.note.note %}: {{ row.note.note }}{% endif %}</small>{% endif %}</div>
+    <div class="followup-side"><a class="button quiet small" href="{{ row.url }}">{{ row.action }}</a>
+      {% if row.member %}<details class="followup-log"><summary class="text-link">Log contact</summary>
+        <form method="post" class="form">{% csrf_token %}<input type="hidden" name="member" value="{{ row.member.pk }}"><input type="hidden" name="issue" value="{{ show }}">
+          <div class="field"><label for="ch{{ forloop.counter }}">How</label><select id="ch{{ forloop.counter }}" name="channel">{% for value, label in channels %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="nt{{ forloop.counter }}">Note <span class="optional">(optional)</span></label><input id="nt{{ forloop.counter }}" name="note" maxlength="300"></div>
+          <label class="choice"><input type="checkbox" name="replied" value="1"><span>They replied</span></label>
+          <div class="field"><label for="fu{{ forloop.counter }}">Follow up on <span class="optional">(optional)</span></label><input id="fu{{ forloop.counter }}" type="date" name="follow_up"></div>
+          <button class="button small">Save</button></form></details>{% endif %}</div>
+  </li>{% endfor %}</ul>
+  {% else %}<p class="empty">{% icon "circle-check" %}<span>Nobody in this queue right now.</span></p>{% endif %}
+</section>
+{% endblock %}

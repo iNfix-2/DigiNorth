@@ -1,0 +1,28 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui %}
+{% block back %}<a class="back-link" href="{{ back }}">{% icon "arrow-left" %}{{ back_label }}</a>{% endblock %}
+{% block header_action %}<div class="actions"><a class="button" href="{% url 'invitations:new' %}">{% icon "user-round-plus" %}Invite a member</a></div>{% endblock %}
+{% block content %}
+{% include "people/invitation_local_notice.html" %}
+<section class="panel" aria-label="Invitations">
+  <nav class="tabs" aria-label="Invitation lists">{% for key, name, count in stages %}<a href="?{% if key %}status={{ key }}{% endif %}"{% if key == status %} aria-current="page"{% endif %}>{{ name }}<span class="tab-count">{{ count }}</span></a>{% endfor %}</nav>
+  <form class="filters" method="get" role="search">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <div class="filter-line"><div class="search">{% icon "search" %}<input type="search" name="q" maxlength="120" value="{{ filter }}" aria-label="Search invitations" placeholder="Name or email"></div><button class="button quiet" type="submit">Search</button></div></form>
+  {% if filter %}<p class="filter-note">{{ page.paginator.count }} result{{ page.paginator.count|pluralize }}<a href="?{% if status %}status={{ status }}{% endif %}">Clear search</a></p>{% endif %}
+  {% if page.object_list %}<ul class="records">{% for item in page %}{% with person=item.first_name|add:" "|add:item.last_name %}<li><div>
+    <span class="avatar" aria-hidden="true">{{ person|default:item.email|initials }}</span>
+    <div class="record-main"><strong>{% if item.first_name or item.last_name %}{{ person }}{% else %}{{ item.email }}{% endif %}</strong>
+      <span class="record-facts"><span>{% icon "mail" %}<span>{{ item.email|readable }}</span></span>{% if item.role != "member" %}<span>{% icon "shield-check" %}{{ item.get_role_display }}</span>{% endif %}
+        <span>{% icon "clock" %}{% if item.accepted_at %}{{ item.accepted_at|said:"Joined" }}{% elif item.sent_at %}{{ item.sent_at|said:"Sent" }}{% else %}{{ item.created|said:"Started" }}{% endif %}</span>
+        {% if item.status == "outstanding" and item.expires_at %}<span>{% icon "hourglass" %}{{ item.expires_at|said:"Link works until" }}</span>{% endif %}
+        {% if item.status != "accepted" %}<span>{% icon "user-round" %}By {{ item.invited_by.identity.user.get_full_name|default:item.invited_by.identity.email }}</span>{% endif %}</span>
+      {% if item.status == "outstanding" %}{% if item.email_status == "failed" or item.email_status == "uncertain" or item.email_status == "suppressed" %}<div class="record-note is-late">{% if item.email_status == "failed" %}The email was not sent.{% elif item.email_status == "uncertain" %}We could not confirm that the email was sent.{% else %}This address does not accept our email. Check it with them, then cancel this invitation and send a new one.{% endif %}{% if item.delivery_error %}<details class="plain-details"><summary>Technical details</summary><p>{{ item.delivery_error }}</p></details>{% endif %}</div>{% elif item.email_status == "delivered" %}<span class="record-note">The email reached their inbox.</span>{% endif %}{% endif %}</div>
+    <span class="record-state"><span class="tag {{ item.get_status_display|tone }}">{% if item.status == "outstanding" %}Waiting{% elif item.status == "revoked" %}Cancelled{% else %}{{ item.get_status_display }}{% endif %}</span></span>
+    <div class="row-actions">
+      {% if item.status == "draft" %}<a class="button quiet small" href="{% url 'invitations:edit' item.pk %}">Edit</a><form method="post" action="{% url 'invitations:action' item.pk 'send' %}" data-confirm="Send this invitation to {{ item.email }}?">{% csrf_token %}<button class="button small">Send</button></form>
+      {% elif item.status == "outstanding" %}{% if item.email_status == "failed" or item.email_status == "uncertain" %}<form method="post" action="{% url 'invitations:action' item.pk 'retry' %}" data-confirm="Send a new link to {{ item.email }}?">{% csrf_token %}<button class="button small">Try again</button></form>{% elif item.email_status == "sent" or item.email_status == "delivered" %}<form method="post" action="{% url 'invitations:action' item.pk 'resend' %}" data-confirm="Send a new link to {{ item.email }}? The old link will stop working.">{% csrf_token %}<button class="button quiet small">Send again</button></form>{% endif %}
+      <form method="post" action="{% url 'invitations:action' item.pk 'revoke' %}" data-confirm="Cancel the invitation for {{ item.email }}? Their link will stop working.">{% csrf_token %}<button class="button danger small">Cancel</button></form>
+      {% elif item.status == "expired" %}<form method="post" action="{% url 'invitations:action' item.pk 'renew' %}" data-confirm="Send a new link to {{ item.email }}?">{% csrf_token %}<button class="button quiet small">Send a new link</button></form>{% endif %}</div>
+  </div></li>{% endwith %}{% endfor %}</ul>{% else %}<p class="empty">{% icon "mail" %}<span>{% if filter %}Nobody matches that name or email.{% else %}No invitations here.{% endif %}</span></p>{% endif %}
+  {% include "components/pager.html" with pager_label="Invitation pages" %}
+</section>
+{% endblock %}

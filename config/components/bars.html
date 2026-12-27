@@ -1,0 +1,4 @@
+{% comment %}Amounts side by side. Takes chart as (label, number) pairs and heading.{% endcomment %}{% load ui %}
+{% with peak=chart|largest %}<ul class="bars" aria-label="{{ heading }}">
+  {% for label, value in chart %}<li><span>{{ label }}</span><b>{{ value }}</b><i style="--size:{{ value|percent_of:peak }}%" aria-hidden="true"></i></li>{% endfor %}
+</ul>{% endwith %}

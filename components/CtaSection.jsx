@@ -92,14 +92,14 @@ export default function CtaSection({ onOpenRegister }) {
 
         {/* Action Button */}
         <div className="mt-8">
-          <button
-            onClick={onOpenRegister}
+          <a
+            href="/hackathon/submit/"
             onMouseEnter={registerBtn.startScramble}
-            className="button-enchanced is-primary !py-4 !px-10 text-sm sm:text-base font-bold shadow-2xl transition-all duration-200 active:scale-95 cursor-pointer"
+            className="button-enchanced is-primary !py-4 !px-10 text-sm sm:text-base font-bold shadow-2xl transition-all duration-200 active:scale-95 cursor-pointer inline-flex items-center"
           >
             <span>{registerBtn.displayText}</span>
             <ArrowRight className="ml-2 h-4 w-4" />
-          </button>
+          </a>
         </div>
 
       </div>

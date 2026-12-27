@@ -1,0 +1,11 @@
+{% extends "layouts/base_auth.html" %}
+{% load ui %}
+{% block title %}{{ state }}{% endblock %}
+{% block content %}
+  <header class="auth-heading"><h1 id="auth-title">{{ state }}</h1><p>{{ message }}</p></header>
+  {% if state == "Account activated" %}<a class="button next wide" href="{% url 'login' %}">Go to sign in{% icon "arrow-right" %}</a>
+  {% elif sign_out %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="button next wide">{% icon "log-out" %}Sign out</button></form>
+  {% elif link %}<a class="button next wide" href="{{ link.1 }}">{{ link.0 }}{% icon "arrow-right" %}</a>
+  {% elif user.is_authenticated %}<a class="button quiet wide" href="{% url 'dashboard' %}">Open my dashboard</a>
+  {% else %}<a class="button quiet wide" href="{% url 'index' %}">Go to the home page</a>{% endif %}
+{% endblock %}
