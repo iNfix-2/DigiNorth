@@ -17,7 +17,7 @@
       <span class="m-dotcell" aria-hidden="true">{% if not item.read %}<i></i>{% endif %}</span>
       <span><b>{{ item.title }}</b>{% if item.body %}<small>{{ item.body|truncatechars:160 }}</small>{% endif %}<small class="m-when">{% if not item.read %}<span class="visually-hidden">Unread · </span>{% endif %}{{ item.created|since }}</small></span>
       {% icon "chevron-right" %}</button></form></li>{% endfor %}</ul>
-  {% else %}<div class="m-empty-state m-empty-inner"><span class="m-circle">{% icon "bell" %}</span><p>{% if show == "needs" %}Nothing needs you right now.{% elif unread %}You're up to date.{% else %}No notifications here yet. When someone replies to you or your work is reviewed, it appears here.{% endif %}</p></div>{% endif %}
+  {% else %}<div class="m-empty-state m-empty-inner">{% spot "inbox" "bell" %}<p>{% if show == "needs" %}Nothing needs you right now.{% elif unread %}You're up to date.{% else %}No notifications here yet. When someone replies to you or your work is reviewed, it appears here.{% endif %}</p></div>{% endif %}
   {% if page.paginator.num_pages > 1 %}<nav class="m-pair m-pad" aria-label="Pages">
     {% if page.has_previous %}<a class="m-btn outline sm" href="?{% if show %}show={{ show }}&{% endif %}page={{ page.previous_page_number }}">{% icon "chevron-left" %}Newer</a>{% else %}<span></span>{% endif %}
     <span class="m-subtle">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>

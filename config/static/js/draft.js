@@ -8,7 +8,13 @@
   const memory = "draft:" + form.dataset.url;
   let timer = null, dirty = false, busy = false, again = false;
 
-  const say = (text) => { if (status) status.textContent = text; };
+  const say = (text) => {
+    if (!status) return;
+    status.textContent = text;
+    // A small tick that pops in on each save (member.css, illustrations switch). Cleared first so it replays.
+    status.dataset.state = "";
+    if (text.startsWith("Saved at")) { void status.offsetWidth; status.dataset.state = "saved"; }
+  };
   const version = () => form.querySelector("[data-draft-version]").value;
   const setVersion = (value) => document.querySelectorAll("[data-draft-version]").forEach((input) => { input.value = value; });
   const fields = () => Array.from(form.querySelectorAll("textarea, input[type=text], input[type=url], input[type=checkbox]"));
@@ -79,6 +85,28 @@
     say("Couldn't save. Retry");
     if (retry) retry.hidden = false;
   }
+
+  // Week 1 help: a starter tap puts the first words of a sentence in its box, for the member to finish. Their own words
+  // are never replaced: a box changes only when it is empty or still holds just another starter.
+  const taps = Array.from(form.querySelectorAll("[data-fill]"));
+  const bare = new Set(taps.map((tap) => tap.dataset.text.trim()));
+  taps.forEach((tap) => tap.addEventListener("click", () => {
+    const box = Array.from(form.elements).find((el) => el.name === tap.dataset.fill && el.type !== "hidden");
+    if (!box) return;
+    const now = box.value.trim();
+    if (!now || bare.has(now)) {
+      box.value = tap.dataset.text;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  }));
+  // The starts for "Who faces the problem?" follow the area tapped; with no row for that area, the general row shows.
+  form.querySelectorAll("fieldset.m-chips input[type=radio]").forEach((radio) => radio.addEventListener("change", () => {
+    const rows = Array.from(form.querySelectorAll('[data-starters="who"]'));
+    const own = rows.some((row) => row.dataset.area === radio.value);
+    rows.forEach((row) => { row.hidden = own ? row.dataset.area !== radio.value : Boolean(row.dataset.area); });
+  }));
 
   form.addEventListener("input", () => { dirty = true; remember(); say("Not saved yet"); schedule(1500); });
   form.addEventListener("change", () => { dirty = true; remember(); schedule(800); });

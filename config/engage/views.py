@@ -425,5 +425,11 @@ def open_notice(request, pk):
     if item.kind in p.KINDS and p.records(workspace, item.kind).filter(pk=item.target).exists():
         if item.kind == "member" and local:
             return redirect(item.link)
+        if item.kind == "task":
+            # A member's own task opens their writing page (switch work_links); everyone else gets the record page.
+            from .drafts import member_task_link
+            url = member_task_link(workspace, p.records(workspace, "task").get(pk=item.target))
+            if url:
+                return redirect(url)
         return redirect("operations:detail", kind=item.kind, pk=item.target)
     return redirect("operations:inbox")

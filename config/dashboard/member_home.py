@@ -47,6 +47,12 @@ NEXT_SECTION = {
     "bring": "Add your skills and learning goals to your Week 1 draft.",
     "feedback": "Add who gave you feedback and your next step to finish your Week 1 draft.",
 }
+# The lighter Week 1 (switch week1_light) asks for less, so Home says only what's needed: one sentence, a few words, one step.
+NEXT_SECTION_LIGHT = {
+    "problem": "Tap an area and write one sentence about a problem you've seen.",
+    "bring": "Say what you'd like to learn, in a few words.",
+    "feedback": "Write one small next step. Then you can submit your Week 1.",
+}
 
 
 def action(kind, title, detail, url, label, minutes, why=""):
@@ -154,7 +160,12 @@ def pick(workspace, progress_row=None, now=None):
                           "Review my work", 3, why)
         index = first_unfinished(started)
         if started.form == "week1":
-            title, detail = "Continue your problem map", NEXT_SECTION.get(steps_of(started)[index]["key"], "")
+            step = steps_of(started)[index]
+            if step.get("light"):
+                title = "One part left in your Week 1" if done == total - 1 else "Continue your problem map"
+                detail = NEXT_SECTION_LIGHT.get(step["key"], "")
+            else:
+                title, detail = "Continue your problem map", NEXT_SECTION.get(step["key"], "")
         else:
             title, detail = "Continue your draft", f"{started.task.title} · {done} of {total} sections drafted"
         return action("draft", title, detail, draft_url(started.task) + (f"?step={index}" if not started.task.report else ""),

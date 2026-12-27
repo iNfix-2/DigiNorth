@@ -17,7 +17,7 @@
   <script defer src="{% static 'js/alerts.js' %}" data-alerts="{% url 'engage-alerts' %}" data-worker="{% url 'engage-alerts-worker' %}" data-icon="{% static 'images/diginorth-email-logo.png' %}"></script>
   {% block extra_assets %}{% endblock %}
 </head>
-<body{% if workspace.role == "member" %} class="m-ui{% block body_class %}{% endblock %}"{% endif %}>
+<body{% if workspace.role == "member" %} class="m-ui{% lively %}{% block body_class %}{% endblock %}"{% endif %}>
   {% guide_frame as frame %}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {% if workspace.role == "member" %}{% member_menu as menu %}{% include "member/sidebar.html" %}{% else %}{% include "components/sidebar.html" %}{% endif %}

@@ -486,6 +486,12 @@ def notice(request, context, pk):
         if item.event_key.startswith("support:") and ":ended:" in item.event_key:
             return redirect("people:index")
         return redirect(item.link or reverse("people:member", args=[item.target]))
+    if item.kind == "task":
+        # A member's own task opens their writing page (switch work_links); everyone else gets the record page.
+        from config.engage.drafts import member_task_link
+        url = member_task_link(workspace, p.records(workspace, "task").get(pk=item.target))
+        if url:
+            return redirect(url)
     return redirect("operations:detail", kind=item.kind, pk=item.target)
 
 

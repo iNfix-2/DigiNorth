@@ -64,9 +64,51 @@ WEEK1_LIGHT = (
 )
 
 
+# Week 1 help (switch week1_starters): taps under a box that put the first words of a sentence in it, for the member to
+# finish in their own words. A box holding only these words doesn't count as written, so nobody is told a part is done
+# when it isn't. The starts for "Who faces the problem?" follow the area tapped above it.
+STARTERS = {
+    "who": ("Students who ", "People in my area who ", "Small business owners who "),
+    "why": ("It matters because ", "It costs them ", "Without a fix, "),
+    "skill": ("I can ", "I'm good at ", "I've already "),
+    "learn": ("I want to learn ", "I'd like to get better at "),
+    "question": ("How do I ", "Who can help me with "),
+    "next": ("This week I'll ask ", "I'll find out ", "I'll try "),
+}
+AREA_WHO = {
+    "School and learning": ("Students who ", "Teachers who ", "Parents who "),
+    "Health": ("Patients who ", "Students who ", "Families who "),
+    "Farming and food": ("Farmers who ", "Traders who ", "Families who "),
+    "Transport": ("Students who ", "Drivers who ", "Commuters who "),
+    "Money and jobs": ("Graduates who ", "Traders who ", "Young people who "),
+    "Power and environment": ("Households that ", "Students in hostels who ", "Shop owners who "),
+}
+BARE = {text.strip() for texts in (*STARTERS.values(), *AREA_WHO.values()) for text in texts}
+
+
 def light_week1():
     from config.behaviour.features import feature
     return feature("week1_light")
+
+
+def starters_on(draft):
+    from config.behaviour.features import feature
+    return draft.form == "week1" and feature("week1_starters")
+
+
+def starter_groups(key, data):
+    """The starter rows under one box: for 'who', one row per area (the tapped area's row shown, the general row when none
+    is tapped); for the other boxes, one row. [] for a box with no starters."""
+    if key not in STARTERS:
+        return []
+    def taps(texts):
+        return [{"text": text, "label": text.strip() + "\u2026"} for text in texts]
+    if key != "who":
+        return [{"area": "", "taps": taps(STARTERS[key]), "shown": True}]
+    chosen = str(data.get("area") or "")
+    rows = [{"area": "", "taps": taps(STARTERS["who"]), "shown": chosen not in AREA_WHO}]
+    rows += [{"area": area, "taps": taps(texts), "shown": area == chosen} for area, texts in AREA_WHO.items()]
+    return rows
 WRITABLE = (m.Task.Status.ASSIGNED, m.Task.Status.PROGRESS, m.Task.Status.REVISION)
 
 
@@ -97,21 +139,26 @@ def filled(data, key):
     return bool(str(data.get(key) or "").strip())
 
 
+def written(data, key):
+    """Filled with the member's own words: a box holding only a sentence starter is not written yet."""
+    return filled(data, key) and str(data.get(key)).strip() not in BARE
+
+
 def step_done(step, data):
     key = step["key"]
     if step.get("light"):
         if key == "problem":
-            return filled(data, "why") or filled(data, "who")
+            return written(data, "why") or written(data, "who")
         if key == "bring":
-            return filled(data, "learn") and (filled(data, "skill") or bool(data.get("exploring")))
+            return written(data, "learn") and (written(data, "skill") or bool(data.get("exploring")))
         if key == "feedback":
-            return filled(data, "next")
+            return written(data, "next")
     if key == "problem":
-        return filled(data, "who") and filled(data, "why")
+        return written(data, "who") and written(data, "why")
     if key == "bring":
-        return filled(data, "learn") and filled(data, "question") and (filled(data, "skill") or bool(data.get("exploring")))
+        return written(data, "learn") and written(data, "question") and (written(data, "skill") or bool(data.get("exploring")))
     if key == "feedback":
-        return filled(data, "next") and (filled(data, "peer") or filled(data, "facilitator"))
+        return written(data, "next") and (written(data, "peer") or written(data, "facilitator"))
     return filled(data, "notes")
 
 
@@ -171,6 +218,17 @@ def my_task(workspace, pk):
     if task.assignee_id != workspace.pk:
         raise PermissionDenied
     return task
+
+
+def member_task_link(workspace, task):
+    """Where a member's own task opens from a notice or an email (switch work_links): their writing page, at the feedback
+    when the work was sent back. The page itself shows the hand-in once work is submitted. None when the switch is off,
+    for staff and anyone else's task, and for an activity report (which has its own form)."""
+    from config.behaviour.features import feature
+    if not feature("work_links") or workspace.role != Role.MEMBER or task.assignee_id != workspace.pk or task.report:
+        return None
+    url = reverse("work-draft", args=[task.pk])
+    return url + "#feedback" if task.status == m.Task.Status.REVISION else url
 
 
 def open_draft(workspace, task):
@@ -242,7 +300,7 @@ def save(draft, data, version, step=None):
         if changed:
             row.version += 1
         row.save()
-    if changed and any(filled(data, key) for key in keys_of(steps_of(row)) if key not in ("link", "exploring", "self_reported")):
+    if changed and any(written(data, key) for key in keys_of(steps_of(row)) if key not in ("link", "exploring", "self_reported")):
         # One 'started a draft' milestone per task, however many times it saves.
         participation.record(row.author, "draft", "task", row.task_id, key=f"draft:{row.task_id}:{row.author_id}")
     return True, row
@@ -276,7 +334,8 @@ def page_context(request, context, task, draft, index):
         "task": task, "draft": draft, "steps": [{"name": item["name"], "done": step_done(item, data), "current": n == index, "n": n}
                                                 for n, item in enumerate(steps)],
         "step": step, "index": index, "last": index == len(steps) - 1, "data": data,
-        "fields": [{"key": key, "label": label, "hint": hint, "top": top, "value": data.get(key, "")} for key, label, hint, top in step["fields"]],
+        "fields": [{"key": key, "label": label, "hint": hint, "top": top, "value": data.get(key, ""),
+                    "starters": starter_groups(key, data) if starters_on(draft) else []} for key, label, hint, top in step["fields"]],
         "flag": step.get("flag"), "flag_on": bool(data.get(step["flag"][0])) if step.get("flag") else False,
         "chips": {"key": step["chips"][0], "label": step["chips"][1], "value": data.get(step["chips"][0], ""),
                   "options": step["chips"][2]} if step.get("chips") else None,

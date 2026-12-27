@@ -1,4 +1,4 @@
-{% extends "member/page.html" %}{% load ui %}
+{% extends "member/page.html" %}{% load ui member_shell %}
 {% block tools %}{% if preview %}<a class="m-link" href="{% url 'portfolio' %}">{% icon "x" %}Exit preview</a>{% else %}<a class="m-link" href="?preview=1">{% icon "eye" %}Preview as a member</a>{% endif %}{% endblock %}
 {% block content %}
 <div class="m-stack">
@@ -14,7 +14,7 @@
   <section class="m-card m-pad m-stacks" aria-labelledby="contributions">
     <h2 id="contributions">Contributions</h2>
     {% for entry in entries %}{% include "member/parts/portfolio_entry.html" with readonly=preview %}{% empty %}
-    <div class="m-empty-state m-empty-inner"><span class="m-circle">{% icon "inbox" %}</span><p><b>No shared work yet</b><br>{% if preview %}Only entries visible to the community appear here.{% else %}Add a reviewed task or a project contribution.{% endif %}</p>
+    <div class="m-empty-state m-empty-inner">{% spot "celebrate" "inbox" %}<p><b>No shared work yet</b><br>{% if preview %}Only entries visible to the community appear here.{% else %}Add a reviewed task or a project contribution.{% endif %}</p>
       {% if not preview %}<a class="m-link" href="{% url 'open-projects' %}">Explore projects</a>{% endif %}</div>{% endfor %}
   </section>
 

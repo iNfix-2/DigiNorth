@@ -14,7 +14,7 @@
       {% else %}<span class="m-tag">{% icon "calendar-days" %}Next get-together</span><h3>{{ starter.item.title }}</h3><p>{{ starter.item.starts|when }}</p>
       <div><a class="m-btn soft" href="{% url 'operations:detail' 'meeting' starter.item.pk %}">See the details</a></div>{% endif %}</section>{% endif %}
     {% for post in posts %}{% include "member/parts/post.html" %}{% empty %}
-      <section class="m-card m-empty-state"><span class="m-circle">{% icon "message-square" %}</span><p>{% if show == "all" or show == "foryou" %}Nothing here yet. Be the first: say hello, tell people what you're learning or what you'd like to build.{% elif show == "mine" %}You haven't posted yet.{% elif show == "answer" %}Every post has a reply. Thank you!{% else %}No posts of this kind yet.{% endif %}</p></section>
+      <section class="m-card m-empty-state">{% spot "hello" "message-square" %}<p>{% if show == "all" or show == "foryou" %}Nothing here yet. Be the first: say hello, tell people what you're learning or what you'd like to build.{% elif show == "mine" %}You haven't posted yet.{% elif show == "answer" %}Every post has a reply. Thank you!{% else %}No posts of this kind yet.{% endif %}</p></section>
     {% endfor %}
     {% if page.paginator.num_pages > 1 %}<nav class="m-pair" aria-label="Pages">
       {% if page.has_previous %}<a class="m-btn outline sm" href="?show={{ show }}&page={{ page.previous_page_number }}">{% icon "chevron-left" %}Newer</a>{% else %}<span></span>{% endif %}

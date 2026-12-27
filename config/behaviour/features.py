@@ -45,6 +45,18 @@ FEATURES = {
     "week1_light": (True, "Lighter Week 1",
                     "Week 1 part 1 starts by tapping a problem area and needs one sentence; part 3 needs only your next "
                     "step, and feedback can be added when someone replies. Saved answers are kept. Off: as before."),
+    "week1_starters": (True, "Week 1 sentence starters",
+                       "Taps under each Week 1 box put the first words of a sentence in it (\"Students who\", \"It matters "
+                       "because\", \"This week I'll ask\") for the member to finish. The starts for who faces the problem follow "
+                       "the area they tapped. A box holding only those first words doesn't count as written. Off: empty boxes, as before."),
+    "work_links": (True, "Task links open the writing page",
+                   "A member's task notice (from the bell, Home or an alert email) and the task links in their weekly email "
+                   "open their writing page, at the feedback when work was sent back, instead of the task's record page. "
+                   "Staff links don't change. Off: the record page, as before."),
+    "illustrations": (True, "Pictures, icons and gentle motion on member pages",
+                      "Member pages show drawings on Home and on empty pages, an icon beside each page title, icons on the Week 1 "
+                      "areas, and small movements when something is saved, cheered or handed in. Motion is left out for anyone "
+                      "whose device asks for less motion. Off: the member pages look as they did before."),
     "project_start": (True, "Members can start a project",
                       "A Start a project button on Projects: a name, one or two sentences, who they need. The team's space "
                       "works at once; it shows in Projects after the DigiNorth team's quick look (Insights, New projects). "

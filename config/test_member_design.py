@@ -48,7 +48,8 @@ class MemberDesignTests(TestCase):
         self.use(self.member)
         page = self.home()
         html = page.content.decode()
-        self.assertIn('class="m-ui m-home"', html)
+        # 'm-lively' comes from the illustrations switch (on by default); test_visual checks it on and off.
+        self.assertIn('class="m-ui m-lively m-home"', html)
         self.assertContains(page, "css/member.css")
         labels = ["Home", "My work", "Community", "Projects", "Meetings", "Programs", "People", "My portfolio", "Saved", "Settings",
                   "Help &amp; support"]
@@ -80,7 +81,8 @@ class MemberDesignTests(TestCase):
         act = home["action"]
         self.assertEqual((act["kind"], act["title"], act["label"], act["minutes"]),
                          ("draft", "Continue your problem map", "Continue my draft", 3))
-        self.assertEqual(act["detail"], "Add your skills and learning goals to your Week 1 draft.")
+        # The lighter Week 1 (on by default) asks only for a few words here; the full wording is tested in test_week1_help.
+        self.assertEqual(act["detail"], "Say what you'd like to learn, in a few words.")
         self.assertTrue(act["url"].endswith("?step=1"))
         work = home["progress"]
         self.assertEqual((work["week"], work["title"], work["status"], work["percent"]), ("Week 1", "Problem mapping", "1 of 3 sections drafted", 33))

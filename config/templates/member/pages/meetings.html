@@ -1,4 +1,4 @@
-{% extends "member/page.html" %}{% load ui %}
+{% extends "member/page.html" %}{% load ui member_shell %}
 {% block content %}
 {% if focus %}<div class="m-columns">
   <div class="m-stack">
@@ -26,5 +26,5 @@
   </div>
 </div>
 {% for row in others %}{% include "member/parts/rsvp_dialog.html" %}{% endfor %}{% if not focus.cancelled and not focus.past %}{% include "member/parts/rsvp_dialog.html" with row=focus %}{% endif %}
-{% else %}<section class="m-card m-empty-state"><span class="m-circle">{% icon "calendar-days" %}</span><p>Waiting for the team to schedule the next meeting. It will appear here.</p></section>{% endif %}
+{% else %}<section class="m-card m-empty-state">{% spot "calendar" "calendar-days" %}<p>Waiting for the team to schedule the next meeting. It will appear here.</p></section>{% endif %}
 {% endblock %}
