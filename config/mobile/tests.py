@@ -753,6 +753,10 @@ class Mobile(TestCase):
             starts=timezone.now() + timedelta(days=2),
             ends=timezone.now() + timedelta(days=2, hours=1),
         )
+        m.Meeting.objects.filter(pk=event.pk).update(flyer=f"flyers/{'a' * 32}.webp", online_url="https://meet.example.test/a")
+        row = self.api(self.a, "events")["items"][0]
+        self.assertEqual((row["about"], row["online"]), ("Practice", "https://meet.example.test/a"))
+        self.assertEqual([row[key].rsplit("/", 1)[1] for key in ("flyer", "flyer_small")], ["full.webp", "small.webp"])
         for answer in ("yes", "yes", "no"):
             self.api(self.a, f"events/{event.pk}", {"attend": answer})
         self.assertFalse(event.registrations.get().confirmed)

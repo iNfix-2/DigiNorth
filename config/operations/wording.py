@@ -67,7 +67,7 @@ FORMS = {
 # Questions asked first. Everything else on these forms waits under More options.
 ESSENTIAL = {
     ("task", "create"): ("title", "description", "assignee", "due"),
-    ("meeting", "create"): ("title", "purpose", "starts", "ends", "format", "location", "online_url", "audience"),
+    ("meeting", "create"): ("title", "purpose", "starts", "ends", "format", "location", "online_url", "audience", "flyer", "homepage"),
 }
 ESSENTIAL["meeting", "edit"] = ESSENTIAL["meeting", "create"]
 ESSENTIAL["meeting", "action-task"] = ("decision", *ESSENTIAL["task", "create"])

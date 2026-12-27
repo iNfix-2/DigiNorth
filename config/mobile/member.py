@@ -671,7 +671,12 @@ def dispatch(request, ws, resource, write):
                         "id": x.pk,
                         "title": x.title,
                         "starts": x.starts,
+                        "ends": x.ends,
                         "location": x.location,
+                        "about": x.description or x.purpose,
+                        "online": x.online_url,
+                        "flyer": x.flyer_url,
+                        "flyer_small": x.flyer_small_url,
                         "registered": x.registrations.filter(
                             participant=ws, confirmed=True
                         ).exists(),

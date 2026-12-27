@@ -181,6 +181,10 @@
 .m-rsvp .m-empty {padding-top:0}
 .m-flyer {position:relative;display:block;min-height:96px;margin:0 20px;border-radius:11px;
   background:#e1f1ff url(../images/member/kaduna.svg) center/cover no-repeat}
+.m-flyer.has-flyer {overflow:hidden;background:#e1f1ff}
+.m-flyer img {display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.m-flyer.is-whole img {aspect-ratio:auto;height:auto}
+.has-flyer .m-daybox {left:auto;right:13px}
 .m-daybox {position:absolute;top:12px;left:13px;width:52px;padding:7px 0 8px;border-radius:10px;background:#fff;box-shadow:0 2px 8px #32508013;
   color:var(--m-blue);font-size:.76rem;font-weight:690;letter-spacing:1px;line-height:1.08;text-align:center}
 .m-daybox b {display:block;margin-top:3px;color:var(--m-ink);font-size:1.5rem;letter-spacing:-1px}

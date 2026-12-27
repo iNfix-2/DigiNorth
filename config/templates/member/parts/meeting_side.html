@@ -1,6 +1,7 @@
 {% load ui static %}<section class="m-card m-rsvp" aria-labelledby="side-{{ row.meeting.pk }}">
   <h2 id="side-{{ row.meeting.pk }}">{{ label|default:"Coming up" }}</h2>
-  <div class="m-flyer" role="img" aria-label="{{ row.meeting.title }}"><span class="m-daybox">{{ row.month }}<b>{{ row.date }}</b></span></div>
+  {% if row.meeting.flyer %}<a class="m-flyer has-flyer is-whole" href="{{ row.meeting.flyer_url }}" target="_blank" rel="noopener"><img src="{{ row.meeting.flyer_small_url }}" alt="Open the {{ row.meeting.title }} flyer"><span class="m-daybox">{{ row.month }}<b>{{ row.date }}</b></span></a>
+  {% else %}<div class="m-flyer" role="img" aria-label="{{ row.meeting.title }}"><span class="m-daybox">{{ row.month }}<b>{{ row.date }}</b></span></div>{% endif %}
   <div class="m-eventbody"><h3><a href="{% url 'operations:detail' 'meeting' row.meeting.pk %}">{{ row.meeting.title }}</a></h3>
     <p class="m-row">{% icon "clock-3" %}{{ row.short }}</p><p class="m-row">{% icon "map-pin" %}{{ row.place }}</p>
     {% if row.cancelled %}<p class="m-row">{% icon "circle-alert" %}This meeting was cancelled</p>

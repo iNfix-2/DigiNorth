@@ -7,7 +7,7 @@ from django.views.generic import RedirectView
 from config.accounts import recovery, views as accounts
 from config.dashboard.views import dashboard
 from config.operations import mail_api as mail
-from config.operations import campaigns, audience_crm
+from config.operations import campaigns, audience_crm, flyers
 from config.operations.shared_mail import mailbox
 from config.people import intake, portal, approvals, followup_queue
 from django.views.generic import TemplateView
@@ -41,6 +41,7 @@ urlpatterns = [
     path("people/community-applications/activity/<uuid:reference>/", portal.activity_history, name="registration-activity"),
     path("people/community-applications/<int:pk>/", portal.detail, name="portal-detail"),
     path("people/community-applications/<int:pk>/proposal/", portal.attachment, name="portal-attachment"),
+    path("events/flyer/<uuid:key>/<slug:size>.webp", flyers.picture, name="meeting-flyer"),
     path("", portal.landing, name="index"),
     path("login/", accounts.sign_in, name="login"),
     path("login/reset/", recovery.reset_request, name="password-reset"),

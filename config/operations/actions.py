@@ -16,7 +16,7 @@ from config.people.access import memberships, visible_members
 from config.people.models import Application, ApplicationStatus, FollowUp, Invitation, Profile, ProgramReference
 from config.people.services import onboarding, record as record_people_action
 
-from . import forms as f, models as m, policies as p, services as s
+from . import flyers, forms as f, models as m, policies as p, services as s
 from .views import workspace_page
 from .wording import DANGER, ESSENTIAL, MORE, REPORT_ORDER, form_words, plain_form
 from .work_files import save_uploads
@@ -26,7 +26,7 @@ TASK_FIELDS = ("title", "description", "starts", "instructions", "deliverable", 
                "project", "milestone", "campaign", "partnership", "team_visible")
 ROOT_FORMS = {
     "meeting": (m.Meeting, ("title", "description", "purpose", "meeting_type", "format", "starts", "ends",
-                           "timezone_name", "location", "online_url", "audience", "coordinators", "agenda", "summary", "minutes", "cancelled", "status")),
+                           "timezone_name", "location", "online_url", "audience", "homepage", "coordinators", "agenda", "summary", "minutes", "cancelled", "status")),
     "cohort": (m.Cohort, ("title", "version", "starts", "ends", "capacity", "coordinators", "status")),
     "project": (m.Project, ("title", "objectives", "stage", "lead", "mentor", "repository", "demo_url")),
     "campaign": (m.Campaign, ("title", "objectives", "audience", "location", "starts", "ends", "ambassadors", "status")),
@@ -109,9 +109,15 @@ def configure(workspace, request, kind, op, item):
             form.initial.setdefault("meeting_type", "general")
             for name in ("status", "format", "meeting_type", "timezone_name"):
                 form.fields[name].required = False
+            form.fields["flyer"] = flyers.FlyerField(item.flyer_small_url if item else "")
+            form.fields["homepage"].help_text = (
+                "Anyone can see its title, flyer, description, time and place on the homepage, and everyone in this "
+                "workspace gets it in the app. The online link is only shown to members.")
         def store(actor, data):
             p.require_manager(actor, module)
             if kind == "meeting":
+                if data["homepage"]:  # A meeting the public can see is open to every member too.
+                    data["audience"] = m.Meeting.Audience.SCOPE
                 data["status"] = data.get("status") or m.Meeting.Status.SCHEDULED
                 data["format"] = data.get("format") or m.Meeting.Format.PHYSICAL
                 data["meeting_type"] = data.get("meeting_type") or "general"
@@ -135,6 +141,8 @@ def configure(workspace, request, kind, op, item):
             for field in fields:
                 if not model_class._meta.get_field(field).many_to_many:
                     setattr(record, field, data[field])
+            if kind == "meeting" and data["flyer"] is not None:  # None: no new picture. False: remove it.
+                flyers.put(record, data["flyer"])
             if kind == "cohort" and record.pk and record.capacity < record.enrollments.count():
                 raise ValidationError("Capacity cannot be below the current enrollment.")
             record.full_clean(exclude=["scope"] if not record.scope else None)
