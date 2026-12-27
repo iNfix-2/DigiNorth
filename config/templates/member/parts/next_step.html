@@ -1,6 +1,20 @@
 {% load static ui behaviour %}{% comment %}The one action at the top of Home. `act` comes from dashboard/member_home.pick().
 Release 1: when it is the first step, the two short answers are typed right here and the member chooses who sees them.{% endcomment %}
-{% if act.kind == "first-share" %}
+{% if act.kind == "hello" %}
+<section class="m-card m-hero m-first" data-tour="next-step" aria-labelledby="m-next-title">
+  <div class="m-row m-eyebrow"><span class="m-label">{% icon "target" %}Your next step</span><span class="m-vl" aria-hidden="true"></span><span class="m-eyetime">{% icon "clock-3" %}{{ act.minutes }} min</span></div>
+  <h2 id="m-next-title">{{ act.title }}</h2>
+  <p>{{ act.detail }}</p>
+  <form method="post" action="{{ act.url }}" class="m-first-form">{% csrf_token %}
+    <input type="hidden" name="starter" value="hello"><input type="hidden" name="kind" value="update"><input type="hidden" name="back" value="{% url 'dashboard' %}">
+    <label class="m-field">Your hello<textarea name="body" rows="3" maxlength="2600" required>{{ act.text }}</textarea></label>
+    <label class="m-field">One thing you'd like to learn or build here <span class="m-optional">(optional)</span><input name="hello_wish" type="text" maxlength="300" placeholder="For example, a simple app for my department"></label>
+    <p class="m-row m-small m-muted">{% icon "users-round" %}Members and staff of DigiNorth will see it. You can delete it later.</p>
+    <button class="m-btn" type="submit">{% icon "send" %}{{ act.label }}</button>
+  </form>
+  <form method="post" action="{% url 'hello-skip' %}">{% csrf_token %}<button class="m-link" type="submit">Not now</button></form>
+</section>
+{% elif act.kind == "first-share" %}
 <section class="m-card m-hero m-first" data-tour="next-step" aria-labelledby="m-next-title">
   <div class="m-row m-eyebrow"><span class="m-label">{% icon "target" %}Your next step</span><span class="m-vl" aria-hidden="true"></span><span class="m-eyetime">{% icon "clock-3" %}{{ act.minutes }} min</span></div>
   <h2 id="m-next-title">{{ act.title }}</h2>

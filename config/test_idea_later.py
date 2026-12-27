@@ -19,6 +19,12 @@ COMMITMENT = {"motivation": "Collaborate", "hours": 4, "availability": "Flexible
 
 
 class IdeaLaterTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        from config.behaviour.features import set_feature
+        # The longer form (its switch-off path); test_easystart covers the short one.
+        set_feature("short_join", False)
+
     def start(self, email="later@example.test"):
         """Register, set the password from the emailed link, and choose Idea development: the next step is the idea step."""
         personal = {"full_name": "Ada Musa", "email": email, "phone": "+234 800 1234567", "institution": "KASU",

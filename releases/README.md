@@ -19,6 +19,9 @@ release: what it changed and why, how it was tested, and the scripts that put it
 | `2026-12-24-behaviour-release-1` | 24 Dec 16:52 | First step card, first-reply queue and rota, Behaviour dashboard |
 | `2026-12-24-behavioural-intelligence-v2` | 24 Dec 23:22 | Behavioural Intelligence dashboard and read-only assistant |
 | `2026-12-25-learning` | 25 Dec 03:33 | Learn with a mentor: learning paths, mentor requests, shared mentorship spaces, staff Learning page |
+| `2026-12-25-share-links` | 25 Dec 20:23 | Shared links: trackable links for WhatsApp groups, with a report under Engagement |
+| `2026-12-25-find-share-links` | 25 Dec 20:57 | Shared links button on Insights and in search |
+| `2026-12-26-easy-start` | 26 Dec 12:03 | Two-screen registration, hello card, tap-to-answer questions, sentence starters, lighter Week 1, member-started projects with to-dos and invitations |
 
 ## Read before using anything here
 

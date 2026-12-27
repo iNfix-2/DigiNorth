@@ -89,6 +89,26 @@
     form.addEventListener("change", open);
   });
 
+  // Easy start: a starter tap fills in a sentence to finish, unless the member has already written their own words.
+  document.querySelectorAll("form[data-composer]").forEach((form) => {
+    const text = form.querySelector("textarea[name=body]");
+    const kind = form.querySelector("select[name=kind]");
+    const mark = form.querySelector("[data-starter-input]");
+    const buttons = Array.from(form.querySelectorAll("[data-starter]"));
+    if (!text || !buttons.length) return;
+    let last = text.value;
+    buttons.forEach((button) => button.addEventListener("click", () => {
+      const mine = text.value.trim() && text.value !== last;
+      if (!mine) { text.value = button.dataset.text; last = text.value; }
+      if (kind && button.dataset.kind) kind.value = button.dataset.kind;
+      if (mark) mark.value = button.dataset.starter;
+      buttons.forEach((other) => { other.classList.toggle("on", other === button); other.setAttribute("aria-pressed", other === button ? "true" : "false"); });
+      form.classList.add("is-open");
+      text.focus();
+      text.setSelectionRange(text.value.length, text.value.length);
+    }));
+  });
+
   document.querySelectorAll("form[data-composer], form.reply-form").forEach((form) => {
     form.addEventListener("submit", (event) => {
       if (form.classList.contains("is-sending")) { event.preventDefault(); return; }

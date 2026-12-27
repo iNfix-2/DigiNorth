@@ -146,6 +146,12 @@ def create_post(request, workspace, challenge=None):
         if project is None:
             messages.error(request, "You can post updates only for projects you're part of.")
             return None
+        from .projects import held
+        if held(project):
+            # Community is seen by everyone: a project waiting for the team's look (or not listed) stays with its team.
+            messages.error(request, "Updates show in Community once the DigiNorth team has had a quick look at your project. "
+                                    "Until then, use the to-do list to keep your team up to date.")
+            return None
         kind = Post.Kind.PROJECT
     elif kind == Post.Kind.PROJECT:
         kind = Post.Kind.UPDATE
@@ -257,6 +263,33 @@ def starter(workspace):
     return {"kind": "meeting", "item": meeting} if meeting else None
 
 
+# Easy start (switch post_starters): taps above the post box that fill in a sentence to finish. The words are the
+# member's to change; the starter name is only recorded to see which ones help people post.
+STARTERS = {
+    "hello": ("Say hello", "update", ""),
+    "question": ("Ask a question", "question", "I'm stuck on "),
+    "learning": ("What I'm learning", "update", "This week I'm learning "),
+    "teammate": ("Looking for a teammate", "update", "I'm looking for someone who can help with "),
+}
+
+
+def post_starters(workspace, chosen=""):
+    """The starter taps for the member post box, or [] when switched off. Say hello is only offered to someone who has
+    never posted, and its words come from what they told us."""
+    from config.behaviour.features import feature
+    if not feature("post_starters"):
+        return []
+    from config.dashboard.member_home import hello_text
+    rows = []
+    for key, (label, kind, text) in STARTERS.items():
+        if key == "hello":
+            if Post.objects.filter(author=workspace).exists():
+                continue
+            text = hello_text(workspace) + " "
+        rows.append({"key": key, "label": label, "kind": kind, "text": text, "on": key == chosen})
+    return rows
+
+
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -264,11 +297,20 @@ def feed(request):
     context = community_context(request)
     workspace = context["workspace"]
     if request.method == "POST":
+        used = request.POST.get("starter", "")[:20]
+        wish = " ".join(request.POST.get("hello_wish", "").split())[:300].rstrip(" .")
+        if used == "hello" and wish:
+            # Easy start: the optional last line of a hello, typed in its own box, joins the hello as a full sentence.
+            request.POST = request.POST.copy()
+            request.POST["body"] = request.POST.get("body", "").rstrip() + f" One thing I'd like to learn or build here is {wish}."
         post = create_post(request, workspace)
         if post:
+            if used in STARTERS:
+                from config.behaviour.record import once
+                once("post_starter", workspace, "post", post.pk, key=f"post_starter:{post.pk}", detail=used)
             messages.success(request, "Posted. People will see it on the feed, and you'll get a notice when someone replies.")
             return redirect(reverse("community-feed") + f"#post-{post.pk}")
-        return redirect("community-feed")
+        return redirect(request.POST.get("back") if request.POST.get("back") == reverse("dashboard") else "community-feed")
     asked = request.GET.get("show", "")
     show = ALIASES.get(asked, asked)
     if show not in dict(FILTERS):
@@ -291,7 +333,8 @@ def feed(request):
     if context.get("member_page"):
         from config.dashboard.member_home import collaborators
         context["people"] = collaborators(workspace)
-        context["compose"] = bool(request.GET.get("compose") or chosen.isdecimal())
+        context["compose"] = bool(request.GET.get("compose") or chosen.isdecimal() or request.GET.get("start") in STARTERS)
+        context["post_starters"] = post_starters(workspace, request.GET.get("start", ""))
     return render(request, page_for(context, "feed"), {
         **context, **sidebar(workspace), "heading": "Community", "tabs": tabs("feed", workspace),
         "intro": "Share what you're working on, ask for help and cheer each other on.",

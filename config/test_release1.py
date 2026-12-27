@@ -28,6 +28,9 @@ from config.test_people import workspace
 class Release1Tests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        from config.behaviour.features import set_feature
+        # Home before Easy start's hello (its switch-off path); test_easystart covers the hello.
+        set_feature("say_hello", False)
         cls.member = workspace("r1member", Role.MEMBER, Scope.ECOSYSTEM)
         cls.peer = workspace("r1peer", Role.MEMBER, Scope.ECOSYSTEM)
         cls.manager = workspace("r1manager", Role.MANAGEMENT, Scope.ECOSYSTEM)

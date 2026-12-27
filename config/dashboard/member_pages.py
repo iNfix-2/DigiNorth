@@ -221,3 +221,60 @@ def welcome(request):
         "interests": [(name, name.lower() in known) for name in INTERESTS],
         "next": member_destination(request.GET.get("next", "")),
     })
+
+
+def member_workspace(request):
+    from django.core.exceptions import PermissionDenied
+    from config.accounts.models import Role
+    from .layout import workspace_context
+    context = workspace_context(request)
+    if context is None or context["workspace"].role != Role.MEMBER:
+        raise PermissionDenied
+    return context["workspace"]
+
+
+def hello_skip(request):
+    """Easy start: Not now on the hello card. Remembered, so Home moves on to the next step."""
+    from django.shortcuts import redirect
+    from config.behaviour.record import once
+    workspace = member_workspace(request)
+    once("hello_skipped", workspace, key=f"hello_skip:{workspace.pk}")
+    return redirect("dashboard")
+
+
+SKILL_NONE, SKILL_NONE_SAVED = "Nothing yet, I'm here to learn", "Eager to learn"
+
+
+def about_you(request):
+    """Easy start: save one About you answer on the member's profile, or remember that they skipped it."""
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from config.behaviour.record import once
+    from config.people.models import Profile
+    from .member_home import about_questions, words_of
+    workspace = member_workspace(request)
+    row = {item["key"]: item for item in about_questions()}.get(request.POST.get("key", ""))
+    if row is None:
+        return redirect("dashboard")
+    if request.POST.get("op") == "skip":
+        once("about_skipped", workspace, key=f"about_skip:{workspace.pk}:{row['key']}", detail=row["key"])
+        return redirect("dashboard")
+    picked = set(request.POST.getlist("choice"))
+    chosen = [option for option in row["options"] if option in picked]
+    if not chosen:
+        messages.error(request, "Tap an answer first, or press Skip.")
+        return redirect("dashboard")
+    if not row["many"]:
+        chosen = chosen[:1]
+    if row["key"] == "skills":
+        chosen = [option for option in chosen if option != SKILL_NONE] or [SKILL_NONE_SAVED]
+    profile, _ = Profile.objects.get_or_create(identity=workspace.identity)
+    if row["key"] == "interests":
+        listed = {option.lower() for option in row["options"]}
+        chosen += [word for word in words_of(profile.interests) if word.lower() not in listed]
+    top = Profile._meta.get_field(row["field"]).max_length
+    setattr(profile, row["field"], ", ".join(chosen)[:top])
+    profile.save(update_fields=[row["field"], "updated"])
+    once("about_answered", workspace, key=f"about_answer:{workspace.pk}:{row['key']}", detail=row["key"])
+    messages.success(request, "Saved. Thank you.")
+    return redirect("dashboard")

@@ -29,11 +29,13 @@
       <a class="m-link" href="{% url 'community-post' latest.pk %}">{% icon "message-square" %}Discuss this project</a></section>
     {% elif change %}<section class="m-card m-pad m-flow"><h2>What changed</h2><p class="m-copy">{{ change.summary }}</p>
       <a class="m-link" href="{% url 'question' change.question_id %}#change-{{ change.pk }}">{% icon "arrow-right" %}See the update</a></section>{% endif %}
+    {% if space %}{% include "member/parts/team_space.html" %}{% endif %}
   </div>
   <div class="m-stack">
     <section class="m-card m-pad m-flow" aria-labelledby="join-title"><h2 id="join-title">{% if state == "team" %}Your team{% elif state == "lead" %}Your project{% else %}Join the team{% endif %}</h2>
+      {% if waiting_check and state == "lead" %}<p class="m-note">{% icon "eye-off" %}Only your team can see this project for now. It shows in Projects for everyone once the DigiNorth team has taken a quick look.</p>{% endif %}
       <div class="m-faces">{% for person in team|slice:":4" %}{% include "member/parts/face.html" with person=person size=32 %}{% endfor %}</div>
-      <p>{{ project.lead.identity.user.get_full_name|default:"The lead" }} leads this project.{% if opening.looking_for %} {{ opening.looking_for }}{% endif %}{% if contact != project.lead %} {{ contact.identity.user.get_full_name }} replies to newcomers{% if away %} while the lead is away{% endif %}.{% endif %}</p>
+      <p>{{ project.lead.identity.user.get_full_name|default:"The lead" }} leads this project.{% if opening.looking_for %} Looking for: {{ opening.looking_for }}{% endif %}{% if contact != project.lead %} {{ contact.identity.user.get_full_name }} replies to newcomers{% if away %} while the lead is away{% endif %}.{% endif %}</p>
       {% if state == "open" %}<form method="post" action="{% url 'open-projects' %}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="ask"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ here }}">
           <button type="submit" class="m-btn">Ask to join</button>
           <details><summary class="m-link">{% icon "plus" %}Add a note for {{ contact.identity.user.first_name|default:"the lead" }} <span class="m-optional">(optional)</span></summary>
@@ -41,6 +43,9 @@
       {% elif state == "asked" %}<form method="post" action="{% url 'open-projects' %}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="withdraw"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ here }}">
           <div class="m-row m-wrap"><span class="m-tag gold">{% icon "hourglass" %}Request pending</span><span class="m-subtle">Sent {{ join_request.created|date:"j M" }}. {{ contact.identity.user.first_name|default:"The lead" }} will reply here.</span></div>
           <button type="submit" class="m-btn outline">Withdraw request</button></form>
+      {% elif state == "invited" %}<form method="post" action="{% url 'project-team' project.pk %}" class="m-flow">{% csrf_token %}<input type="hidden" name="op" value="invite-answer">
+          <p class="m-okay">{{ join_request.invited_by.identity.user.get_full_name|default:"The lead" }} invited you to join.{% if join_request.message %} “{{ join_request.message }}”{% endif %}</p>
+          <div class="m-row"><button type="submit" name="answer" value="yes" class="m-btn">Join the team</button><button type="submit" name="answer" value="no" class="m-btn outline">Not now</button></div></form>
       {% elif state == "team" %}<p class="m-okay">You're on this team.</p><a class="m-btn soft" href="{% url 'operations:detail' 'project' project.pk %}">{% icon "users-round" %}Open my team</a>
       {% elif state == "lead" %}<a class="m-btn soft" href="{% url 'operations:detail' 'project' project.pk %}">{% icon "folder-kanban" %}Open the project record</a>
       {% elif state == "full" %}<p class="m-note">The team is full for now. You can still try its task or follow its updates.</p>

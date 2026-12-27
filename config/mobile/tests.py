@@ -143,6 +143,79 @@ class Mobile(TestCase):
         self.mentor.save()
         self.api(self.b, "work", status=403)
 
+    def test_home_first_step_private_and_web_resume(self):
+        self.task.due = timezone.now() + timedelta(days=8)
+        self.task.save()
+        action = self.api(self.a, "home")["action"]
+        self.assertEqual(action["firstTask"], self.task.pk)
+        path = f"work/{self.task.pk}/first"
+        data = {"who": "Students", "why": "Miss classes"}
+        self.api(self.a, path, data, 422)
+        self.api(self.a, path, {**data, "audience": "public"}, 422)
+        self.api(self.b, path, {**data, "audience": "community"}, 404)
+        self.assertFalse(e.FirstStep.objects.exists())
+        self.api(self.a, path, {**data, "audience": "private"})
+        self.assertFalse(e.Post.objects.exists())
+        self.assertEqual(e.Draft.objects.get(task=self.task).data["who"], "Students")
+        self.api(self.a, path, {**data, "audience": "community"}, 409)
+        self.assertFalse(e.Post.objects.exists())
+        browser = Client()
+        browser.force_login(self.member.identity.user)
+        self.assertEqual(browser.get("/dashboard/").context["home"]["action"]["kind"], "draft")
+
+    def test_first_step_community_is_atomic_and_replay_safe(self):
+        path = f"work/{self.task.pk}/first"
+        data = {"who": "Students", "why": "Delay", "audience": "community"}
+        with patch("config.engage.first_step.share", return_value=None):
+            self.api(self.a, path, data, 409)
+        self.assertFalse(e.FirstStep.objects.exists())
+        self.assertFalse(e.Draft.objects.filter(task=self.task).exists())
+        key = uuid4()
+        self.api(self.a, path, data, key=key)
+        self.assertTrue(self.api(self.a, path, data, key=key)["replayed"])
+        self.assertEqual(e.FirstStep.objects.get().post, e.Post.objects.get())
+        self.assertIn("Students", e.Post.objects.get().body)
+
+    def test_first_step_does_not_overwrite_existing_work(self):
+        t = f"work/{self.task.pk}"
+        self.api(self.a, t + "/save", {"version": self.api(self.a, t)["version"], "who": "From web"})
+        self.api(self.a, t + "/first", {"who": "Phone", "why": "Delay", "audience": "community"}, 409)
+        self.assertEqual(e.Draft.objects.get().data["who"], "From web")
+        self.assertFalse(e.Post.objects.exists())
+
+    @patch("config.engage.questions.is_on", return_value=True)
+    def test_starter_question_without_project(self, enabled):
+        q = e.Question.objects.create(owner=self.lead, created_by=self.lead, prompt="What changed?", status="open")
+        path = f"questions/{q.pk}"
+        self.assertEqual(self.api(self.a, path)["prompt"], q.prompt)
+        self.api(self.a, path, {"text": "   "}, 422)
+        self.api(self.a, path, {"text": "More buses"})
+        self.assertEqual(self.api(self.a, path)["response"], "More buses")
+        self.assertEqual(self.api(self.b, path)["response"], "")
+        q.status = "closed"
+        q.save()
+        self.api(self.b, path, status=404)
+        self.api(self.a, path, {"text": "late"}, 409)
+        self.assertFalse(self.api(self.a, path)["open"])
+
+    def test_home_personalisation_and_section_counts(self):
+        from config.people.models import Profile
+        from config.dashboard.member_home import unanswered_post
+
+        program = ProgramReference.objects.create(name="Foundations", scope=self.scope)
+        Membership.objects.filter(identity=self.member.identity).update(program=program)
+        Profile.objects.update_or_create(identity=self.member.identity, defaults={"photo": b"photo"})
+        me = self.api(self.a, "me")
+        self.assertEqual(me["program"], "Foundations")
+        self.assertEqual(me["photo"], "cGhvdG8=")
+        self.assertIsNone(self.api(self.b, "me")["photo"])
+        item = self.api(self.a, "work")["items"][0]
+        self.assertEqual(item["progress"], [0, 3])
+        self.assertFalse(e.Draft.objects.filter(author=self.member).exists())
+        other = e.Post.objects.create(author=self.mentor, kind="question", body="A long question " * 12)
+        e.Post.objects.create(author=self.member, kind="question", body="Mine")
+        self.assertEqual(unanswered_post(self.member), other)
+
     def test_work_to_community(self):
         t = f"work/{self.task.pk}"
         d = self.api(self.a, t)
@@ -195,11 +268,27 @@ class Mobile(TestCase):
         self.api(self.a, "learning/complete", {"step": step.pk, "note": "private"})
         self.api(self.a, path + "/entry", {"kind": "question", "body": "Can we talk?"})
         self.api(self.b, path + "/entry", {"kind": "note", "body": "Yes"})
-        messages = self.api(self.a, path)["entries"]
+        snapshot = self.api(self.a, path)
+        messages = snapshot["entries"]
         self.assertEqual(len(messages), 3)
+        poll = path + "?revision=" + snapshot["revision"]
+        same = self.api(self.a, poll)
+        self.assertTrue(same["unchanged"])
+        self.assertNotIn("entries", same)
+        self.assertNotIn("where", same)
+        self.api(self.c, poll, status=404)
+        other = self.api(self.b, poll)
+        self.assertNotEqual(snapshot["revision"], other["revision"])
+        self.assertTrue(other["mentor"])
+        self.assertTrue(other["entries"][-1]["mine"])
+        self.api(self.b, path + "/entry", {"kind": "plan", "body": "Test again"})
+        changed = self.api(self.a, poll)
+        self.assertNotEqual(changed["revision"], snapshot["revision"])
+        self.assertEqual(changed["entries"][-1]["body"], "Test again")
         self.assertNotIn("private", str(messages))
         self.api(self.c, path, status=404)
         self.api(self.b, path + "/end", {"reason": "Finished"})
+        self.api(self.a, poll, status=404)
         self.api(self.a, path + "/entry", {"kind": "note", "body": "late"}, 404)
 
     def project(self, kind):
@@ -441,6 +530,16 @@ class Mobile(TestCase):
             self.api(self.a, path, {"question": q.pk, "text": "late"}, 409)
             self.api(self.a, "ideas/arbitrary-data", {"title": "x"}, 404)
 
+    def test_account_links_are_redacted_in_request_logs(self):
+        import logging
+        from config.invitation_url import RedactInvitationURL
+        for path in ("login/link", "join/account", "invitations/accept", "login/reset/user"):
+            record = logging.LogRecord("django.request", logging.WARNING, "", 0,
+                                       "Bad request %s", (f"/{path}/private-token/?query=private",), None)
+            self.assertTrue(RedactInvitationURL().filter(record))
+            self.assertNotIn("private", record.getMessage())
+            self.assertIn("[redacted]", record.getMessage())
+
     def test_release_link_associations(self):
         import os
 
@@ -454,6 +553,7 @@ class Mobile(TestCase):
             os.environ,
             ANDROID_RELEASE_SHA256=":".join(["AB"] * 32),
             APPLE_APP_PREFIX="TEST123456",
+            DIGINORTH_LINK_VARIANT="production",
         ):
             self.assertEqual(
                 c.get(android).json()[0]["target"]["package_name"],
@@ -463,6 +563,14 @@ class Mobile(TestCase):
                 c.get(apple).json()["applinks"]["details"][0]["appID"],
                 "TEST123456.net.diginorth.mobile",
             )
+
+            with patch.dict(os.environ, DIGINORTH_LINK_VARIANT="preview"):
+                with self.settings(PUBLIC_BASE_URL="https://testserver"):
+                    self.assertEqual(c.get(android).json()[0]["target"]["package_name"], "net.diginorth.mobile.expopreview")
+                    self.assertEqual(c.get(apple).json()["applinks"]["details"][0]["appID"], "TEST123456.net.diginorth.mobile.expopreview")
+                with self.settings(PUBLIC_BASE_URL="https://diginorth.net", ALLOWED_HOSTS=["diginorth.net"]):
+                    self.assertEqual(c.get(android, HTTP_HOST="diginorth.net").status_code, 404)
+                    self.assertEqual(c.get(apple, HTTP_HOST="diginorth.net").status_code, 404)
 
     def test_failed_login_counts_survive_domain_rollback(self):
         with patch("config.accounts.throttle.EMAIL_PER_IP_LIMIT", 1):

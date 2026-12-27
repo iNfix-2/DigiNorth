@@ -4,13 +4,15 @@ from zoneinfo import ZoneInfo
 
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
+from django.core.serializers.json import DjangoJSONEncoder
+from django.utils.crypto import salted_hmac
 from django.http import Http404
 from django.utils import timezone
 
 from config.behaviour.features import feature
 from config.behaviour.record import once
 from config.dashboard.member_home import pick
-from config.engage import community, drafts, first_step, points, models as e
+from config.engage import community, drafts, first_step, points, questions, models as e
 from config.learning import services as s, models as l
 from config.operations import models as m, policies as p, services as ops
 from config.people import onboarding, views
@@ -25,6 +27,16 @@ def work(request, ws, pk, op, write):
     d = request.POST
     task = drafts.my_task(ws, pk)
     task = p.locked_records(ws, "task").get(pk=task.pk)
+    if op == "first":
+        offered = first_step.can_offer(ws)
+        check(offered and offered.pk == pk, "Your Week 1 draft changed. Open My work to review it.")
+        who, why = (" ".join(d.get(k, "").split()) for k in ("who", "why"))
+        check(0 < len(who) <= first_step.LONGEST and 0 < len(why) <= first_step.LONGEST,
+              "Write both answers in 800 characters or fewer each.", 422)
+        audience = d.get("audience")
+        check(audience in e.FirstStep.Audience.values, "Choose who can see it.", 422)
+        first_step.save_first(ws, task, who, why, audience)
+        return {"id": pk}
     draft = drafts.open_draft(ws, task)
     step = e.FirstStep.objects.filter(workspace=ws, task=task).first()
     if not write:
@@ -237,7 +249,7 @@ def learning(ws, d, op, write):
     return {}
 
 
-def mentoring(ws, d, pk, op, write):
+def mentoring(ws, d, pk, op, write, revision=None):
     if not feature("learning"):
         raise PermissionDenied
     rows = l.Mentorship.objects.filter(
@@ -257,9 +269,11 @@ def mentoring(ws, d, pk, op, write):
                 for x in rows
             ]
         }
-    x = rows.select_for_update().get(pk=pk)
+    x = (rows.select_for_update() if write else rows.select_related("request")).get(pk=pk)
     if not write:
-        return {
+        result = {
+            "id": x.pk,
+            "mentor": x.mentor_id == ws.pk,
             "name": s.name_of(s.other(x, ws)),
             "goal": x.request.goal,
             "status": x.status,
@@ -276,6 +290,16 @@ def mentoring(ws, d, pk, op, write):
                 for a in reversed(list(x.entries.order_by("-pk")[:80]))
             ],
         }
+        # Check access before comparing the caller's last view. Bind the revision to
+        # the workspace and full projection, including edits, removals and meetings.
+        stamp = salted_hmac(
+            "mobile.mentorship",
+            DjangoJSONEncoder(sort_keys=True).encode([ws.pk, result]),
+            algorithm="sha256",
+        ).hexdigest()
+        if revision == stamp:
+            return {"unchanged": True, "revision": stamp}
+        return {**result, "revision": stamp}
     if op == "answer":
         check(d["decision"] in ("accept", "decline"), "Choose a decision.", 422)
         s.answer_match(ws, x, d["decision"] == "accept", d.get("reason"))
@@ -364,6 +388,36 @@ def posts(request, ws, pk, op, write):
     raise Http404
 
 
+def question_data(ws, q):
+    answer = q.answers.filter(member=ws).first()
+    return {
+        "id": q.pk,
+        "prompt": q.prompt,
+        "detail": q.detail,
+        "choices": q.options(),
+        "text": q.allow_text or not q.options(),
+        "choice": answer.choice if answer else "",
+        "response": answer.text if answer else "",
+    }
+
+
+def submit_answer(request, ws, item):
+    d = request.POST
+    check(item.is_live() and questions.is_on("rhythm"), "This question has closed.")
+    options = item.options()
+    check(
+        d.get("choice") in options if options else bool(d.get("text", "").strip()),
+        "Choose or write an answer.",
+        422,
+    )
+    check(
+        len(d.get("text", "")) <= 1000,
+        "Keep your answer under 1,000 characters.",
+        422,
+    )
+    questions.answer(request, ws, item, item.answers.filter(member=ws).first())
+
+
 def dispatch(request, ws, resource, write):
     d = request.POST
     route, _, rest = resource.partition("/")
@@ -390,6 +444,21 @@ def dispatch(request, ws, resource, write):
     if route == "learning":
         return learning(ws, d, key, write)
     pk = int(key or 0)
+    if route == "questions":
+        rows = e.Question.objects
+        item = (rows.select_for_update() if write else rows).get(pk=pk)
+        if item.project_id and (item.project.scope != ws.scope or item.project.demo != ws.identity.development_only):
+            raise Http404
+        if not questions.visible(ws, item):
+            raise Http404
+        if write:
+            submit_answer(request, ws, item)
+            return {"id": pk}
+        return {
+            **question_data(ws, item),
+            "audience": questions.audience(item),
+            "open": item.is_live() and questions.is_on("rhythm"),
+        }
     if route == "feedback":
         rows = e.FeedbackRequest.objects.filter(recipient=ws, state="requested")
         if not write:
@@ -407,7 +476,7 @@ def dispatch(request, ws, resource, write):
     if route == "work" and pk:
         return work(request, ws, pk, op, write)
     if route == "mentorships":
-        return mentoring(ws, d, pk, op, write)
+        return mentoring(ws, d, pk, op, write, request.GET.get("revision"))
     if route == "posts":
         return posts(request, ws, pk, op, write)
     if route == "home" or route == "onboarding":
@@ -419,6 +488,7 @@ def dispatch(request, ws, resource, write):
                 first = first_step.can_offer(ws)
                 if first:
                     next_action["destination"] = f"draft:{first.pk}:0"
+                    next_action["firstTask"] = first.pk
             return {
                 "action": next_action,
                 "steps": info["steps"],
@@ -451,15 +521,26 @@ def dispatch(request, ws, resource, write):
         )
         return {}
     if route == "work" and not write:
-        return {
-            "items": list(
-                p.records(ws, "task")
-                .filter(assignee=ws)
-                .exclude(status="draft")
-                .order_by("due", "pk")
-                .values("id", "title", "status", "due")[:50]
-            )
+        tasks = list(
+            p.records(ws, "task")
+            .filter(assignee=ws)
+            .exclude(status="draft")
+            .order_by("due", "pk")
+            .select_related(None).only("title", "status", "due", "report")[:50]
+        )
+        # Reading Home must not start a new draft or change the next action.
+        saved = {
+            row.task_id: row
+            for row in e.Draft.objects.filter(author=ws, task__in=tasks)
         }
+        items = []
+        for task in tasks:
+            row = saved.get(task.pk) or e.Draft(form=drafts.form_for(task), data={})
+            item = {"id": task.pk, "title": task.title, "status": task.status, "due": task.due}
+            if task.status in drafts.WRITABLE and not task.report:
+                item["progress"] = drafts.progress(row)
+            items.append(item)
+        return {"items": items}
     if route == "notices":
         if write:
             notice = notices.get(pk=pk)

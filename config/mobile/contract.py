@@ -12,6 +12,7 @@ READ = {
     "home": "Django next action, onboarding requirements and unread count",
     "profile": "Editable fields and current values",
     "work": "Assigned tasks with status and due time",
+    "questions/{id}": "Visible starter question, team and own answer",
     "work/{id}": "Private draft, parts, latest feedback and preview",
     "work/{id}/feedback": "Eligible recipients and requested extracts",
     "feedback": "Incoming requests for feedback addressed to this workspace",
@@ -40,6 +41,8 @@ WRITE = {
     "application/{step}": "version skip? confirm? attachment64?",
     "onboarding/{id}": "version confirm",
     "work/{id}/save": "version",
+    "work/{id}/first": "who why audience",
+    "questions/{id}": "choice? text?",
     "work/{id}/share": "version confirm",
     "work/{id}/submit": "version confirm",
     "work/{id}/feedback": "version recipient extract question",
@@ -152,6 +155,13 @@ def contract():
                     "default": {"$ref": "#/components/responses/Error"},
                 },
             }
+            if method == "get" and path == "mentorships/{id}":
+                params.append({
+                    "name": "revision",
+                    "in": "query",
+                    "schema": {"type": "string"},
+                    "description": "Previous conversation revision. If unchanged, the result omits entries and sets unchanged to true.",
+                })
             if public:
                 operation["security"] = []
             if method == "post":

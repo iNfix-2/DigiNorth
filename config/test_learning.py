@@ -372,6 +372,8 @@ class LearningTests(TestCase):
         import pathlib
         found = pathlib.Path(__file__).resolve().parents[2] / "staging" / "starter_paths.json"
         if not found.exists():
+            found = pathlib.Path(__file__).resolve().parents[1] / "releases" / "2026-12-25-learning" / "staging" / "starter_paths.json"
+        if not found.exists():
             self.skipTest("starter file lives in the release package")
         data = json.loads(found.read_text())
         live = {"Artificial Intelligence and Data Science", "Cloud Computing", "Cybersecurity and Digital Safety",

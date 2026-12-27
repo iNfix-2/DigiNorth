@@ -2,10 +2,27 @@
 
 import os
 import re
+from urllib.parse import urlsplit
+
+from django.conf import settings
 from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_GET
 
 APP_ID = "net.diginorth.mobile"
+
+
+def app_id(request):
+    variant = os.getenv("DIGINORTH_LINK_VARIANT", "production")
+    if variant == "production":
+        return APP_ID
+    suffix = {"preview": ".expopreview", "development": ".exposandbox"}.get(variant)
+    origin = urlsplit(settings.PUBLIC_BASE_URL)
+    hostname = (origin.hostname or "").rstrip(".")
+    if (not suffix or origin.scheme != "https" or not hostname
+            or hostname in ("diginorth.net", "www.diginorth.net")
+            or request.get_host().lower().rstrip(".") != hostname):
+        raise Http404
+    return APP_ID + suffix
 
 
 @require_GET
@@ -19,7 +36,7 @@ def android(request):
                 "relation": ["delegate_permission/common.handle_all_urls"],
                 "target": {
                     "namespace": "android_app",
-                    "package_name": APP_ID,
+                    "package_name": app_id(request),
                     "sha256_cert_fingerprints": [fingerprint],
                 },
             }
@@ -39,7 +56,7 @@ def apple(request):
                 "apps": [],
                 "details": [
                     {
-                        "appID": f"{team}.{APP_ID}",
+                        "appID": f"{team}.{app_id(request)}",
                         "paths": ["/join/account/*", "/login/link/?*"],
                     }
                 ],

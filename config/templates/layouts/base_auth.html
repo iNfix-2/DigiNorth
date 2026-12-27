@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/auth.css' %}?v=signin-card-20261223">
   <script defer src="{% static 'js/auth.js' %}?v=activation-20261203"></script>
+  {% block head %}{% endblock %}
 </head>
 <body class="auth-page">
   {% comment %}The approved member design's sign-in (Design_Reference screen 07): one centred card with the DigiNorth mark.

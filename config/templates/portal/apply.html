@@ -4,7 +4,7 @@
 <aside{% if public_start %} class="start"{% endif %}>
 {% if public_start %}
   <div class="aside-photo"><img src="{% static 'images/site/members-560.webp' %}" width="560" height="629" alt="DigiNorth members during a community visit"></div>
-  <ol class="steps"><li aria-current="step">Your details</li><li>Account link by email</li><li>Your interests and goals</li><li>Review and submit</li></ol>
+  <ol class="steps"><li aria-current="step">Your details</li><li>Account link by email</li>{% if short %}<li>Your interests</li><li>Check and submit</li>{% else %}<li>Your interests and goals</li><li>Review and submit</li>{% endif %}</ol>
 {% else %}
   <a href="{% url 'intake-checklist' %}">{% icon "arrow-left" %}My onboarding checklist</a>
   <p>Step {{ number }} of {{ sequence|length }}</p>
@@ -14,8 +14,8 @@
 </aside>
 <section class="form"><h1>{{ step_title }}</h1>
 {% if public_start %}<p>Start with how to reach you. We will email you a private link to finish the rest at your own pace.</p>
-{% elif step == 'interests' %}<p>Select all that apply. Your choices determine which questions come next.</p>
-{% elif step == 'review' %}<p>Check your answers before sending your application.</p>
+{% elif step == 'interests' %}<p>{% if short %}Tap all that apply. You can change them later.{% else %}Select all that apply. Your choices determine which questions come next.{% endif %}</p>
+{% elif step == 'review' %}<p>{% if short %}Check your details, tick the two agreements and send. That's all for now: after you join, we'll ask about your skills and ideas one quick tap at a time.{% else %}Check your answers before sending your application.{% endif %}</p>
 {% elif step == 'personal' %}<p>Complete every field. Leave WhatsApp blank if it matches your phone number.</p>
 {% elif step == 'idea' %}<p>{% if idea_later %}You chose to share your idea later. If you have one now, fill this in and save it.{% else %}Tell us about the idea you'd like to develop. If you're not sure about something yet, say so.{% endif %}</p>
 <form method="post" class="idea-later">{% csrf_token %}<p><strong>No idea yet?</strong> That's fine: many members find theirs after joining. Skip this step and share one later from <em>My ideas</em> in your account menu.</p><button class="button quiet" name="skip" value="later">Skip for now{% icon "arrow-right" %}</button></form>
@@ -34,7 +34,7 @@
   <option value="Beihang University, Kaduna, Nigeria"></option>
   <option value="FRANCO-BRITISH INTERNATIONAL UNIVERSITY"></option>
 </datalist>{% endif %}
-{% if step == 'commitment' or public_start %}<a class="text-link" href="{% url 'portal-policies' %}" target="_blank" rel="noopener">Read the privacy and participation terms (opens a new tab){% icon "external-link" %}</a>{% endif %}
+{% if step == 'commitment' or public_start or step == 'review' and short %}<a class="text-link" href="{% url 'portal-policies' %}" target="_blank" rel="noopener">Read the privacy and participation terms (opens a new tab){% icon "external-link" %}</a>{% endif %}
 <div class="buttons">{% if back %}<a class="button quiet" href="{% url 'portal-step' back %}">{% icon "arrow-left" %}Back</a>{% endif %}<button class="button next">{% if public_start %}Email my account link{% elif step == 'review' %}Submit application{% else %}Save and continue{% endif %}{% icon "arrow-right" %}</button></div></form>
 {% if step == 'personal' %}
 <dialog id="institution-dialog" aria-labelledby="institution-heading">

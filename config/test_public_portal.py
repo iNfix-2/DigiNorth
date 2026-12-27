@@ -13,6 +13,12 @@ from django.utils import timezone
 
 
 class ApplicationPortalTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        from config.behaviour.features import set_feature
+        # The longer form (its switch-off path); test_easystart covers the short one.
+        set_feature("short_join", False)
+
     def apply(self, interests, email="applicant@example.test", participation=None):
         personal = {"full_name":"Ada Musa", "email":email, "phone":"+234 800 1234567",
                     "institution":"KASU","field":"Engineering",

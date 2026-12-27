@@ -15,6 +15,7 @@ Every panel comes from dashboard/member_home.home(). Nothing here is sample data
 <div class="m-columns m-homegrid">
   <div class="m-stack">
     {% include "member/parts/next_step.html" with act=home.action %}
+    {% if home.about %}{% include "member/parts/about_you.html" with about=home.about %}{% endif %}
     {% include "member/parts/activity.html" with feed=home.activity %}
     <section class="m-homeprojects" aria-labelledby="m-projects-title">
       <div class="m-pair m-section-title"><h2 id="m-projects-title">Projects for you</h2><a class="m-link" href="{% url 'open-projects' %}">All projects</a></div>

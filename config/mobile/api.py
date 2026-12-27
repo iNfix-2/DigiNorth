@@ -33,7 +33,7 @@ from config.accounts.access import authorised_workspaces, WORKSPACE_SESSION_KEY
 from config.accounts.models import Role, RoleAssignment
 from config.accounts.throttle import allow_login_attempt
 from config.accounts.backends import EmailBackend
-from config.behaviour.features import feature
+from config.behaviour.features import NATIVE_CLIENT, feature
 from config.learning import services as learn
 from config.people import intake, portal, approvals
 from config.people.models import ApplicantIntake
@@ -304,8 +304,24 @@ def process(request, resource, write, body):
         if not ws:
             raise PermissionDenied
     if resource == "me" and not write:
+        program = ""
+        photo = None
+        if ws:
+            from config.people.models import Membership, Profile
+
+            program = Membership.objects.filter(
+                identity_id=ws.identity_id, scope=ws.scope
+            ).values_list("program__name", flat=True).first() or ""
+            image = Profile.objects.filter(identity_id=ws.identity_id).values_list(
+                "photo", flat=True
+            ).first()
+            if image and len(image) <= 128 * 1024:
+                photo = base64.b64encode(image).decode("ascii")
         return {
             "name": request.user.get_full_name(),
+            "firstName": request.user.first_name.strip(),
+            "program": program,
+            "photo": photo,
             "id": request.user.pk,
             "spaces": [{"id": s.pk, "name": s.get_scope_display()} for s in spaces],
             "workspace": ws.pk if ws else None,
@@ -366,6 +382,8 @@ def process(request, resource, write, body):
 @sensitive_post_parameters()
 def endpoint(request, resource):
     # Only native clients and same-origin requests. No credentialed CORS.
+    # The short registration and the hello card are website-only until the app's screens show them (behaviour.features.for_web).
+    native = NATIVE_CLIENT.set(True)
     try:
         # Keep failed sign-in counts even when the domain transaction rolls back.
         return reply(handle(request, resource))
@@ -383,3 +401,5 @@ def endpoint(request, resource):
         return reply({"error": "Already updated. Refresh before retrying."}, 409)
     except (ValueError, TypeError, KeyError, OverflowError):
         return reply({"error": "Check the supplied fields."}, 400)
+    finally:
+        NATIVE_CLIENT.reset(native)

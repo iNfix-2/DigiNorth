@@ -60,10 +60,29 @@ def share(workspace, step, who, why):
     return post
 
 
+def save_first(workspace, task, who, why, audience):
+    """Persist both answers and the explicit audience together for web and mobile."""
+    from config.behaviour.record import once
+    with transaction.atomic():
+        step = FirstStep.objects.create(workspace=workspace, task=task, audience=FirstStep.Audience.PRIVATE)
+        draft = open_draft(workspace, task)
+        data = dict(draft.data or {})
+        if filled(data, "who") or filled(data, "why"):
+            raise IntegrityError("part 1 already has words")
+        data.update({"who": who, "why": why})
+        saved, _row = save(draft, data, draft.version, step=1)
+        if not saved:
+            raise IntegrityError("the draft changed while saving")
+        post = share(workspace, step, who, why) if audience == FirstStep.Audience.COMMUNITY else None
+        if audience == FirstStep.Audience.COMMUNITY and post is None:
+            raise IntegrityError("too many posts")
+    once("first_step", workspace, "task", task.pk, key=f"first_step:{workspace.pk}", detail=audience)
+    return post
+
+
 @login_required
 @require_POST
 def first_step(request):
-    from config.behaviour.record import once
     context = workspace_context(request)
     if context is None or context["workspace"].role != Role.MEMBER:
         raise PermissionDenied
@@ -89,23 +108,10 @@ def first_step(request):
         messages.error(request, "Choose who can see it: Community, or only you.")
         return redirect(home + "#m-next-title")
     try:
-        with transaction.atomic():
-            step = FirstStep.objects.create(workspace=workspace, task=task, audience=FirstStep.Audience.PRIVATE)
-            draft = open_draft(workspace, task)
-            data = dict(draft.data or {})
-            if filled(data, "who") or filled(data, "why"):
-                raise IntegrityError("part 1 already has words")
-            data.update({"who": who, "why": why})
-            saved, _row = save(draft, data, draft.version, step=1)
-            if not saved:
-                raise IntegrityError("the draft changed while saving")
-            post = share(workspace, step, who, why) if audience == FirstStep.Audience.COMMUNITY else None
-            if audience == FirstStep.Audience.COMMUNITY and post is None:
-                raise IntegrityError("too many posts")
+        post = save_first(workspace, task, who, why, audience)
     except IntegrityError:
         messages.error(request, "That didn't save, so nothing was posted. Please try again, or open your Week 1 draft.")
         return redirect(home)
-    once("first_step", workspace, "task", task.pk, key=f"first_step:{workspace.pk}", detail=audience)
     if post:
         messages.success(request, "Shared in Community, and saved as part 1 of your Week 1 draft.")
     else:

@@ -1,0 +1,10 @@
+{% load ui %}{% comment %}Easy start: one About you question at a time, answered by tapping. From dashboard/member_home.about_card().{% endcomment %}
+<section class="m-card m-pad m-flow" aria-labelledby="about-title">
+  <div class="m-pair"><span class="m-label">{% icon "user-round" %}About you · {{ about.number }} of {{ about.total }}</span><span class="m-subtle m-small">Tap to answer</span></div>
+  <h2 id="about-title">{{ about.prompt }}</h2>
+  <form method="post" action="{% url 'about-you' %}" class="m-flow">{% csrf_token %}<input type="hidden" name="key" value="{{ about.key }}">
+    <div class="m-pills">{% for option in about.options %}<label class="m-pill"><input type="{% if about.many %}checkbox{% else %}radio{% endif %}" name="choice" value="{{ option }}">{{ option }}</label>{% endfor %}</div>
+    <p class="m-small m-muted">{{ about.who }}</p>
+    <div class="m-row"><button class="m-btn" type="submit" name="op" value="save">Save</button><button class="m-link" type="submit" name="op" value="skip">Skip</button></div>
+  </form>
+</section>

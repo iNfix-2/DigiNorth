@@ -1,0 +1,22 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'engagement' %}">{% icon "arrow-left" %}Engagement</a>{% endblock %}
+{% block content %}
+<section class="panel"><header class="panel-head"><h2>Waiting for a look</h2><span class="panel-note">{{ rows|length }} project{{ rows|length|pluralize }}</span></header>
+  {% for opening, roles in rows %}{% with project=opening.project %}<article class="panel-body new-project">
+    <h3>{{ project.title }}</h3>
+    <p class="panel-note">Started by {{ project.lead.identity.user.get_full_name }} on {{ project.created|date:"j M, H:i" }}{% if roles %} · looking for {{ roles|join:", " }}{% endif %}</p>
+    <p>{{ project.objectives }}</p>
+    {% if opening.looking_for %}<p class="panel-note">Who they need: {{ opening.looking_for }}</p>{% endif %}
+    {% if project.repository %}<p><a href="{{ project.repository }}" rel="noopener nofollow" target="_blank">{% icon "external-link" %}{{ project.repository|truncatechars:60 }}</a></p>{% endif %}
+    <div class="buttons">
+      <form method="post">{% csrf_token %}<input type="hidden" name="opening" value="{{ opening.pk }}"><button class="button" name="op" value="list">{% icon "check" %}List it in Projects</button></form>
+      <details><summary class="button quiet">Don't list it</summary><form method="post" class="stack">{% csrf_token %}<input type="hidden" name="opening" value="{{ opening.pk }}">
+        <label for="note-{{ opening.pk }}">Why, in a sentence. {{ project.lead.identity.user.first_name }} reads this.</label>
+        <textarea id="note-{{ opening.pk }}" name="note" rows="2" maxlength="600" required placeholder="For example: DigiNorth doesn't host trading or forex projects."></textarea>
+        <button class="button quiet" name="op" value="hold">Send and don't list</button></form></details>
+    </div>
+  </article>{% endwith %}{% empty %}<p class="empty">{% icon "folder" %}<span>Nothing waiting. When a member starts a project, it appears here and you get a notice.</span></p>{% endfor %}
+  <p class="panel-body panel-note">The team's own space (to-dos, inviting people, links) works whether or not a project is listed. Listing decides whether every member can find it in Projects, and whether the team can post its updates in Community.</p>
+</section>
+{% endblock %}

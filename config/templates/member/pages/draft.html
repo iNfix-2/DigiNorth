@@ -16,6 +16,9 @@
     <p class="draft-count visually-hidden">{{ done }} of {{ total }} section{{ total|pluralize }} drafted</p>
     <h2>{{ step_title }}</h2>
     {% if step.key == "feedback" or step.key == "work" %}{% include "member/parts/draft_asks.html" %}{% endif %}
+    {% if step.light and step.lead %}<p class="m-copy">{{ step.lead }}</p>{% endif %}
+    {% if chips %}<fieldset class="m-flow m-chips"><legend class="m-field-legend">{{ chips.label }}</legend><input type="hidden" name="{{ chips.key }}" value="">
+      <div class="m-pills">{% for option in chips.options %}<label class="m-pill"><input type="radio" name="{{ chips.key }}" value="{{ option }}"{% if option == chips.value %} checked{% endif %}>{{ option }}</label>{% endfor %}</div></fieldset>{% endif %}
     {% for field in fields %}<label class="m-field">{{ field.label }}
       {% if field.top > 300 and field.key != "who" %}<textarea name="{{ field.key }}" rows="{% if field.top > 1000 %}10{% else %}3{% endif %}" maxlength="{{ field.top }}" placeholder="{{ field.hint }}">{{ field.value }}</textarea>
       {% else %}<input name="{{ field.key }}" type="text" maxlength="{{ field.top }}" value="{{ field.value }}" placeholder="{{ field.hint }}">{% endif %}</label>{% endfor %}
