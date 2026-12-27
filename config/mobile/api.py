@@ -12,7 +12,7 @@ import uuid
 from datetime import timedelta
 
 from django.contrib.auth import authenticate
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, update_last_login
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.backends.signed_cookies import SessionStore
 from django.core.exceptions import (
@@ -197,7 +197,7 @@ def handle(request, resource):
 
 @transaction.atomic
 def process(request, resource, write, body):
-    from . import member, studio
+    from . import activity, member, studio
 
     d = request.POST
     if resource in ("login", "activate", "link"):
@@ -238,6 +238,8 @@ def process(request, resource, write, body):
         check(user is not None, "Check your email and password.", 401)
         platform = d.get("platform")
         check(platform in ("android", "ios", "web"), "Unsupported platform.", 400)
+        # The website's sign-in does this too. Reports and reminders read it.
+        update_last_login(None, user)
         token = secrets.token_urlsafe(48)
         DeviceSession.objects.create(
             user=user,
@@ -347,6 +349,19 @@ def process(request, resource, write, body):
             RoleAssignment.objects.select_for_update().get(pk=ws.pk)
             check(spaces.filter(pk=ws.pk).exists(), "Access changed.", 403)
         request.session[WORKSPACE_SESSION_KEY] = ws.pk
+    # Measurements need no receipt: repeating one changes nothing a member can see.
+    if resource == "problem" and write:
+        activity.problem(ws, request.user, session.platform, d)
+        return {}
+    if resource.split("/")[0] == "activity" and write:
+        if not ws:
+            raise PermissionDenied
+        pk = resource.partition("/")[2]
+        if pk:
+            activity.stayed(ws, int(pk), int(d["seconds"]))
+        else:
+            pk = activity.opened(ws, session, d.get("page", ""), d.get("device", ""))
+        return {"id": int(pk) if pk else None, "unread": activity.unread(ws)}
     if write:
         key = uuid.UUID(request.headers.get("Idempotency-Key", ""))
         fingerprint = salted_hmac(

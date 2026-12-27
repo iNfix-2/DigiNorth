@@ -326,13 +326,16 @@ def engagement(request):
              ("Active minutes per visitor", total_minutes // len(visitors) if visitors else 0, "timer", ""),
              ("Visits from these emails", from_email, "mail", ""),
              ("Away for 7 days or more", len(away), "circle-alert", "?show=away&period=" + period)]
+    from config.mobile.activity import summary
+    app = summary(since, list(by_id))
+    stats.append(("Members who used the phone app", app["members"], "users", ""))
     first_visit = Visit.objects.order_by("started").values_list("started", flat=True).first()
     return render(request, "engage/engagement.html", {
         **context, "heading": "Engagement", "active_nav": "Insights", "operations_page": True,
         "intro": "Who comes to DigiNorth, how long they stay and what brings them back.",
         "period": period, "metrics": stats, "chart": chart, "top_pages": top_pages, "rows": rows, "show": show,
         "kinds": kinds, "setup_rows": setup_rows, "can_remind": can_remind, "first_visit": first_visit,
-        "preview_people": people,
+        "preview_people": people, "app": app,
     })
 
 

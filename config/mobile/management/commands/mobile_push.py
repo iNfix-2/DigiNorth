@@ -17,6 +17,10 @@ from config.operations.services import preference_enabled
 from config.mobile.models import DeviceSession, PushReceipt
 
 
+class Gone(Exception):
+    """The phone removed the app or turned notifications off, so its token will never work again."""
+
+
 def send(session, notice):
     title, body = "DigiNorth", "You have a new update."
     data = {"notice": str(notice.pk)}
@@ -28,13 +32,16 @@ def send(session, notice):
             firebase_admin.get_app()
         except ValueError:
             firebase_admin.initialize_app()
-        messaging.send(
-            messaging.Message(
-                token=session.push_token,
-                data=data,
-                notification=messaging.Notification(title=title, body=body),
+        try:
+            messaging.send(
+                messaging.Message(
+                    token=session.push_token,
+                    data=data,
+                    notification=messaging.Notification(title=title, body=body),
+                )
             )
-        )
+        except messaging.UnregisteredError:
+            raise Gone from None
     elif session.platform == "ios":
         import httpx
         import jwt
@@ -61,6 +68,8 @@ def send(session, notice):
                 },
                 json={"aps": {"alert": {"title": title, "body": body}}, **data},
             )
+            if response.status_code == 410:
+                raise Gone
             response.raise_for_status()
     else:
         raise ValueError("Unknown platform")
@@ -69,7 +78,7 @@ def send(session, notice):
 def deliver(now):
     if quiet(now):
         return 0
-    sent = 0
+    sent, uncertain = 0, []
     rows = (
         Notice.objects.filter(
             workspace__in=available_roles(),
@@ -106,13 +115,22 @@ def deliver(now):
                 continue
             try:
                 send(device, n)
+            except Gone:
+                DeviceSession.objects.filter(
+                    pk=device.pk, push_token=device.push_token
+                ).update(push_token="", push_enabled=False)
+                continue
             except Exception as exc:
-                raise CommandError(
-                    f"Delivery {receipt.pk} uncertain ({type(exc).__name__}). Check provider before retrying."
-                ) from None
+                # One phone's failure must not stop everyone else's notification.
+                uncertain.append(f"{receipt.pk} ({type(exc).__name__})")
+                continue
             receipt.sent = timezone.now()
             receipt.save(update_fields=["sent"])
             sent += 1
+    if uncertain:
+        raise CommandError(
+            f"Sent {sent}. Uncertain deliveries: {', '.join(uncertain[:20])}. Check provider before retrying."
+        )
     return sent
 
 

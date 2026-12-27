@@ -38,6 +38,9 @@ WRITE = {
     "registration": "full_name email phone whatsapp? institution field current_status current_status_other? consent",
     "logout": "",
     "device": "token",
+    "activity": "page device?",
+    "activity/{id}": "seconds",
+    "problem": "page message version?",
     "sessions": "id",
     "profile": "first_name last_name",
     "application/{step}": "version skip? confirm? attachment64?",
@@ -167,7 +170,9 @@ def contract():
             if public:
                 operation["security"] = []
             if method == "post":
-                if not public and path not in ("sessions", "device", "logout"):
+                if not public and path not in (
+                    "sessions", "device", "logout", "activity", "activity/{id}", "problem"
+                ):
                     params.append(
                         {
                             "name": "Idempotency-Key",

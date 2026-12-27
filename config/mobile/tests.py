@@ -487,6 +487,79 @@ class Mobile(TestCase):
             self.api(self.a, f"notices/{notice.pk}", {})
             self.assertTrue(m.Notice.objects.get(pk=notice.pk).read)
 
+    def test_one_failing_phone_does_not_stop_the_others(self):
+        from django.core.management.base import CommandError
+        from config.mobile.management.commands import mobile_push
+        from config.mobile.models import PushReceipt
+
+        for n, c in enumerate((self.a, self.b, self.c)):
+            self.api(c, "device", {"token": f"fictional-{n}"})
+        for w in (self.member, self.mentor, self.lead):
+            m.Notice.objects.create(workspace=w, event_key="engage:test", kind="community", target=1,
+                                    module="community", title="New reply")
+
+        def send(session, notice):
+            if session.push_token == "fictional-0":
+                raise mobile_push.Gone
+            if session.push_token == "fictional-1":
+                raise TimeoutError
+
+        with (patch.object(mobile_push, "quiet", return_value=False), patch.object(mobile_push, "send", side_effect=send) as sent):
+            with self.assertRaisesMessage(CommandError, "TimeoutError"):
+                mobile_push.deliver(timezone.now())
+            self.assertEqual(sent.call_count, 3)
+            self.assertEqual(mobile_push.deliver(timezone.now()), 0)
+        self.assertEqual(PushReceipt.objects.exclude(sent=None).count(), 1)
+        # The removed app is forgotten. The one that timed out is kept.
+        self.assertFalse(DeviceSession.objects.filter(push_token="fictional-0").exists())
+        self.assertTrue(DeviceSession.objects.filter(push_token="fictional-1", push_enabled=True).exists())
+
+    def test_app_activity_reaches_the_website_reports(self):
+        from config.engage import jobs, questions
+        from config.engage.models import Visit
+
+        user = self.member.identity.user
+        user.refresh_from_db()
+        self.assertTrue(user.last_login)
+        type(user).objects.filter(pk=user.pk).update(last_login=None)
+        self.member = type(self.member).objects.get(pk=self.member.pk)
+        self.assertFalse(questions.active_recently(self.member))
+        m.Notice.objects.create(workspace=self.member, event_key="engage:test", kind="community", target=1,
+                                module="community", title="New reply")
+        first = self.api(self.a, "activity", {"page": "community", "device": "phone"})
+        self.assertEqual(first["unread"], 1)
+        row = Visit.objects.get(pk=first["id"])
+        self.assertEqual((row.workspace, row.page, row.path, row.device), (self.member, "community-feed", "/app/community", "phone"))
+        self.assertTrue(questions.active_recently(self.member))
+        self.assertEqual(jobs.last_seen(self.member), row.started)
+
+        # Time is capped by the clock, never shrinks, and belongs to the person who opened the screen.
+        Visit.objects.filter(pk=row.pk).update(started=timezone.now() - timedelta(seconds=60))
+        self.api(self.b, f"activity/{row.pk}", {"seconds": 50})
+        self.assertEqual(Visit.objects.get(pk=row.pk).seconds, 0)
+        self.api(self.a, f"activity/{row.pk}", {"seconds": 9999})
+        kept = Visit.objects.get(pk=row.pk).seconds
+        self.assertTrue(60 <= kept <= 67)
+        self.api(self.a, f"activity/{row.pk}", {"seconds": 5})
+        self.assertEqual(Visit.objects.get(pk=row.pk).seconds, kept)
+        self.assertIsNone(self.api(self.a, "activity", {"page": "../admin"})["id"])
+        self.api(Client(), "activity", {"page": "home"}, 401)
+
+    def test_app_problems_are_counted_without_private_text(self):
+        from config.behaviour.models import Event
+        from config.mobile import activity
+
+        with self.assertLogs("config.mobile.activity", "ERROR"):
+            for _ in range(activity.PROBLEMS_PER_HOUR + 3):
+                self.api(self.a, "problem", {"page": "thread", "version": "0.4.0",
+                         "message": 'Cannot read "my secret" for lee@example.org at 08012345678'})
+        rows = Event.objects.filter(kind=activity.PROBLEM)
+        self.assertEqual(rows.count(), activity.PROBLEMS_PER_HOUR)
+        self.assertEqual(rows[0].detail, "thread · android 0.4.0 · Cannot read [text] for [removed] at [number]")
+        self.api(self.a, "activity", {"page": "home"})
+        found = activity.summary(timezone.now() - timedelta(days=1), [self.member.pk, self.mentor.pk])
+        self.assertEqual((found["members"], found["count"], len(found["problems"])), (1, activity.PROBLEMS_PER_HOUR, 8))
+
     def test_profile_rsvp_ideas_and_preferences(self):
         data = self.api(self.a, "profile")
         self.assertTrue(data["fields"])
