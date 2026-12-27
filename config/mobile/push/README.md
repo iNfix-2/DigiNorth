@@ -27,7 +27,7 @@ Each notification says only "You have a new update." Nothing is sent between 9 p
    DIGINORTH_PUSH_ENABLED=1
    ```
 
-3. Test Firebase. This notifies nobody:
+3. Test the keys. This notifies nobody:
 
    ```bash
    venv/bin/python manage.py mobile_push --check
@@ -50,4 +50,26 @@ minute, between 7 am and 9 pm.
 - "Uncertain deliveries": Firebase did not confirm those notifications, so they are not sent again. An unread reply is still emailed if alert emails are on.
 - Turn off: `bash turn-off.sh`. The bell and the emails keep working.
 
-iPhones are not covered yet. They need an Apple key and the `APNS_` settings.
+## iPhone
+
+Android works without this part. Until the settings below exist, the check says "iPhone is not set up".
+
+1. An Apple developer account holder makes a key with Apple Push Notifications service (APNs) turned on, for both Sandbox and
+   Production. Apple lets the `.p8` file be downloaded once.
+2. Put the file in the same private folder as the Firebase key, with permissions `600`. The folder must be writable by the site's
+   account, because the job keeps Apple's short-lived sign-in token there.
+3. Add to the site's `.env`:
+
+   ```env
+   APNS_KEY_FILE=<full path of the .p8 file on the server>
+   APNS_KEY_ID=<the key's ID>
+   APNS_TEAM_ID=<the 10-character Team ID, from Membership details>
+   APNS_TOPIC=net.diginorth.mobile
+   APNS_SANDBOX=0
+   ```
+
+   Use `APNS_SANDBOX=0` for the App Store and TestFlight. `1` is only for apps run straight from Xcode.
+4. Run `venv/bin/python manage.py mobile_push --check`. It should say "Apple accepted the key (live service)". The timer picks the
+   settings up on its next run.
+
+`InvalidProviderToken` means the Key ID, Team ID and file don't belong together.

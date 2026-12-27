@@ -1,6 +1,6 @@
 #!/bin/bash
 # Start sending phone notifications. Run on the server as digihosting, after the new code is live.
-# It tests Firebase first, without notifying anyone, and changes nothing unless every check passes.
+# It tests the Firebase and Apple keys first, without notifying anyone, and changes nothing unless every check passes.
 # It never restarts the site. Undo with turn-off.sh.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -18,7 +18,7 @@ manage migrate --check >/dev/null 2>&1 || stop "The database is not up to date w
 grep -qE '^DIGINORTH_PUSH_ENABLED="?1"?[[:space:]]*$' "$LIVE/.env" || stop "Set DIGINORTH_PUSH_ENABLED=1 in $LIVE/.env."
 systemctl --user list-timers >/dev/null 2>&1 || stop "The timers for this account cannot be reached."
 [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null)" = yes ] || stop "This account's timers end when it signs out. Run: loginctl enable-linger $(id -un)"
-manage mobile_push --check || stop "Firebase is not ready (reason above)."
+manage mobile_push --check || stop "The keys are not ready (reason above)."
 
 echo "2. Starting the timer"
 mkdir -p "$UNITS"

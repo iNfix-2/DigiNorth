@@ -1,3 +1,4 @@
+import time
 from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -537,6 +538,43 @@ class Mobile(TestCase):
             os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = __file__ + ".missing"
             with self.assertRaisesMessage(CommandError, "cannot be read"):
                 call_command("mobile_push", check=True, stdout=out)
+
+    def test_apple_key_is_checked_and_its_token_reused(self):
+        import os
+        import sys
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from django.core.management.base import CommandError
+        from config.mobile.management.commands import mobile_push as push
+
+        def answer(status, reason=""):
+            return SimpleNamespace(status_code=status, json=lambda: {"reason": reason}, raise_for_status=lambda: None)
+
+        with patch.dict(os.environ, {name: "" for name in push.APPLE}):
+            self.assertIn("iPhone is not set up", push.apple_check())
+        with tempfile.TemporaryDirectory() as folder:
+            key = Path(folder) / "key.p8"
+            key.write_text("fictional")
+            signer, web = MagicMock(), MagicMock()
+            signer.encode.side_effect = ["first", "second"]
+            post = web.Client.return_value.__enter__.return_value.post
+            settings = {"APNS_TEAM_ID": "TEAM", "APNS_KEY_ID": "KEY", "APNS_KEY_FILE": str(key),
+                        "APNS_TOPIC": "net.example", "APNS_SANDBOX": "0"}
+            with patch.dict(sys.modules, {"jwt": signer, "httpx": web}), patch.dict(os.environ, settings):
+                post.return_value = answer(400, "BadDeviceToken")
+                self.assertIn("Apple accepted the key (live service)", push.apple_check())
+                self.assertTrue(post.call_args.args[0].startswith("https://api.push.apple.com/"))
+                post.return_value = answer(403, "InvalidProviderToken")
+                with self.assertRaisesMessage(CommandError, "403 InvalidProviderToken"):
+                    push.apple_check()
+                post.return_value = answer(410, "Unregistered")
+                with self.assertRaises(push.Gone):
+                    push.send(SimpleNamespace(platform="ios", push_token="x"), SimpleNamespace(pk=1))
+                self.assertEqual(signer.encode.call_count, 1)
+                with patch.object(push.time, "time", return_value=time.time() + push.APPLE_TOKEN_AGE + 5):
+                    self.assertEqual(push.apple_token(), "second")
 
     def test_one_failing_phone_does_not_stop_the_others(self):
         from django.core.management.base import CommandError
