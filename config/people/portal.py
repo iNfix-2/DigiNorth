@@ -31,6 +31,7 @@ from .invitations import deliver_email, provider_message_id
 from .views import people_view
 from .activity import attach_activity, session_tag
 from .registration_report import application_entries, application_entry, intake_entry, registration_counts, registration_rows, report_row, trends
+from .public_events import first_meetup_missing, homepage_events
 from .rows import person_name
 
 FORMS = {"personal": f.PersonalForm, "interests": f.InterestsForm, "idea": f.IdeaForm,
@@ -42,7 +43,10 @@ STATUSES = ("Submitted", "Under Review", "More Information Required", "Shortlist
 @never_cache
 def landing(request):
     draft = request.session.get("portal_draft", {})
+    events = homepage_events()
     return render(request, "portal/landing.html", {
+        "events": events, "next_event": events[0] if events and events[0]["upcoming"] else None,
+        "first_meetup_missing": first_meetup_missing(),
         "showcase": m.CommunityShowcase.objects.filter(published=True)[:8],
         "resume": next((s for s in steps(draft) if s not in draft), "review") if draft else None,
     })

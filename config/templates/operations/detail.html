@@ -8,6 +8,7 @@
 <div class="record-page">
   <aside class="panel facts-panel" aria-label="Key facts">
     {% block person %}{% endblock %}
+    {% if flyer %}<a class="flyer-panel" href="{{ flyer.0 }}" target="_blank" rel="noopener"><img src="{{ flyer.1 }}" alt="Open the {{ heading }} flyer"></a>{% endif %}
     {% if progress %}<div class="panel-body">{% include "components/meter.html" with label="Progress" value=progress %}</div>{% endif %}
     <dl class="facts">{% for label, value in facts %}<div><dt>{{ label }}</dt><dd>{{ value|readable }}</dd></div>{% endfor %}</dl>
   </aside>

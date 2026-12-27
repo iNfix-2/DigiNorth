@@ -58,6 +58,9 @@ class Meeting(ScopedRecord):
     minutes = models.TextField(max_length=8000, blank=True)
     cancelled = models.BooleanField(default=False)
     status = models.CharField(max_length=16, choices=Status, default=Status.SCHEDULED, db_index=True)
+    # The flyer is kept as two WebP pictures by operations/flyers.py; this names the large one.
+    flyer = models.FileField(storage=private_storage, upload_to="flyers", blank=True)
+    homepage = models.BooleanField("Show on the DigiNorth homepage", default=False, db_index=True)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(ends__gt=models.F("starts")), name="operations_meeting_valid_times")]
@@ -65,6 +68,16 @@ class Meeting(ScopedRecord):
     @property
     def reference(self):
         return f"MTG-{self.pk:06d}"
+
+    @property
+    def flyer_url(self):
+        from .flyers import address
+        return address(self.flyer.name, "full")
+
+    @property
+    def flyer_small_url(self):
+        from .flyers import address
+        return address(self.flyer.name, "small")
 
     def clean(self):
         from django.core.exceptions import ValidationError
