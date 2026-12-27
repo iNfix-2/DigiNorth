@@ -38,6 +38,7 @@ from config.learning import services as learn
 from config.people import intake, portal, approvals
 from config.people.models import ApplicantIntake
 from .models import Action, DeviceSession
+from .portraits import thumbnail
 
 
 def patterns(routes):
@@ -315,8 +316,12 @@ def process(request, resource, write, body):
             image = Profile.objects.filter(identity_id=ws.identity_id).values_list(
                 "photo", flat=True
             ).first()
-            if image and len(image) <= 128 * 1024:
-                photo = base64.b64encode(image).decode("ascii")
+            if image:
+                photo = (
+                    base64.b64encode(image).decode("ascii")
+                    if len(image) <= 128 * 1024
+                    else thumbnail(image)
+                )
         return {
             "name": request.user.get_full_name(),
             "firstName": request.user.first_name.strip(),

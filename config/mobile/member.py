@@ -1,9 +1,11 @@
+import base64
 import uuid
 from datetime import datetime, timedelta
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import BooleanField, Case, Q, Value, When
 from django.core.serializers.json import DjangoJSONEncoder
 from django.utils.crypto import salted_hmac
 from django.http import Http404
@@ -19,6 +21,7 @@ from config.people import onboarding, views
 from config.people.models import Requirement, RequirementCompletion
 from config.people.onboarding_views import record
 from .api import check, Problem, schema
+from .portraits import counterpart_photos, thumbnail
 from config.people import actions, forms, models as people
 from config.accounts.models import EmailIdentity
 
@@ -256,25 +259,43 @@ def mentoring(ws, d, pk, op, write, revision=None):
         Q(mentor=ws, status__in=["proposed", "active"]) | Q(learner=ws, status="active")
     )
     if not write and not pk:
+        matches = list(rows.select_related(
+            "request", "mentor__identity__user", "learner__identity__user",
+        ))
+        people = [s.other(match, ws) for match in matches]
+        # Bound portrait work without changing which relationships are listed.
+        pictures = counterpart_photos(ws, people[:20])
+        photos = {identity: thumbnail(raw) for identity, raw in pictures.items()}
         return {
             "items": [
                 {
                     "id": x.pk,
-                    "name": s.name_of(s.other(x, ws)),
+                    "name": s.name_of(person),
+                    "photo": photos.get(person.identity_id),
                     "mentor": x.mentor_id == ws.pk,
                     "goal": x.request.goal,
                     "status": x.status,
                     "meeting": x.next_meeting,
                 }
-                for x in rows
+                for x, person in zip(matches, people)
             ]
         }
     x = (rows.select_for_update() if write else rows.select_related("request")).get(pk=pk)
+    if not write and op == "pulse":
+        return {"mark": s.pulse(x)}
     if not write:
+        import hashlib
+
+        # Taken before the entries, so a message landing now causes one more read, never a missed one.
+        mark = s.pulse(x)
+        s.seen(ws, x)
+        person = s.other(x, ws)
+        picture = counterpart_photos(ws, [person]).get(person.identity_id)
+        picture_stamp = hashlib.sha256(picture).hexdigest() if picture else None
         result = {
             "id": x.pk,
             "mentor": x.mentor_id == ws.pk,
-            "name": s.name_of(s.other(x, ws)),
+            "name": s.name_of(person),
             "goal": x.request.goal,
             "status": x.status,
             "meeting": x.next_meeting,
@@ -294,12 +315,12 @@ def mentoring(ws, d, pk, op, write, revision=None):
         # the workspace and full projection, including edits, removals and meetings.
         stamp = salted_hmac(
             "mobile.mentorship",
-            DjangoJSONEncoder(sort_keys=True).encode([ws.pk, result]),
+            DjangoJSONEncoder(sort_keys=True).encode([ws.pk, result, picture_stamp]),
             algorithm="sha256",
         ).hexdigest()
         if revision == stamp:
-            return {"unchanged": True, "revision": stamp}
-        return {**result, "revision": stamp}
+            return {"unchanged": True, "revision": stamp, "mark": mark}
+        return {**result, "photo": thumbnail(picture), "revision": stamp, "mark": mark}
     if op == "answer":
         check(d["decision"] in ("accept", "decline"), "Choose a decision.", 422)
         s.answer_match(ws, x, d["decision"] == "accept", d.get("reason"))
@@ -323,10 +344,48 @@ def mentoring(ws, d, pk, op, write, revision=None):
     return {}
 
 
+# Bound feed transfers and decoded bitmap memory independently of the original.
+FEED_JPEG_BYTES = 64 * 1024
+
+
+def feed_thumbnail(raw):
+    from PIL import Image
+
+    try:
+        with Image.open(BytesIO(raw), formats=("JPEG",)) as source:
+            if source.width * source.height > 1600 * 1600:
+                raise ValueError("Picture exceeds stored dimensions")
+            picture = source.convert("RGB")
+            for edge, quality in ((480, 75), (400, 65), (320, 55)):
+                picture.thumbnail((edge, edge))
+                output = BytesIO()
+                picture.save(output, format="JPEG", quality=quality)
+                if output.tell() <= FEED_JPEG_BYTES:
+                    return output.getvalue()
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        pass
+    raise Http404
+
+
 def posts(request, ws, pk, op, write):
     d = request.POST
     rows = points.posts_for(ws).select_related("author__identity__user").defer("image")
+    if not write and not op:
+        rows = rows.annotate(has_image=Case(
+            When(image__isnull=False, then=Value(True)),
+            default=Value(False),
+            output_field=BooleanField(),
+        ))
     if not write:
+        if op == "picture":
+            image = rows.filter(pk=pk).values_list("image", flat=True).first()
+            if not image or len(image) > community.IMAGE_LIMIT:
+                raise Http404
+            size = request.GET.get("size")
+            check(size in (None, "thumb"), "Choose a supported picture size.", 400)
+            if size == "thumb":
+                image = feed_thumbnail(image)
+            return {"jpeg": base64.b64encode(image).decode("ascii")}
         before = request.GET.get("before")
         if before:
             rows = rows.filter(pk__lt=int(before))
@@ -340,6 +399,7 @@ def posts(request, ws, pk, op, write):
                     "id": x.pk,
                     "author": points.name_of(x.author),
                     "body": x.body,
+                    "has_image": x.has_image,
                     "created": x.created,
                     "mine": x.author_id == ws.pk,
                     "kind": x.kind,
