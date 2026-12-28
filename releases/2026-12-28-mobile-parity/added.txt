@@ -1,0 +1,2 @@
+config/mobile/home.py
+config/test_mobile_parity.py
