@@ -11,6 +11,8 @@ from django.utils import timezone
 from config.accounts.access import available_roles
 from config.engage import projects, questions, community, models as e
 from config.operations.models import ProjectMember
+from config.behaviour.features import app_can
+from . import project_pages
 from .api import check
 from .member import question_data, submit_answer
 from .models import Studio, Contribution, Revision
@@ -72,6 +74,9 @@ def allowed(work):
 
 def catalogue(request, ws, pk, op, write):
     rows = projects.scoped_projects(ws)
+    if not write and pk:
+        # The website's project page (app capability team_space).
+        return project_pages.page(ws, pk)
     if not write:
         from config.engage.dashboard_links import project_extras
 
@@ -133,8 +138,16 @@ def catalogue(request, ws, pk, op, write):
                     else [],
                 }
             )
-        return {"items": items}
+        reply = {"items": items}
+        if app_can("project_start"):
+            # The website's catalogue: tabs, tiles, the projects this member leads, Start a project.
+            reply.update(project_pages.catalogue(request, ws))
+        return reply
     d = request.POST
+    if op == "team":
+        return project_pages.team(request, ws, pk)
+    if op in ("save", "dismiss"):
+        return project_pages.choose(ws, pk, "dismiss" if op == "dismiss" else "save" if d.get("on") == "yes" else "unsave")
     x = rows.select_for_update().get(pk=pk)
     if op == "answer":
         item = x.questions.select_for_update().get(pk=d["question"])
@@ -175,12 +188,14 @@ def catalogue(request, ws, pk, op, write):
             old.delete()
     request.POST = params
     projects.act(request, ws)
+    words = project_pages.said(request)
     if op == "ask":
+        # The website says why a request couldn't be sent (already on the team, the team is full, already asked).
         check(
             x.join_requests.filter(member=ws, decided=None).exists(),
-            "This team is unavailable.",
+            words or "This team is unavailable.",
         )
-    return {"id": pk}
+    return {"id": pk, "message": words}
 
 
 def notify(who, revision, text, event):
@@ -213,6 +228,8 @@ def history(work):
 def dispatch(request, ws, resource, write):
     area, _, tail = resource.partition("/")
     raw, _, op = tail.partition("/")
+    if area == "projects" and raw == "start" and write and not op:
+        return project_pages.start(request, ws)
     pk = int(raw or 0)
     d = request.POST
     if area == "projects":

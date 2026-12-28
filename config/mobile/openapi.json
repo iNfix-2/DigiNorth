@@ -976,6 +976,22 @@
             }
           },
           {
+            "name": "show",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "With feed_filters: foryou (default), answer, projects, challenges, all or mine"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "With feed_filters: page of 15, newest first"
+          },
+          {
             "name": "X-Workspace",
             "in": "header",
             "schema": {
@@ -999,7 +1015,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Newest 15 visible posts, optional before cursor"
+        "summary": "Newest 15 visible posts, optional before cursor. Builds that send feed_filters in X-DN-Supports get the website's feed instead: show (foryou, answer, projects, challenges, all, mine) and page, pinned posts first, filters, thin, starter, starters and projects for the composer"
       },
       "post": {
         "parameters": [
@@ -1050,6 +1066,18 @@
                   },
                   "link": {
                     "type": "string"
+                  },
+                  "project": {
+                    "type": "string"
+                  },
+                  "starter": {
+                    "type": "string"
+                  },
+                  "wish": {
+                    "type": "string"
+                  },
+                  "first_step": {
+                    "type": "string"
                   }
                 },
                 "additionalProperties": true,
@@ -1099,7 +1127,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Thread including visible replies, cheer state and picture availability"
+        "summary": "Thread including visible replies, cheer state and picture availability; with feed_filters also replyStarters and, per reply, when, useful and canMarkUseful"
       }
     },
     "/posts/{id}/picture": {
@@ -1144,6 +1172,14 @@
       "get": {
         "parameters": [
           {
+            "name": "tab",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "With project_start: all (default), for-you, teams or saved"
+          },
+          {
             "name": "X-Workspace",
             "in": "header",
             "schema": {
@@ -1167,7 +1203,45 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Openings, follow state, assigned teams and pending decisions"
+        "summary": "Openings, follow state, assigned teams and pending decisions. Builds that send project_start in X-DN-Supports also get the website's catalogue for tab (all, for-you, teams, saved): tabs, tiles, empty, lead, waiting, canStart and roles"
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "The website's project page, for builds that send team_space: state, first task, latest update, the team, the team space (to-dos, team updates, invitations, links) and requests waiting for whoever answers them"
       }
     },
     "/reviews": {
@@ -3279,6 +3353,263 @@
         "summary": "Save posts/{id}/cheer"
       }
     },
+    "/posts/{id}/useful": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "comment": {
+                    "type": "string"
+                  },
+                  "on": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "comment",
+                  "on"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save posts/{id}/useful"
+      }
+    },
+    "/posts/{id}/mute": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "on"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save posts/{id}/mute"
+      }
+    },
+    "/posts/{id}/delete": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "summary": "Save posts/{id}/delete"
+      }
+    },
+    "/posts/{id}/delete-reply": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "comment": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "comment"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save posts/{id}/delete-reply"
+      }
+    },
     "/projects/{id}/answer": {
       "post": {
         "parameters": [
@@ -3663,6 +3994,291 @@
           }
         },
         "summary": "Save projects/{id}/decline"
+      }
+    },
+    "/projects/start": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "about": {
+                    "type": "string"
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "looking_for": {
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "title",
+                  "about"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save projects/start"
+      }
+    },
+    "/projects/{id}/team": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "op": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "todo": {
+                    "type": "string"
+                  },
+                  "member": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  },
+                  "repository": {
+                    "type": "string"
+                  },
+                  "demo_url": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "op"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save projects/{id}/team"
+      }
+    },
+    "/projects/{id}/save": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "on": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "on"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save projects/{id}/save"
+      }
+    },
+    "/projects/{id}/dismiss": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "summary": "Save projects/{id}/dismiss"
       }
     },
     "/studio/{id}/research": {

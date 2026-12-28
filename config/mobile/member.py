@@ -11,6 +11,7 @@ from django.utils.crypto import salted_hmac
 from django.http import Http404
 from django.utils import timezone
 
+from . import feed
 from .safety import apart
 from config.behaviour.features import app_can, feature
 from config.behaviour.record import once
@@ -370,6 +371,11 @@ def feed_thumbnail(raw):
 
 def posts(request, ws, pk, op, write):
     d = request.POST
+    if write and pk and op == "delete":
+        return feed.delete(ws, pk)
+    if not write and not op and app_can("feed_filters"):
+        # The website's Community: filters, pinned posts first, starters and its words (mobile/feed.py).
+        return feed.thread(ws, pk) if pk else feed.feed(request, ws)
     rows = points.posts_for(ws).select_related("author__identity__user").defer("image")
     if not write and not op:
         rows = rows.annotate(has_image=Case(
@@ -428,6 +434,8 @@ def posts(request, ws, pk, op, write):
             ]
         }
     if not pk:
+        if app_can("feed_filters"):
+            return feed.create(request, ws, d)
         check(d.get("kind") in ("question", "update"), "Choose a post type.", 422)
         post = community.create_post(request, ws)
         check(post, "Check your post or wait before posting again.", 422)
@@ -444,13 +452,25 @@ def posts(request, ws, pk, op, write):
             "Please wait before replying again.",
             429,
         )
-        return {"id": community.add_reply(post, ws, body).pk}
+        starts = community.reply_starters()
+        check(
+            not starts or body not in {row["text"].strip() for row in starts},
+            "Finish the sentence in your own words, then post it.",
+            422,
+        )
+        first = bool(starts) and post.author_id != ws.pk and not post.comments.exclude(author_id=post.author_id).exists()
+        comment = community.add_reply(post, ws, body)
+        return {
+            "id": comment.pk,
+            "message": f"Thanks. {points.name_of(post.author)} will get a notice that you replied." if first else "Reply posted.",
+        }
     if op == "cheer":
-        if d.get("on") == "yes":
-            e.Cheer.objects.get_or_create(post=post, member=ws)
-        else:
-            e.Cheer.objects.filter(post=post, member=ws).delete()
+        # As on the website: the author is told once that someone cheered, never about their own cheer.
+        community.cheer(post, ws, d.get("on") == "yes")
         return {}
+    done = feed.act(ws, post, op, d)
+    if done is not None:
+        return done
     raise Http404
 
 

@@ -20,10 +20,17 @@ READ = {
     "mentorships": "Active relationships and invitations addressed to this mentor",
     "mentorships/{id}": "Authorised conversation and WAT meeting",
     "mentorships/{id}/pulse": "Mark that changes with the conversation, for frequent checks while it is open",
-    "posts": "Newest 15 visible posts, optional before cursor",
-    "posts/{id}": "Thread including visible replies, cheer state and picture availability",
+    "posts": "Newest 15 visible posts, optional before cursor. Builds that send feed_filters in X-DN-Supports get the "
+    "website's feed instead: show (foryou, answer, projects, challenges, all, mine) and page, pinned posts first, "
+    "filters, thin, starter, starters and projects for the composer",
+    "posts/{id}": "Thread including visible replies, cheer state and picture availability; with feed_filters also "
+    "replyStarters and, per reply, when, useful and canMarkUseful",
     "posts/{id}/picture": "JPEG attached to a visible post, optional size=thumb for a bounded feed preview",
-    "projects": "Openings, follow state, assigned teams and pending decisions",
+    "projects": "Openings, follow state, assigned teams and pending decisions. Builds that send project_start in "
+    "X-DN-Supports also get the website's catalogue for tab (all, for-you, teams, saved): tabs, tiles, empty, lead, "
+    "waiting, canStart and roles",
+    "projects/{id}": "The website's project page, for builds that send team_space: state, first task, latest update, "
+    "the team, the team space (to-dos, team updates, invitations, links) and requests waiting for whoever answers them",
     "reviews": "Pending revisions assigned to this reviewer, including earlier versions",
     "studio/{id}": "Own contribution to a project with active membership",
     "showcase/{id}": "Public subset of an approved and shared contribution",
@@ -67,15 +74,23 @@ WRITE = {
     "mentorships/{id}/entry": "kind body",
     "mentorships/{id}/meeting": "when where?",
     "mentorships/{id}/end": "reason?",
-    "posts": "kind body link?",
+    "posts": "kind body link? project? starter? wish? first_step?",
     "posts/{id}/reply": "body",
     "posts/{id}/cheer": "on",
+    "posts/{id}/useful": "comment on",
+    "posts/{id}/mute": "on",
+    "posts/{id}/delete": "",
+    "posts/{id}/delete-reply": "comment",
     "projects/{id}/answer": "question choice? text?",
     "projects/{id}/follow": "on",
     "projects/{id}/ask": "message?",
     "projects/{id}/withdraw": "",
     "projects/{id}/accept": "request",
     "projects/{id}/decline": "request",
+    "projects/start": "title about roles* looking_for? link?",
+    "projects/{id}/team": "op title? owner? todo? member? message? answer? repository? demo_url?",
+    "projects/{id}/save": "on",
+    "projects/{id}/dismiss": "",
     "studio/{id}/research": "version need finding criterion",
     "studio/{id}/build": "version from? to? time0? time1? time2? time3? report?",
     "studio/{id}/test": "version check",
@@ -149,9 +164,22 @@ def contract():
                             "schema": {"type": "integer" if key == "id" else "string"},
                         }
                     )
+            if method == "get" and path == "projects":
+                params.append(
+                    {"name": "tab", "in": "query", "schema": {"type": "string"},
+                     "description": "With project_start: all (default), for-you, teams or saved"}
+                )
             if method == "get" and path == "posts":
                 params.append(
                     {"name": "before", "in": "query", "schema": {"type": "integer"}}
+                )
+                params.append(
+                    {"name": "show", "in": "query", "schema": {"type": "string"},
+                     "description": "With feed_filters: foryou (default), answer, projects, challenges, all or mine"}
+                )
+                params.append(
+                    {"name": "page", "in": "query", "schema": {"type": "integer"},
+                     "description": "With feed_filters: page of 15, newest first"}
                 )
             public = path in ("login", "registration", "activate", "link")
             if not public:

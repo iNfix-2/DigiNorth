@@ -119,6 +119,20 @@ def open_projects(request):
     workspace = context["workspace"]
     if request.method == "POST":
         return act(request, workspace)
+    cards, mine, waiting_total = project_cards(workspace)
+    if workspace.role == Role.MEMBER:
+        return catalogue(request, context, workspace, cards, mine, waiting_total)
+    return render(request, "engage/open_projects.html", {
+        **context, "heading": "Projects to join", "active_nav": "Projects" if workspace.role == Role.MEMBER else p.MODULES["innovation"], "operations_page": True,
+        "intro": "Projects whose teams are looking for people. Ask to join one that fits your skills and interests.",
+        "cards": cards, "mine": mine, "waiting_total": waiting_total, "is_member": workspace.role == Role.MEMBER,
+        "suggested": __import__("config.engage.recommend", fromlist=["recommend"]).recommend(workspace) if workspace.role == Role.MEMBER else [],
+    })
+
+
+def project_cards(workspace):
+    """Every project on Projects to join with this person's state (lead, team, asked, open, full…), and the projects they
+    manage with the requests waiting. Used by the website and the phone app."""
     openings = (Opening.objects.filter(closed=None, project__in=scoped_projects(workspace))
                 .select_related("project__stage", "project__lead__identity__user", "responder__identity__user", "backup__identity__user")
                 .order_by("-opened"))
@@ -169,14 +183,7 @@ def open_projects(request):
         mine.append({"project": project, "opening": opening if opening and not opening.closed else None, "waiting": waiting,
                      "last": opening, "contacts": contacts(project), "incomplete": bool(opening and not opening.closed and not (opening.roles and opening.first_task))})
     waiting_total = sum(len(item["waiting"]) for item in mine)
-    if workspace.role == Role.MEMBER:
-        return catalogue(request, context, workspace, cards, mine, waiting_total)
-    return render(request, "engage/open_projects.html", {
-        **context, "heading": "Projects to join", "active_nav": "Projects" if workspace.role == Role.MEMBER else p.MODULES["innovation"], "operations_page": True,
-        "intro": "Projects whose teams are looking for people. Ask to join one that fits your skills and interests.",
-        "cards": cards, "mine": mine, "waiting_total": waiting_total, "is_member": workspace.role == Role.MEMBER,
-        "suggested": __import__("config.engage.recommend", fromlist=["recommend"]).recommend(workspace) if workspace.role == Role.MEMBER else [],
-    })
+    return cards, mine, waiting_total
 
 
 def act(request, workspace):
@@ -306,9 +313,19 @@ def tile(project, card=None, saved=False, reason=""):
 
 
 def catalogue(request, context, workspace, cards, mine, waiting_total):
+    return render(request, "member/pages/projects.html", {
+        **context, "heading": "Projects", "active_nav": "Projects", "operations_page": True,
+        "intro": "Find a team or try a starter task.", **catalogue_rows(workspace, cards, request.GET.get("tab", "all")),
+        "mine": mine, "waiting_total": waiting_total,
+        "can_start": __import__("config.behaviour.features", fromlist=["feature"]).feature("project_start"),
+    })
+
+
+def catalogue_rows(workspace, cards, tab):
+    """One tab of the member catalogue: the tabs with their counts, the tiles and the words for an empty tab.
+    Used by the website and the phone app."""
     from .models import Dismissal
     from .recommend import recommend
-    tab = request.GET.get("tab", "all")
     tab = tab if tab in dict(TABS) else "all"
     saved = set(Dismissal.objects.filter(member=workspace, kind="saved").values_list("target", flat=True))
     by_project = {card["project"].pk: card for card in cards}
@@ -335,12 +352,7 @@ def catalogue(request, context, workspace, cards, mine, waiting_total):
         "teams": "You're not on a project team yet. Open a project and ask to join, or start your own with Start a project.",
         "saved": "Nothing saved yet. Press the bookmark on a project to keep it here for later.",
     }[tab]
-    return render(request, "member/pages/projects.html", {
-        **context, "heading": "Projects", "active_nav": "Projects", "operations_page": True,
-        "intro": "Find a team or try a starter task.", "tabs": [(key, label, key == tab, counts.get(key)) for key, label in TABS],
-        "tab": tab, "tiles": tiles, "empty": empty, "mine": mine, "waiting_total": waiting_total,
-        "can_start": __import__("config.behaviour.features", fromlist=["feature"]).feature("project_start"),
-    })
+    return {"tabs": [(key, label, key == tab, counts.get(key)) for key, label in TABS], "tab": tab, "tiles": tiles, "empty": empty}
 
 
 def visible_project(workspace, pk):
@@ -359,13 +371,23 @@ def visible_project(workspace, pk):
 @login_required
 @require_http_methods(["GET"])
 def project_page(request, pk):
-    from .dashboard_links import project_extras
-    from .models import Answer, Dismissal, Follow
-    from .recommend import recommend
     context = workspace_context(request)
     if context is None:
         raise PermissionDenied
     workspace = context["workspace"]
+    view = project_view(workspace, pk)
+    return render(request, "member/pages/project.html", {
+        **context, "heading": view["project"].title, "active_nav": "Projects", "operations_page": True, **view,
+        "here": request.get_full_path(), **invite_context(request, workspace, view["project"], view["state"]),
+    })
+
+
+def project_view(workspace, pk):
+    """What a project's page shows this person: their state, the first task, the latest update, the team, the team space
+    and, for whoever answers requests, what is waiting. Used by the website and the phone app."""
+    from .dashboard_links import project_extras
+    from .models import Answer, Dismissal
+    from .recommend import recommend
     project = visible_project(workspace, pk)
     opening = Opening.objects.filter(project=project).first()
     questions, changes, following = project_extras(workspace)
@@ -397,18 +419,16 @@ def project_page(request, pk):
         # A member-started project waiting for the team's look (or not listed): no Community updates, and only staff can open it.
         manage["held"] = held(project)
         manage["can_open"] = not manage["held"] or p.can_manage(workspace, "innovation")
-    return render(request, "member/pages/project.html", {
-        **context, "heading": project.title, "active_nav": "Projects", "operations_page": True,
+    return {
         "intro": first_line(project.objectives, 160), "project": project, "opening": opening, "cover_name": cover_name(project),
         "roles": lines_of(opening.roles) if opening else [], "question": question, "answer": answer, "change": changes.get(project.pk),
         "latest": latest_updates([project.pk]).get(project.pk), "team": [project.lead] + [person for person in team if person.pk != project.lead_id],
         "state": state, "join_request": request_row, "contact": contact, "away": away, "following": project.pk in following,
         "saved": Dismissal.objects.filter(member=workspace, kind="saved", target=project.pk).exists(), "reason": reason,
-        "manage": manage, "here": request.get_full_path(),
+        "manage": manage,
         "space": team_space(workspace, project, [project.lead] + [person for person in team if person.pk != project.lead_id]),
         "waiting_check": bool(opening and opening.waiting_check),
-        **invite_context(request, workspace, project, state),
-    })
+    }
 
 
 def can_invite(workspace, project, state):

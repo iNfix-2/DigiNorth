@@ -75,6 +75,39 @@ def first_stage(workspace):
     return stages.filter(completed=False, incubation=False).order_by("position", "pk").first() or stages.order_by("position", "pk").first()
 
 
+STARTED = ("Your project is ready. Add a first to-do or invite someone. It shows in Projects for everyone once the "
+           "DigiNorth team has taken a quick look, usually soon.")
+
+
+def start(workspace, form):
+    """Start a project from a valid StartForm: the member leads it, its team space works at once, it waits for the
+    DigiNorth team's quick look before it's listed, and the team is told. Returns the project, or None with the reason
+    on the form. Used by the website and the phone app."""
+    today = timezone.now() - timezone.timedelta(hours=24)
+    stage = first_stage(workspace)
+    if m.Project.objects.filter(created_by=workspace, created__gte=today).count() >= STARTS_PER_DAY:
+        form.add_error(None, "You've started a few projects today. Please wait a day before starting another.")
+        return None
+    if stage is None:
+        form.add_error(None, "Projects aren't set up for your part of DigiNorth yet. Please tell the DigiNorth team.")
+        return None
+    data = form.cleaned_data
+    with transaction.atomic():
+        project = m.Project.objects.create(scope=workspace.scope, demo=workspace.identity.development_only, created_by=workspace,
+                                           title=data["title"].strip(), objectives=data["about"].strip(), stage=stage,
+                                           lead=workspace, repository=data["link"] or "")
+        Opening.objects.create(project=project, looking_for=data["looking_for"].strip(), roles="\n".join(data["roles"]),
+                               opened_by=workspace, closed=timezone.now(), waiting_check=True)
+        s.audit(workspace, "project-started", project.pk, {}, {"title": project.title, "roles": data["roles"]})
+    from config.behaviour.record import once
+    once("project_started", workspace, "project", project.pk, key=f"project_started:{project.pk}")
+    from config.learning.services import staff
+    for person in staff():
+        tell(person, f"engage:project-check:{project.pk}", f"New project to look at: {project.title}"[:160],
+             f"{name_of(workspace)} started it. {project.objectives}"[:600], reverse("new-projects"), target=project.pk)
+    return project
+
+
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
@@ -86,29 +119,9 @@ def start_project(request):
         return redirect("open-projects")
     form = StartForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        today = timezone.now() - timezone.timedelta(hours=24)
-        stage = first_stage(workspace)
-        if m.Project.objects.filter(created_by=workspace, created__gte=today).count() >= STARTS_PER_DAY:
-            form.add_error(None, "You've started a few projects today. Please wait a day before starting another.")
-        elif stage is None:
-            form.add_error(None, "Projects aren't set up for your part of DigiNorth yet. Please tell the DigiNorth team.")
-        else:
-            data = form.cleaned_data
-            with transaction.atomic():
-                project = m.Project.objects.create(scope=workspace.scope, demo=workspace.identity.development_only, created_by=workspace,
-                                                   title=data["title"].strip(), objectives=data["about"].strip(), stage=stage,
-                                                   lead=workspace, repository=data["link"] or "")
-                Opening.objects.create(project=project, looking_for=data["looking_for"].strip(), roles="\n".join(data["roles"]),
-                                       opened_by=workspace, closed=timezone.now(), waiting_check=True)
-                s.audit(workspace, "project-started", project.pk, {}, {"title": project.title, "roles": data["roles"]})
-            from config.behaviour.record import once
-            once("project_started", workspace, "project", project.pk, key=f"project_started:{project.pk}")
-            from config.learning.services import staff
-            for person in staff():
-                tell(person, f"engage:project-check:{project.pk}", f"New project to look at: {project.title}"[:160],
-                     f"{name_of(workspace)} started it. {project.objectives}"[:600], reverse("new-projects"), target=project.pk)
-            messages.success(request, "Your project is ready. Add a first to-do or invite someone. It shows in Projects for "
-                                      "everyone once the DigiNorth team has taken a quick look, usually soon.")
+        project = start(workspace, form)
+        if project:
+            messages.success(request, STARTED)
             return redirect("project-page", pk=project.pk)
     return render(request, "member/pages/project_new.html", {
         **context, "heading": "Start a project", "active_nav": "Projects", "operations_page": True,
@@ -152,8 +165,12 @@ def team_act(request, pk):
     context = workspace_context(request)
     if context is None:
         raise PermissionDenied
-    workspace = context["workspace"]
-    project = visible_project(workspace, pk)
+    return team_action(request, context["workspace"], visible_project(context["workspace"], pk))
+
+
+def team_action(request, workspace, project):
+    """One thing done in the team space (request.POST op): a to-do, an invitation or its answer, the links. Says how it
+    went in a message and returns where the website goes next. Used by the website and the phone app."""
     back = reverse("project-page", args=[project.pk])
     op = request.POST.get("op", "")
     if not feature_on("team_space"):

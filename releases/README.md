@@ -24,6 +24,8 @@ release: what it changed and why, how it was tested, and the scripts that put it
 | `2026-12-26-easy-start` | 26 Dec 12:03 | Two-screen registration, hello card, tap-to-answer questions, sentence starters, lighter Week 1, member-started projects with to-dos and invitations |
 | `2026-12-28-plan` | 28 Dec 17:12 | The "What we can do" plan: one-sentence first step, one-sentence Week 1 part 3, challenges start on their page; six more changes behind switches that start off. `scripts/fresh-start.py` has **not** been sent |
 | `2026-12-28-mobile-parity` | 28 Dec 18:43 | The phone app can draw the website's Home (for new app builds only), and the one-sentence first step can be shared later |
+| `2026-12-28-mobile-community` | 28 Dec 19:27 | Phone app: the website's Community (filters, pinned posts, starters, This helped) |
+| `2026-12-28-mobile-projects` | 28 Dec 20:13 | Phone app: the website's Projects (tabs, Start a project, project page with team space, one-tap Ask to join, Save / Not for me) |
 
 ## Read before using anything here
 
