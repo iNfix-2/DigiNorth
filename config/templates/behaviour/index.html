@@ -72,6 +72,13 @@
     <tbody>{% for k in mail.kinds %}<tr><th scope="row" data-label="Email">{{ k.label }}</th><td data-label="Written">{{ k.written }}</td><td data-label="Sent">{{ k.sent }}</td><td data-label="Delivered">{{ k.delivered }}</td><td data-label="Failed">{{ k.failed }}</td><td data-label="Not sent">{{ k.not_sent }}</td><td data-label="Clicked">{{ k.clicked|ratio }}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<p class="empty">{% icon "mail" %}<span>No emails to members in this period.</span></p>{% endif %}
   <p class="panel-note">{{ mail.members_emailed }} members were sent at least one email; the most any one member was sent is {{ mail.most_emails_one_member }}. {{ mail.sessions }} sessions in the period{% if mail.from_email %}, of which from an email: {% for kind, n in mail.from_email %}{{ kind }} {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+  {% with p=mail.phone %}<h2 class="section-title">Phone alerts</h2>
+  <dl class="reply-figures bh-figures">
+    <div><dt>Members signed in on a phone</dt><dd>{{ p.phones }}</dd><small>{{ p.alerts_on }} with alerts on now.</small></div>
+    <div><dt>Asked about alerts</dt><dd>{{ p.shown }}</dd><small>members, after a post or asking to join a team; {{ p.yes }} said yes, {{ p.later }} said not now.</small></div>
+    <div><dt>Phone allowed alerts</dt><dd>{{ p.allowed }}</dd><small>{{ p.refused }} said no in the phone's own prompt; {{ p.failed }} couldn't be turned on.</small></div>
+    <div><dt>Alerts sent</dt><dd>{{ p.sent }}</dd><small>to phones in this period. Opening an alert is not tracked separately.</small></div>
+  </dl>{% endwith %}
 
 {% elif tab == "friction" %}
   <dl class="reply-figures bh-figures">

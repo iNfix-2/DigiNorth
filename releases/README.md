@@ -26,6 +26,7 @@ release: what it changed and why, how it was tested, and the scripts that put it
 | `2026-12-28-mobile-parity` | 28 Dec 18:43 | The phone app can draw the website's Home (for new app builds only), and the one-sentence first step can be shared later |
 | `2026-12-28-mobile-community` | 28 Dec 19:27 | Phone app: the website's Community (filters, pinned posts, starters, This helped) |
 | `2026-12-28-mobile-projects` | 28 Dec 20:13 | Phone app: the website's Projects (tabs, Start a project, project page with team space, one-tap Ask to join, Save / Not for me) |
+| `2026-12-28-mobile-push-ask` | 28 Dec 21:17 | Phone app: ask for alerts right after a post or Ask to join; the server says which phones it can reach; Phone alerts in Behavioural Intelligence |
 
 ## Read before using anything here
 

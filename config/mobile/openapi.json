@@ -171,7 +171,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted and the switches the app uses"
+        "summary": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted, the switches the app uses, and which phones (android, ios) this server can send alerts to"
       }
     },
     "/sessions": {
@@ -1921,6 +1921,58 @@
           }
         },
         "summary": "Save problem"
+      }
+    },
+    "/alerts/ask": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "moment": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "moment",
+                  "answer"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save alerts/ask"
       }
     },
     "/onboarding/{id}": {

@@ -5,7 +5,7 @@ from pathlib import Path
 
 READ = {
     "registration": "Current start form schema, choices and consent",
-    "me": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted and the switches the app uses",
+    "me": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted, the switches the app uses, and which phones (android, ios) this server can send alerts to",
     "sessions": "Own signed-in devices and expiry dates",
     "application": "Current application section or submitted receipt",
     "application/{step}": "Authorised section, saved values, version and attachment policy",
@@ -49,6 +49,7 @@ WRITE = {
     "activity": "page device?",
     "activity/{id}": "seconds",
     "problem": "page message version?",
+    "alerts/ask": "moment answer",
     "sessions": "id",
     "profile": "first_name last_name",
     "application/{step}": "version skip? confirm? attachment64?",
@@ -218,7 +219,7 @@ def contract():
                 operation["security"] = []
             if method == "post":
                 if not public and path not in (
-                    "sessions", "device", "logout", "activity", "activity/{id}", "problem"
+                    "sessions", "device", "logout", "activity", "activity/{id}", "problem", "alerts/ask"
                 ):
                     params.append(
                         {

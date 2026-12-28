@@ -18,6 +18,14 @@ from config.operations.models import Notice
 log = logging.getLogger(__name__)
 PROBLEM = "app_problem"
 PROBLEMS_PER_HOUR = 20
+# The app asks whether to turn on phone alerts only after a moment that matters to the member, and says what for:
+# after a post ("when someone replies") and after asking to join a team ("when the team answers"). Both answers
+# reach phones (community:comment: and engage:join-decision notices).
+ALERT_ASK = "alert_ask"
+ALERT_MOMENTS = ("post", "join")
+# shown: the question appeared; yes / later: the member's answer; allowed / refused: the phone's own prompt;
+# failed: the phone said yes but no alert address could be made (for example a build without Firebase).
+ALERT_ANSWERS = ("shown", "yes", "later", "allowed", "refused", "failed")
 
 # App screen -> the page key the website's reports already use.
 PAGES = {
@@ -106,3 +114,24 @@ def summary(since, ids):
         "count": problems.count(),
         "problems": list(problems.order_by("-at").values("detail", "at")[:8]),
     }
+
+
+def alerts_ready():
+    """Which phones this server can reach with an alert now: Android through Firebase, iPhone through Apple.
+    The app asks a member to turn alerts on only if their kind of phone can get them."""
+    from importlib.util import find_spec
+    from os import environ
+    from pathlib import Path
+    from .management.commands.mobile_push import APPLE
+
+    firebase = environ.get("GOOGLE_APPLICATION_CREDENTIALS", "")
+    android = bool(firebase) and Path(firebase).is_file() and find_spec("firebase_admin") is not None
+    ios = all(environ.get(name) for name in APPLE) and Path(environ.get("APNS_KEY_FILE", "")).is_file()
+    return {"android": android, "ios": ios}
+
+
+def alert_ask(ws, platform, moment, answer):
+    """Count the alert question and its answers, at most once a day for each, for Behavioural Intelligence."""
+    day = timezone.localdate()
+    once(ALERT_ASK, ws, "moment", None, key=f"{ALERT_ASK}:{ws.pk}:{moment}:{answer}:{day:%Y%m%d}",
+         detail=f"{moment}:{answer}:{platform}")

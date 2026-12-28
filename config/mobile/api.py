@@ -348,6 +348,8 @@ def process(request, resource, write, body):
             # Newer builds draw the newer screens only when this server says it understood them.
             "supports": sorted(APP_SUPPORTS.get()),
             "features": app_switches() if ws else {},
+            # Which phones can get alerts from this server now, so the app never offers what can't arrive.
+            "alerts": activity.alerts_ready(),
         }
     if ws:
         if write:
@@ -357,6 +359,13 @@ def process(request, resource, write, body):
     # Measurements need no receipt: repeating one changes nothing a member can see.
     if resource == "problem" and write:
         activity.problem(ws, request.user, session.platform, d)
+        return {}
+    if resource == "alerts/ask" and write:
+        if not ws:
+            raise PermissionDenied
+        moment, answer = d.get("moment", ""), d.get("answer", "")
+        check(moment in activity.ALERT_MOMENTS and answer in activity.ALERT_ANSWERS, "Unknown answer.", 422)
+        activity.alert_ask(ws, session.platform, moment, answer)
         return {}
     if resource.split("/")[0] == "activity" and write:
         if not ws:
