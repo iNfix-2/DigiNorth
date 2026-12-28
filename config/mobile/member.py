@@ -12,7 +12,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from .safety import apart
-from config.behaviour.features import feature
+from config.behaviour.features import app_can, feature
 from config.behaviour.record import once
 from config.dashboard.member_home import pick
 from config.engage import community, drafts, first_step, points, questions, models as e
@@ -484,6 +484,72 @@ def submit_answer(request, ws, item):
     questions.answer(request, ws, item, item.answers.filter(member=ws).first())
 
 
+# ---- What a member saves from the website's Home, for app builds that draw it (capability home_blocks) ---------------
+
+def start_about(request, ws, d):
+    """One About you answer, or Skip."""
+    from config.dashboard.member_pages import answer_about
+    check(feature("about_you"), "This question isn't asked any more.", 404)
+    problem = answer_about(ws, d.get("key", ""), d.get("op") == "skip", d.getlist("choice"))
+    check(not problem, problem or "", 422)
+    return {}
+
+
+def start_first(request, ws, d):
+    """The one-sentence first step (switch first_win): saved only for the member, or put aside with Not now, or kept
+    private after the offer to share it. The same rules as the website's card (engage.first_step)."""
+    what = d.get("do", "")
+    check(what == "share" or first_step.first_win(), "This step has changed. Refresh Home.", 404)
+    if what == "skip":
+        number = len(first_step.skips(ws)) + 1
+        if number <= first_step.SKIPS:
+            once("first_skip", ws, key=f"first_skip:{ws.pk}:{number}", detail=str(number))
+        return {}
+    if what == "keep":
+        once("first_keep", ws, key=f"first_keep:{ws.pk}")
+        return {}
+    if what == "share":
+        post, problem = first_step.share_now(ws)
+        check(post, problem or "", 409 if problem and problem.startswith("There's nothing") else 422)
+        return {"id": post.pk}
+    check(not e.FirstStep.objects.filter(workspace=ws).exists(), "Your first step is already saved.", 409)
+    task = first_step.can_offer(ws)
+    check(task, "Part 1 of your Week 1 draft already has your words, so nothing was changed.", 409)
+    who = " ".join(d.get("who", "").split())[:first_step.LONGEST]
+    check(who and who not in first_step.BARE, "Finish the sentence in your own words, then save it.", 422)
+    area = d.get("area", "") if d.get("area", "") in first_step.AREAS else ""
+    first_step.save_first(ws, task, who, "", e.FirstStep.Audience.PRIVATE, area)
+    return {"id": task.pk}
+
+
+def start_hello(request, ws, d):
+    """The member's hello from Home: their words as they left them, posted by them. With first_step, the private first
+    step it was offered with is now shared, as that post."""
+    wish = " ".join(d.get("wish", "").split())[:300].rstrip(" .")
+    body = d.get("body", "").rstrip()
+    check(body.strip(), "Write your hello first.", 422)
+    if wish:
+        body += f" One thing I'd like to learn or build here is {wish}."
+    fields = request.POST.copy()
+    fields.setlist("body", [body])
+    fields.setlist("kind", ["update"])
+    request.POST = fields
+    post = community.create_post(request, ws)
+    check(post, "Check your post or wait before posting again.", 422)
+    once("post_starter", ws, "post", post.pk, key=f"post_starter:{post.pk}", detail="hello")
+    if d.get("first_step") == "1":
+        first_step.link_hello(ws, post)
+    return {"id": post.pk}
+
+
+def start_hello_skip(request, ws, d):
+    once("hello_skipped", ws, key=f"hello_skip:{ws.pk}")
+    return {}
+
+
+START = {"about": start_about, "first": start_first, "hello": start_hello, "hello-skip": start_hello_skip}
+
+
 def dispatch(request, ws, resource, write):
     d = request.POST
     route, _, rest = resource.partition("/")
@@ -509,6 +575,8 @@ def dispatch(request, ws, resource, write):
         return {}
     if route == "learning":
         return learning(ws, d, key, write)
+    if route == "home" and write and key in START:
+        return START[key](request, ws, d)
     pk = int(key or 0)
     if route == "questions":
         rows = e.Question.objects
@@ -549,17 +617,25 @@ def dispatch(request, ws, resource, write):
         member = views.memberships(ws).get(identity=ws.identity)
         info = onboarding.onboarding(member, views.profile_for(ws), ws.scope, actor=ws)
         if not write:
-            next_action = pick(ws, info)
+            made = None
+            if app_can("home_blocks"):
+                from .home import blocks
+                next_action, made = blocks(ws, info)
+            else:
+                next_action = pick(ws, info)
             if next_action and next_action["kind"] == "first-share":
                 first = first_step.can_offer(ws)
                 if first:
                     next_action["destination"] = f"draft:{first.pk}:0"
                     next_action["firstTask"] = first.pk
-            return {
+            reply = {
                 "action": next_action,
                 "steps": info["steps"],
                 "unread": notices.filter(read=None).count(),
             }
+            if made is not None:
+                reply["blocks"] = made
+            return reply
         step = next(
             (x for x in info["steps"] if x["id"] == pk and x["can_complete"]), None
         )

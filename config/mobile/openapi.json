@@ -153,6 +153,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -163,7 +171,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Identity, active member spaces, intake and mentoring capabilities"
+        "summary": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted and the switches the app uses"
       }
     },
     "/sessions": {
@@ -175,6 +183,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -195,6 +211,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -235,6 +259,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -265,6 +297,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -293,6 +333,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -351,6 +399,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -361,7 +417,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Django next action, onboarding requirements and unread count"
+        "summary": "Django next action, onboarding requirements and unread count; with X-DN-Supports home_blocks, the website's Home as typed blocks"
       }
     },
     "/profile": {
@@ -373,6 +429,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -393,6 +457,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -446,6 +518,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -476,6 +556,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -504,6 +592,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -561,6 +657,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -591,6 +695,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -619,6 +731,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -680,6 +800,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -702,6 +830,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -724,6 +860,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -754,6 +898,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "revision",
@@ -792,6 +944,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -821,6 +981,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -841,6 +1009,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -905,6 +1081,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -935,6 +1119,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -957,6 +1149,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -979,6 +1179,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1009,6 +1217,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1039,6 +1255,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1061,6 +1285,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1083,6 +1315,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1103,6 +1343,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -1160,6 +1408,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1182,6 +1438,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1343,6 +1607,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1376,6 +1648,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1416,6 +1696,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1467,6 +1755,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1507,6 +1803,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           }
         ],
         "responses": {
@@ -1564,6 +1868,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -1606,6 +1918,245 @@
         "summary": "Save onboarding/{id}"
       }
     },
+    "/home/about": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "op": {
+                    "type": "string"
+                  },
+                  "choice": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save home/about"
+      }
+    },
+    "/home/first": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "who": {
+                    "type": "string"
+                  },
+                  "area": {
+                    "type": "string"
+                  },
+                  "do": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "summary": "Save home/first"
+      }
+    },
+    "/home/hello": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "wish": {
+                    "type": "string"
+                  },
+                  "first_step": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true,
+                "required": [
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "summary": "Save home/hello"
+      }
+    },
+    "/home/hello-skip": {
+      "post": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "summary": "Save home/hello-skip"
+      }
+    },
     "/work/{id}/save": {
       "post": {
         "parameters": [
@@ -1623,6 +2174,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -1680,6 +2239,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -1747,6 +2314,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -1806,6 +2381,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -1869,6 +2452,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -1916,6 +2507,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -1976,6 +2575,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -2039,6 +2646,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2095,6 +2710,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2144,6 +2767,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2191,6 +2822,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -2262,6 +2901,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2320,6 +2967,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -2383,6 +3038,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2443,6 +3106,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2495,6 +3166,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -2554,6 +3233,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2609,6 +3296,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -2674,6 +3369,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2731,6 +3434,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2785,6 +3496,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2833,6 +3552,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -2892,6 +3619,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -2947,6 +3682,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3016,6 +3759,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3096,6 +3847,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -3155,6 +3914,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3222,6 +3989,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -3281,6 +4056,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3344,6 +4127,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -3399,6 +4190,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3458,6 +4257,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -3498,6 +4305,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3560,6 +4375,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -3613,6 +4436,14 @@
             }
           },
           {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -3660,6 +4491,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",
@@ -3720,6 +4559,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
           },
           {
             "name": "Idempotency-Key",

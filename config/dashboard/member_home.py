@@ -138,7 +138,9 @@ def pick(workspace, progress_row=None, now=None):
     if returned:
         review = m.WorkReview.objects.filter(submission__task=returned).order_by("-created", "-pk").first()
         said = review.feedback.strip()[:180] if review and review.feedback.strip() else "Your reviewer asked for a change. Your answers are saved."
-        return action("revision", "Add what’s missing", said, draft_url(returned) + "#feedback", "View feedback", 3,
+        from config.engage.drafts import kind_review
+        return action("revision", "One change to make" if kind_review() else "Add what’s missing", said,
+                      draft_url(returned) + "#feedback", "Make the change" if kind_review() else "View feedback", 3,
                       "Your last answer is already filled in.")
     notice = personal_unread(workspace).first()
     if notice:
@@ -150,6 +152,9 @@ def pick(workspace, progress_row=None, now=None):
     if soon:
         return action("due", "Finish my work", f"{soon.title} · due {due_text(soon.due)}", draft_url(soon), "Finish my work", 15,
                       "It's due soon. Your draft saves as you go.")
+    first = first_win_card(workspace, now)
+    if first:
+        return first
     started = (Draft.objects.filter(author=workspace, task__in=editable).select_related("task").order_by("task__due", "-updated").first())
     if started and started.data:
         done, total = progress(started)
@@ -161,7 +166,9 @@ def pick(workspace, progress_row=None, now=None):
         index = first_unfinished(started)
         if started.form == "week1":
             step = steps_of(started)[index]
-            if step.get("light"):
+            if step.get("next_first") and done == total - 1:
+                title, detail = "One sentence left in your Week 1", "Part 3 only needs your next step: one sentence, then hand it in."
+            elif step.get("light"):
                 title = "One part left in your Week 1" if done == total - 1 else "Continue your problem map"
                 detail = NEXT_SECTION_LIGHT.get(step["key"], "")
             else:
@@ -219,6 +226,32 @@ def pick(workspace, progress_row=None, now=None):
     return action("explore", "Explore projects", "See which teams are looking for people, and try a small task before you join.",
                   reverse("open-projects"), "Explore projects", 5,
                   f"Next meeting: {meeting.title}, {when(meeting.starts)}." if meeting else "")
+
+
+def first_win_card(workspace, now):
+    """First win (switch first_win, website): the private one-sentence first step comes before the hello, and once it's
+    saved the member is offered to share it as their hello. None when neither applies."""
+    from config.engage import first_step as fs
+    if workspace.role != "member" or not fs.first_win():
+        return None
+    step = fs.share_offer(workspace, now)
+    if step:
+        card = action("first-saved", "Saved. That’s the first part of your Week 1.",
+                      "Want ideas from other members? Share it as your hello. Change anything you like before it goes up.",
+                      reverse("community-feed"), "Post my hello", 1, "")
+        card["text"] = fs.hello_with(workspace, step)
+        return card
+    week1 = fs.offer_now(workspace, now)
+    if week1 is None:
+        return None
+    from config.behaviour.record import once
+    once("first_card_shown", workspace, "task", week1.pk, key=f"first_card_shown:{workspace.pk}:{timezone.localdate(now)}",
+         detail="light")
+    card = action("first-light", "What’s one problem you’ve noticed?",
+                  "Tap an area, then finish the sentence. Only you can see it until you choose to share it.",
+                  reverse("first-step"), "Save it, only for me", 2, "")
+    card.update(fs.light_form(workspace))
+    return card
 
 
 def feature_on(key):
@@ -532,7 +565,8 @@ def progress_card(workspace):
     done_flags = [step_done(step, data) for step in steps]
     current = next((n for n, done in enumerate(done_flags) if not done), None) if writable else None
     base = draft_url(task)
-    sections = [{"title": SECTION_NAMES.get(step["key"], step["name"]), "complete": done_flags[n], "current": n == current,
+    sections = [{"title": step["title"] if step.get("next_first") else SECTION_NAMES.get(step["key"], step["name"]),
+                 "complete": done_flags[n], "current": n == current,
                  "url": base + (f"?step={n}" if writable and not task.report else "")} for n, step in enumerate(steps)]
     done, total = sum(done_flags), len(steps)
     if task.status == m.Task.Status.SUBMITTED:
@@ -540,7 +574,8 @@ def progress_card(workspace):
     elif task.status == m.Task.Status.REVIEW:
         status = "Under review"
     elif task.status == m.Task.Status.REVISION:
-        status = f"Changes requested · {done} of {total} drafted"
+        from config.engage.drafts import kind_review
+        status = f"{'One change to make' if kind_review() else 'Changes requested'} · {done} of {total} drafted"
     else:
         status = f"{done} of {total} section{'s' if total != 1 else ''} drafted"
     return {"task": task, "week": week_label(task), "title": work_name(task), "status": status, "sections": sections,
@@ -639,6 +674,20 @@ def first_steps(workspace, progress=None):
     replied = Comment.objects.filter(post__in=posts, hidden=None).exclude(author=workspace).exists()
     handed = m.Task.objects.filter(assignee=workspace, submissions__isnull=False).exists()
     private = bool(step and step.audience == FirstStep.Audience.PRIVATE and not step.post_id)
+    from config.engage.first_step import first_win
+    if first_win():
+        # First win: the line starts with a step that really is done (they were approved), then follows the new order:
+        # a private problem first, then sharing it, a reply, and handing in.
+        problem = bool(step) or Draft.objects.filter(author=workspace, form="week1").exclude(data={}).exists() or handed
+        rows = [
+            {"title": "You joined DigiNorth", "done": True, "note": ""},
+            {"title": "Note one problem you’ve noticed", "done": problem,
+             "note": "Saved privately in your Week 1. Share it when you’re ready, to get replies." if private and not shared else ""},
+            {"title": "Say hello in one line", "done": shared, "note": ""},
+            {"title": "Get a reply from someone", "done": replied, "note": "" if replied or not shared else "Waiting for replies"},
+            {"title": "Hand in Week 1", "done": handed, "note": ""},
+        ]
+        return {"rows": rows, "done": sum(row["done"] for row in rows), "total": len(rows), "share_later": private}
     if feature("say_hello"):
         problem = bool(step) or Draft.objects.filter(author=workspace, form="week1").exclude(data={}).exists() or handed
         rows = [
@@ -671,9 +720,77 @@ def learning_card(workspace):
     return found
 
 
+# ---- Switch for_you_today: up to three real things that name this member, above everything else ---------------------
+# Only real records: an unread reply, a request waiting for their answer, a meeting today, Week 1 they started. When
+# there's nothing, Home says so and offers the next step; nothing is made up to fill the space.
+
+FOR_YOU = 3
+HOME_BLOCKS = ("for-you", "next-step", "waiting", "rota", "about", "activity", "projects", "progress", "learning", "meeting", "people")
+
+
+def for_you(workspace, action=None, now=None):
+    from config.behaviour.features import for_web
+    if not for_web("for_you_today"):
+        return None
+    now = now or timezone.now()
+    before = last_visit(workspace, now)
+    if before is None:
+        return None     # a first visit has its own first step
+    def page(url):
+        return url.split("#")[0].split("?")[0]
+
+    shown = {page(action["url"])} if action and action.get("url") else set()
+    rows = []
+
+    def add(icon, text, label, url, quote=""):
+        if page(url) not in shown and len(rows) < FOR_YOU:
+            shown.add(page(url))
+            rows.append({"icon": icon, "text": text, "quote": quote, "label": label, "url": url})
+
+    for notice in (workspace.operations_notices.filter(read=None, event_key__startswith="community:comment:",
+                                                       created__gte=now - timedelta(days=14)).order_by("-created")[:FOR_YOU]):
+        comment = Comment.objects.filter(pk=_key_pk(notice.event_key, "community:comment:")).select_related("author__identity__user").first()
+        if comment:
+            where = "your post" if "your post" in notice.title else "a post you replied to"
+            add("message-circle", f"{person_name(comment.author)} replied to {where}", "Read it",
+                reverse("notice-open", args=[notice.pk]), first_line(comment.body, 80))
+    for row in (JoinRequest.objects.filter(project__lead=workspace, decided=None, invited_by=None)
+                .select_related("member__identity__user", "project").order_by("created")[:FOR_YOU]):
+        add("user-round-plus", f"{person_name(row.member)} asked to join {row.project.title}", "Answer",
+            reverse("open-projects") + "#requests", first_line(row.message, 80))
+    for row in (FeedbackRequest.objects.filter(recipient=workspace, state=FeedbackRequest.State.REQUESTED)
+                .select_related("draft__author__identity__user").order_by("created")[:FOR_YOU]):
+        add("message-square", f"{person_name(row.draft.author)} asked for your feedback", "Answer",
+            reverse("feedback-reply", args=[row.pk]), first_line(row.question, 80))
+    from config.learning.models import Mentorship
+    for row in Mentorship.objects.filter(mentor=workspace, status=Mentorship.Status.PROPOSED).select_related("learner__identity__user")[:FOR_YOU]:
+        add("handshake", f"{person_name(row.learner)} would like you as their mentor", "Answer", reverse("learn-mentorship", args=[row.pk]))
+    today = timezone.localdate(now)
+    for row in coming_up(workspace, now, limit=2):
+        start = timezone.localtime(row["meeting"].starts)
+        if start.date() == today:
+            add("calendar-days", f"{row['meeting'].title} is today at {clock(start)}", "See the details", row["url"])
+    week = this_week(workspace)
+    if week and not week["submitted"] and 0 < week["done"] < week["total"]:
+        add("clipboard-list", f"{week_label(week['task']) or 'Your work'} is {week['done']} of {week['total']} done", "Finish it", week["url"])
+    return {"rows": rows, "since": timezone.localtime(before)}
+
+
+def my_rota(workspace):
+    from config.engage.responders import my_rota as card
+    return card(workspace)
+
+
+def waiting_on(workspace):
+    from config.engage.answers import waiting_on as rows
+    return rows(workspace)
+
+
 def home(workspace, progress_row=None, now=None):
     now = now or timezone.now()
     progress = progress_card(workspace)
-    return {"action": pick(workspace, progress_row, now), "activity": activity(workspace, now), "progress": progress,
+    action = pick(workspace, progress_row, now)
+    return {"action": action, "for_you": for_you(workspace, action, now), "activity": activity(workspace, now), "progress": progress,
             "firsts": first_steps(workspace, progress), "learning": learning_card(workspace), "about": about_card(workspace),
-            "meeting": meeting_card(workspace, now), "projects": projects_for(workspace, now), "people": collaborators(workspace)}
+            "meeting": meeting_card(workspace, now), "projects": projects_for(workspace, now), "people": collaborators(workspace),
+            "waiting": waiting_on(workspace), "rota": my_rota(workspace)}

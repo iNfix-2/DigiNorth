@@ -33,7 +33,7 @@ from config.accounts.access import authorised_workspaces, WORKSPACE_SESSION_KEY
 from config.accounts.models import Role, RoleAssignment
 from config.accounts.throttle import allow_login_attempt
 from config.accounts.backends import EmailBackend
-from config.behaviour.features import NATIVE_CLIENT, feature
+from config.behaviour.features import APP_SUPPORTS, NATIVE_CLIENT, app_switches, feature, supported
 from config.learning import services as learn
 from config.people import intake, portal, approvals
 from config.people.models import ApplicantIntake
@@ -345,6 +345,9 @@ def process(request, resource, write, body):
                 )
             ),
             "applicant": bool(intake.owner_intake(request.user)),
+            # Newer builds draw the newer screens only when this server says it understood them.
+            "supports": sorted(APP_SUPPORTS.get()),
+            "features": app_switches() if ws else {},
         }
     if ws:
         if write:
@@ -416,6 +419,7 @@ def endpoint(request, resource):
     # Only native clients and same-origin requests. No credentialed CORS.
     # The short registration and the hello card are website-only until the app's screens show them (behaviour.features.for_web).
     native = NATIVE_CLIENT.set(True)
+    shows = APP_SUPPORTS.set(supported(request.headers.get("X-DN-Supports")))
     try:
         # Keep failed sign-in counts even when the domain transaction rolls back.
         return reply(handle(request, resource))
@@ -434,4 +438,5 @@ def endpoint(request, resource):
     except (ValueError, TypeError, KeyError, OverflowError):
         return reply({"error": "Check the supplied fields."}, 400)
     finally:
+        APP_SUPPORTS.reset(shows)
         NATIVE_CLIENT.reset(native)

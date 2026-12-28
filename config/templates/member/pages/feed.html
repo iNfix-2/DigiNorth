@@ -5,6 +5,9 @@
 {% block content %}
 <div class="m-columns">
   <div class="m-stack">
+    {% if duty is not None %}<section class="m-card m-pad m-waiting m-duty" aria-labelledby="duty-title"><h2 id="duty-title" class="m-row">{% icon "hourglass" %}<span>Waiting for a first reply</span></h2>
+      {% if duty %}<ul class="m-waiting-list">{% for item in duty %}<li><a href="{{ item.url }}"><strong>{{ item.name }}</strong> posted {{ item.ago }} and nobody has replied yet.</a></li>{% endfor %}</ul>
+      {% else %}<p class="m-muted">Nobody’s waiting. Thanks for being on today.</p>{% endif %}</section>{% endif %}
     <nav class="m-tabs" aria-label="Show">{% for key, name in filters %}<a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
     {% if compose %}<section class="m-card" aria-labelledby="compose-title"><div class="m-dhead"><h2 id="compose-title">Share with the community</h2></div>{% include "member/parts/composer.html" %}</section>{% endif %}
     {% if thin %}<p class="m-note m-row">{% icon "info" %}<span>Not much for you yet, so here's everything.</span></p>{% endif %}

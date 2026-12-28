@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from config.accounts.models import Role
 from config.dashboard.layout import workspace_context
@@ -407,4 +407,38 @@ def project_page(request, pk):
         "manage": manage, "here": request.get_full_path(),
         "space": team_space(workspace, project, [project.lead] + [person for person in team if person.pk != project.lead_id]),
         "waiting_check": bool(opening and opening.waiting_check),
+        **invite_context(request, workspace, project, state),
     })
+
+
+def can_invite(workspace, project, state):
+    """Switch invite_mate: people on the team may invite a coursemate once the project is listed for everyone."""
+    from config.behaviour.features import for_web
+    return for_web("invite_mate") and state in ("lead", "team") and not held(project)
+
+
+def invite_context(request, workspace, project, state):
+    from .models import ShareLink
+    from .shares import invite_text
+    if not can_invite(workspace, project, state):
+        return {}
+    link = ShareLink.objects.filter(created_by=workspace, slug__startswith=f"p{project.pk}-", closed=None).order_by("pk").first()
+    return {"invite": {"text": invite_text(link, project) if link else "", "open": bool(link and request.GET.get("invite"))}}
+
+
+@login_required
+@require_POST
+def invite(request, pk):
+    """Make (or find) this member's invite link for the project, then show it with words they can change and share."""
+    from .shares import member_invite
+    context = workspace_context(request)
+    if context is None:
+        raise PermissionDenied
+    workspace = context["workspace"]
+    project = visible_project(workspace, pk)
+    team = project.roster.filter(ended=None, participant=workspace).exists()
+    state = "lead" if workspace.pk in (project.lead_id, project.mentor_id) else "team" if team else ""
+    if not can_invite(workspace, project, state):
+        raise PermissionDenied
+    member_invite(workspace, project)
+    return redirect(reverse("project-page", args=[project.pk]) + "?invite=1#invite")

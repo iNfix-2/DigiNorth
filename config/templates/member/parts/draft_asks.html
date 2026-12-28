@@ -1,5 +1,5 @@
 {% load ui member_shell %}<div class="m-fact m-stacks" id="asks">
-  <p class="m-small">{{ step.lead }}</p>
+  {% if not no_lead %}<p class="m-small">{{ step.lead }}</p>{% endif %}
   <div class="m-pair m-wrap"><div class="m-row">{% if peer_ask.recipient %}{% include "member/parts/face.html" with person=peer_ask.recipient size=32 %}{% else %}<span class="m-circle m-mini-circle">{% icon "users-round" %}</span>{% endif %}<span>Peer{% if peer_ask.recipient %} · {{ peer_ask.recipient.identity.user.get_full_name }}{% endif %}</span>
       {% if peer_ask.state == "replied" %}<span class="m-tag good">Replied</span>{% elif peer_ask %}<span class="m-tag gray">Requested</span>{% endif %}</div>
     {% if peer_ask.state == "replied" %}<a class="m-link" href="#ask-{{ peer_ask.pk }}" data-dialog="reply-{{ peer_ask.pk }}">Read reply</a>

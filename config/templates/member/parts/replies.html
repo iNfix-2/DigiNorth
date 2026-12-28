@@ -1,4 +1,4 @@
-{% load ui member_shell %}{% for c in post.shown_comments %}<div class="m-comment{% if c.hidden %} is-hidden{% endif %}" id="comment-{{ c.pk }}">{% include "member/parts/face.html" with person=c.author size=32 %}
+{% load ui member_shell static %}{% for c in post.shown_comments %}<div class="m-comment{% if c.hidden %} is-hidden{% endif %}" id="comment-{{ c.pk }}">{% include "member/parts/face.html" with person=c.author size=32 %}
   <div class="m-grow"><b>{% if c.author_listed %}<a class="m-plain" href="{% url 'member-card' c.author.pk %}">{{ c.author_name }}</a>{% else %}{{ c.author_name }}{% endif %}</b> <span class="m-subtle">{{ c.created|since }}{% if c.hidden %} · Hidden{% endif %}</span>
     <p class="m-copy">{{ c.body|urlizetrunc:50 }}</p>
     {% if c.useful %}<p class="m-small m-green m-row">{% icon "badge-check" %}Marked useful by {{ post.author_name }}</p>{% endif %}
@@ -10,5 +10,6 @@
   </div></div>{% endfor %}
 <form method="post" action="{% url 'community-act' %}" class="m-flow" id="reply-{{ post.pk }}">{% csrf_token %}<input type="hidden" name="op" value="comment"><input type="hidden" name="post" value="{{ post.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.pk }}">
   <label class="m-field">Reply to the community<textarea id="reply-{{ post.pk }}-text" name="body" rows="3" maxlength="1500" required placeholder="Write a helpful answer…"></textarea></label>
+  {% reply_starters as starts %}{% if starts %}<div class="m-pills m-starters" role="group" aria-label="Start with" data-reply-starters>{% for tap in starts %}<button type="button" class="m-pill" data-reply-fill="reply-{{ post.pk }}-text" data-text="{{ tap.text }}">{{ tap.label }}</button>{% endfor %}</div>{% static 'js/reply-starters.js' as starters_js %}<script defer src="{{ starters_js }}"></script>{% endif %}
   <div><button type="submit" class="m-btn">Post reply</button></div>
 </form>

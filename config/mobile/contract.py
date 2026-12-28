@@ -5,11 +5,11 @@ from pathlib import Path
 
 READ = {
     "registration": "Current start form schema, choices and consent",
-    "me": "Identity, active member spaces, intake and mentoring capabilities",
+    "me": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted and the switches the app uses",
     "sessions": "Own signed-in devices and expiry dates",
     "application": "Current application section or submitted receipt",
     "application/{step}": "Authorised section, saved values, version and attachment policy",
-    "home": "Django next action, onboarding requirements and unread count",
+    "home": "Django next action, onboarding requirements and unread count; with X-DN-Supports home_blocks, the website's Home as typed blocks",
     "profile": "Editable fields and current values",
     "work": "Assigned tasks with status and due time",
     "questions/{id}": "Visible starter question, team and own answer",
@@ -46,6 +46,10 @@ WRITE = {
     "profile": "first_name last_name",
     "application/{step}": "version skip? confirm? attachment64?",
     "onboarding/{id}": "version confirm",
+    "home/about": "key op? choice*",
+    "home/first": "who? area? do?",
+    "home/hello": "body wish? first_step?",
+    "home/hello-skip": "",
     "work/{id}/save": "version",
     "work/{id}/first": "who why audience",
     "questions/{id}": "choice? text?",
@@ -158,6 +162,16 @@ def contract():
                         "schema": {"type": "integer"},
                     }
                 )
+            if not public:
+                params.append(
+                    {
+                        "name": "X-DN-Supports",
+                        "in": "header",
+                        "schema": {"type": "string"},
+                        "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. "
+                        "Older builds send none and keep the earlier screens.",
+                    }
+                )
             operation = {
                 "parameters": params,
                 "responses": {
@@ -187,12 +201,16 @@ def contract():
                         }
                     )
                 fields = description.split()
+                # name? is optional; name* is an optional list of strings.
                 schema = {
                     "type": "object",
-                    "properties": {f.rstrip("?"): {"type": "string"} for f in fields},
+                    "properties": {
+                        f.rstrip("?*"): {"type": "array", "items": {"type": "string"}} if f.endswith("*") else {"type": "string"}
+                        for f in fields
+                    },
                     "additionalProperties": True,
                 }
-                required = [f for f in fields if not f.endswith("?")]
+                required = [f for f in fields if not f.endswith(("?", "*"))]
                 if required:
                     schema["required"] = required
                 operation["requestBody"] = {

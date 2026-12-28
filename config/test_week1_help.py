@@ -22,6 +22,9 @@ from config.test_people import workspace
 class Week1HelpTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        # The plan's first win and Week 1 next step (switches first_win, week1_next) are tested in test_plan; these cover the paths before them.
+        set_feature("first_win", False)
+        set_feature("week1_next", False)
         cls.member = workspace("amina", Role.MEMBER, Scope.ECOSYSTEM)
         cls.manager = workspace("w1manager", Role.MANAGEMENT, Scope.ECOSYSTEM)
         for capability in set(m.Capability.values) | set(p.GRANTS.values()):

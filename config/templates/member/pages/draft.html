@@ -10,19 +10,22 @@
     {% csrf_token %}
     <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version>
     <input type="hidden" name="step" value="{{ index }}">
-    {% if review %}<div class="m-warning" id="feedback" tabindex="-1"><b>Changes requested by {{ review.reviewer.identity.user.first_name|default:"your reviewer" }}</b><p>{{ review.feedback }}</p></div>{% endif %}
+    {% if review %}<div class="m-warning" id="feedback" tabindex="-1">{% if kind_review %}<b>One change to make</b><p class="m-small">From {{ review.reviewer.identity.user.first_name|default:"your reviewer" }}. Everything else you wrote is saved.</p>{% else %}<b>Changes requested by {{ review.reviewer.identity.user.first_name|default:"your reviewer" }}</b>{% endif %}<p>{{ review.feedback }}</p></div>{% endif %}
     <div class="m-pair"><span class="m-row m-tight m-subtle">{% icon "lock" %}Private draft</span><span class="m-small m-green" data-draft-status role="status">{% if saved %}Saved at {{ saved }}{% else %}Ready to edit{% endif %}</span></div>
     {% if steps|length > 1 %}<ol class="m-hums" aria-label="Sections">{% for item in steps %}<li><a href="?step={{ item.n }}" class="{% if item.done and not item.current %}complete{% endif %}"{% if item.current %} aria-current="step"{% endif %}>{{ forloop.counter }}. {{ item.name }}</a></li>{% endfor %}</ol>{% endif %}
     <p class="draft-count visually-hidden">{{ done }} of {{ total }} section{{ total|pluralize }} drafted</p>
     <h2>{{ step_title }}</h2>
-    {% if step.key == "feedback" or step.key == "work" %}{% include "member/parts/draft_asks.html" %}{% endif %}
+    {% if step.key == "feedback" or step.key == "work" %}{% if not step.fold %}{% include "member/parts/draft_asks.html" %}{% endif %}{% endif %}
     {% if step.light and step.lead %}<p class="m-copy">{{ step.lead }}</p>{% endif %}
     {% if chips %}<fieldset class="m-flow m-chips"><legend class="m-field-legend">{{ chips.label }}</legend><input type="hidden" name="{{ chips.key }}" value="">
       <div class="m-pills">{% for option in chips.options %}<label class="m-pill"><input type="radio" name="{{ chips.key }}" value="{{ option }}"{% if option == chips.value %} checked{% endif %}>{% area_icon option %}{{ option }}</label>{% endfor %}</div></fieldset>{% endif %}
-    {% for field in fields %}<label class="m-field">{{ field.label }}
-      {% if field.top > 300 and field.key != "who" %}<textarea name="{{ field.key }}" rows="{% if field.top > 1000 %}10{% else %}3{% endif %}" maxlength="{{ field.top }}" placeholder="{{ field.hint }}">{{ field.value }}</textarea>
-      {% else %}<input name="{{ field.key }}" type="text" maxlength="{{ field.top }}" value="{{ field.value }}" placeholder="{{ field.hint }}">{% endif %}</label>{% if field.starters %}{% include "member/parts/draft_starters.html" %}{% endif %}{% endfor %}
-    {% if flag %}<label class="m-choice"><input type="hidden" name="{{ flag.0 }}" value=""><input type="checkbox" name="{{ flag.0 }}" value="1"{% if flag_on %} checked{% endif %}><span>{{ flag.1 }}</span></label>{% endif %}
+    {% for field in fields %}{% if not step.fold or field.key not in step.fold %}{% include "member/parts/draft_field.html" %}{% endif %}{% endfor %}
+    {% if step.fold %}{% comment %}Week 1 part 3 (switch week1_next): feedback is optional, so it's folded, with the requests to ask for it.{% endcomment %}
+    <details class="m-fold" id="add-feedback"{% if folded_open %} open{% endif %}><summary class="m-link">{% icon "plus" %}Add feedback you’ve had, or ask for it (optional)</summary>
+      <div class="m-flow m-fold-body">{% include "member/parts/draft_asks.html" with no_lead=True %}
+        {% for field in fields %}{% if field.key in step.fold %}{% include "member/parts/draft_field.html" %}{% endif %}{% endfor %}
+        {% if flag %}<label class="m-choice"><input type="hidden" name="{{ flag.0 }}" value=""><input type="checkbox" name="{{ flag.0 }}" value="1"{% if flag_on %} checked{% endif %}><span>{{ flag.1 }}</span></label>{% endif %}</div></details>
+    {% elif flag %}<label class="m-choice"><input type="hidden" name="{{ flag.0 }}" value=""><input type="checkbox" name="{{ flag.0 }}" value="1"{% if flag_on %} checked{% endif %}><span>{{ flag.1 }}</span></label>{% endif %}
     {% if show_link %}<label class="m-field">A link to your work <span class="m-optional">(optional)</span><input name="link" type="url" maxlength="500" value="{{ data.link|default:'' }}" placeholder="https://"></label>{% endif %}
     <p class="m-alert" data-draft-retry hidden><span>Couldn't save. Your words are still here.</span> <button type="button" class="m-link" data-draft-retry-button>Retry</button></p>
     <div class="m-pair m-wrap"><button type="submit" class="m-link" name="go" value="exit">{% icon "save" %}Save and exit</button>

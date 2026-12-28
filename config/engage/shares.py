@@ -149,6 +149,44 @@ def site(path):
     return settings.PUBLIC_BASE_URL.rstrip("/") + path
 
 
+# ---- Switch invite_mate: a member's own link to invite a coursemate to their project ------------------------------------
+# The same shared link the team uses, so it is counted the same way and shows in Insights. Its short name is
+# p<project>-<random>, which is how the landing page knows the project and who invited. Nothing is ever sent for the
+# member: they share it themselves. No rewards for inviting.
+
+INVITE = re.compile(r"p(\d+)-[a-f0-9]{8}")
+
+
+def invite_of(link):
+    """A member's invite link: the project and who made it. None for the team's own links."""
+    match = INVITE.fullmatch(link.slug)
+    if not match:
+        return None
+    from config.operations.models import Project
+    project = Project.objects.filter(pk=int(match.group(1))).first()
+    return {"project": project, "by": link.created_by} if project else None
+
+
+def member_invite(workspace, project):
+    """This member's open invite link for the project, made the first time they ask for one."""
+    found = ShareLink.objects.filter(created_by=workspace, slug__startswith=f"p{project.pk}-", closed=None).order_by("pk").first()
+    if found:
+        return found
+    name = workspace.identity.user.get_full_name() or "A member"
+    for _attempt in range(5):
+        try:
+            with transaction.atomic():
+                return ShareLink.objects.create(slug=f"p{project.pk}-{secrets.token_hex(4)}", created_by=workspace,
+                                                label=f"{name} invites a coursemate · {project.title}"[:120])
+        except IntegrityError:
+            continue
+    raise RuntimeError("Could not make an invite link")
+
+
+def invite_text(link, project):
+    return f"I’m on DigiNorth working on {project.title}. Join me here: {site(reverse('share-link', args=[link.slug]))}"
+
+
 # ---- The page people open -----------------------------------------------------------------------------------------------
 
 @never_cache
@@ -156,13 +194,16 @@ def site(path):
 def landing(request, slug):
     link = get_object_or_404(ShareLink, slug=slug)
     user = request.user if request.user.is_authenticated else None
+    invite = invite_of(link)
+    after = reverse("project-page", args=[invite["project"].pk]) if invite else reverse("dashboard")
     if user is not None:
-        response = redirect("dashboard")
+        response = redirect(after)
     else:
         response = render(request, "engage/share_landing.html", {
             "address": site(reverse("share-link", args=[link.slug])),
             "picture": site(static("images/community-invitation.jpg")),
-            "sign_in": reverse("login") + "?next=" + reverse("dashboard"),
+            "sign_in": reverse("login") + "?next=" + after,
+            "invite": {"name": invite["by"].identity.user.first_name or "A member", "project": invite["project"].title} if invite else None,
         })
     if link.closed is None and not is_preview(request):
         browser = request.COOKIES.get(COOKIE, "")

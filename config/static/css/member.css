@@ -709,3 +709,49 @@ button.m-pill:focus-visible {outline:2px solid var(--m-blue);outline-offset:2px}
 @keyframes m-heart {0% {transform:scale(1)} 35% {transform:scale(1.45)} 60% {transform:scale(.9)} 100% {transform:scale(1)}}
 @keyframes m-toast-in {from {opacity:0;transform:translateY(14px) scale(.96)}}
 @keyframes m-burst {0% {opacity:1;transform:translate(0,0) rotate(0)} 70% {opacity:1} 100% {opacity:0;transform:translate(var(--x),calc(var(--y) + 26px)) rotate(var(--r))}}
+
+/* The "What we can do" plan (28 Dec): first win, Week 1 next step, and the later switches. New rules only. */
+.m-first-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.m-first-share {margin-top:14px}
+.m-first-share > summary {list-style:none;display:inline-flex;cursor:pointer}
+.m-first-share > summary::-webkit-details-marker {display:none}
+.m-first-share[open] > summary {display:none}
+.m-fold {border-top:1px solid var(--m-border);padding-top:14px}
+.m-fold > summary {cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.m-fold-body {margin-top:14px}
+@media (max-width: 640px) {
+  .m-first-form .m-btn {width:100%;justify-content:center}
+  .m-hero.m-first .m-pills {gap:7px}
+}
+
+/* Waiting on (switch request_followup) */
+.m-waiting h2 { font-size: 1rem; gap: .5rem; margin: 0 0 .5rem; }
+.m-waiting-list { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .4rem; }
+.m-waiting-list a { color: inherit; text-decoration: none; }
+.m-waiting-list a:hover strong, .m-waiting-list a:focus-visible strong { text-decoration: underline; }
+.m-waiting > .m-muted { margin: 0; font-size: .875rem; }
+
+/* Reply rota on Home and the on-duty list (switch rota_answer) */
+.m-rota h2 { font-size: 1rem; gap: .5rem; margin: 0 0 .5rem; }
+.m-rota > p { margin: 0 0 .75rem; }
+.m-rota .m-fold { margin-top: .75rem; }
+.m-duty { margin-bottom: .25rem; }
+@media (max-width: 640px) {
+  .m-rota .m-first-actions .m-btn { width: 100%; }
+}
+
+/* For you today and the phone fold (switch for_you_today) */
+.m-block { display: contents; }
+.m-foryou { margin-bottom: var(--m-gap); }
+.m-foryou h2 { margin: 0 0 .6rem; }
+.m-foryou > .m-muted { margin: 0; }
+.m-foryou-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.m-foryou-list li { gap: .65rem; align-items: center; }
+.m-foryou-text { display: grid; gap: .1rem; flex: 1; min-width: 0; }
+.m-foryou-text .m-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+.m-more-toggle[hidden] { display: none; }
+@media (max-width: 640px) {
+  .m-homegrid.fold-ready:not(.is-open) [data-more] { display: none; }
+  .m-foryou-list li { flex-wrap: wrap; }
+  .m-foryou-list .m-btn { width: 100%; }
+}

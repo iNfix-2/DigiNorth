@@ -62,6 +62,17 @@ WEEK1_LIGHT = (
     {**WEEK1[1], "light": True, "lead": "A few words each is fine. Tick “I'm exploring” if you're not sure what you can offer yet."},
     {**WEEK1[2], "light": True, "lead": "Write your next step now. Add feedback here when someone replies, or summarise a chat you had in person."},
 )
+# The plan's fix 2 (switch week1_next, website): part 3 is "Your next step". One sentence hands it in; feedback is folded
+# under "Add feedback you've had (optional)", with the requests to ask for it. Same keys, so nothing saved changes.
+WEEK1_NEXT = (
+    WEEK1_LIGHT[0],
+    WEEK1_LIGHT[1],
+    {**WEEK1_LIGHT[2], "name": "Next step", "title": "Your next step", "next_first": True,
+     "lead": "One sentence is enough to hand in. You can add feedback later, when someone replies.",
+     "fields": (("next", "What will you try this week?", "Choose one small, specific action…", 400),
+                *(field for field in WEEK1[2]["fields"] if field[0] != "next")),
+     "fold": ("peer", "facilitator")},
+)
 
 
 # Week 1 help (switch week1_starters): taps under a box that put the first words of a sentence in it, for the member to
@@ -116,9 +127,21 @@ def form_for(task):
     return "week1" if task.title.lower().startswith("week 1") else "general"
 
 
+def kind_review():
+    """Switch kind_review: returned work reads as 'One change to make' to the member. Reviewers are asked the same things."""
+    from config.behaviour.features import feature
+    return feature("kind_review")
+
+
+def next_first():
+    """Part 3 as "Your next step" is for the website: the phone app keeps the lighter part 3 it knows."""
+    from config.behaviour.features import for_web
+    return for_web("week1_next")
+
+
 def steps_of(draft):
     if draft.form == "week1" and light_week1():
-        return WEEK1_LIGHT
+        return WEEK1_NEXT if next_first() else WEEK1_LIGHT
     return FORMS.get(draft.form, GENERAL)
 
 
@@ -339,7 +362,9 @@ def page_context(request, context, task, draft, index):
         "flag": step.get("flag"), "flag_on": bool(data.get(step["flag"][0])) if step.get("flag") else False,
         "chips": {"key": step["chips"][0], "label": step["chips"][1], "value": data.get(step["chips"][0], ""),
                   "options": step["chips"][2]} if step.get("chips") else None,
-        "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks,
+        "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks, "kind_review": kind_review(),
+        "folded_open": bool(step.get("fold")) and (any(written(data, key) for key in step["fold"]) or bool(asks)
+                                                   or bool(step.get("flag") and data.get(step["flag"][0]))),
         "done": done, "total": total, "state": state_of(task), "due": due_text(task.due),
         "saved": saved_at(draft) if draft.version > 1 or draft.data else "",
     }
@@ -544,6 +569,11 @@ def submit(request, workspace, task, draft):
     if latest:
         Draft.objects.filter(pk=draft.pk).update(handed_in=latest.version)
     reviewer = name_of(task.reviewer)
+    if draft.form == "week1" and next_first() and not task.submissions.filter(version__lt=latest.version if latest else 0).exists():
+        # The end of a member's first piece of work is what they remember of it, so it says what they did.
+        messages.success(request, "Handed in. That's your first piece of work on DigiNorth. "
+                                  f"{reviewer + ' will read it' if reviewer else 'The team will read it'}, and you'll get a notice when they do.")
+        return redirect("work-draft-preview", pk=task.pk)
     messages.success(request, f"Submitted. {reviewer + ' will review it' if reviewer else 'The team will review it'}, "
                               "and you'll get a notice when they do. Next: say hello to someone new in Community.")
     return redirect("work-draft-preview", pk=task.pk)
@@ -622,9 +652,11 @@ def notify_request(row, task, author):
     from .community import tell
     link = reverse("feedback-reply", args=[row.pk])
     who = name_of(author)
-    targets = [row.recipient] if row.recipient else facilitators(task, author)
+    # Once the person asked says they can't help, it goes to the facilitators, not back to the same person.
+    asked = row.recipient if row.recipient and row.state == FeedbackRequest.State.REQUESTED else None
+    targets = [asked] if asked else facilitators(task, author)
     for person in targets:
-        title = f"{who} asked for your feedback" if row.recipient else f"{who} would like feedback: who could help?"
+        title = f"{who} asked for your feedback" if asked else f"{who} would like feedback: who could help?"
         tell(person, f"engage:feedback:{row.pk}:{person.pk}:{len(row.history)}", title, row.question, link, target=row.pk)
 
 

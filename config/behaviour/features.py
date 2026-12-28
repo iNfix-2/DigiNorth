@@ -5,9 +5,20 @@ page; every change is written to the audit log. The reply promise starts off and
 of the next 14 has an agreed primary and backup responder (engage.responders.coverage).
 """
 from contextvars import ContextVar
+from functools import wraps
 
 # Set while the mobile API handles a request (mobile.api.endpoint), so changes the phone app can't show yet stay web-only.
 NATIVE_CLIENT = ContextVar("diginorth_native_client", default=False)
+# What this phone app build says it can draw (its X-DN-Supports header). Builds already in the stores send nothing, so
+# they keep the older way until people update.
+APP_SUPPORTS = ContextVar("diginorth_app_supports", default=frozenset())
+# The names a build may declare: website-only switches it can now show, and newer reply shapes (home_blocks).
+APP_CAPABILITIES = frozenset({
+    "home_blocks", "first_win", "say_hello", "week1_next", "short_join", "post_starters", "reply_starters", "feed_filters",
+    "project_start", "team_space", "challenge_start", "rota_answer", "for_you_today", "invite_mate",
+})
+# Set while one page that checks many switches is made (remembering): every switch is read in one query, once.
+READ = ContextVar("diginorth_switches_read", default=None)
 
 FEATURES = {
     "guide_once": (True, "About pop-ups open once per page per person",
@@ -70,24 +81,102 @@ FEATURES = {
     "reply_promise": (False, "Tell members when to expect a reply",
                       "Members see 'Someone usually replies within a day' when they post. Can only be turned on when the next "
                       "14 days all have an agreed primary and backup responder."),
+    # The "What we can do" plan (28 Dec). The first three go live on; the rest wait for management to turn them on in order.
+    "first_win": (True, "First visit ends with a saved win",
+                  "Website. A new member's first card on Home is the private first step: tap an area, finish one sentence, "
+                  "save it only for them. Then they're offered to share it as their hello, with a preview they can change. "
+                  "The progress line starts with 'You joined DigiNorth'. Off: the hello card comes first, as before."),
+    "week1_next": (True, "Week 1 part 3 is just the next step",
+                   "Website. Part 3 of the lighter Week 1 is 'Your next step': one sentence to hand in, with feedback folded "
+                   "under 'Add feedback you've had (optional)'. Home says 'One sentence left'. Off: part 3 as before."),
+    "challenge_start": (True, "Challenges start on their own page",
+                        "Website. A challenge page leads with one Start button and the real count of who has taken part. "
+                        "'Map one problem' opens the same one-sentence box as the first step. Off: the page as before."),
+    "kind_review": (False, "Reviews show 'One change to make'",
+                    "Members see 'One change to make' and their reviewer's words, instead of 'Changes requested', when work "
+                    "comes back. Reviewers are asked the same things. Off: 'Changes requested', as now."),
+    "request_followup": (False, "Every request gets an answer or a next step",
+                         "A join request, mentor match or feedback request with no answer gets one reminder after 2 days. "
+                         "After 4 days it goes to the DigiNorth team, and the person who asked is told. Members see "
+                         "'Waiting on …' on Home. Off: none of this."),
+    "for_you_today": (False, "'For you today' on Home",
+                      "Website. Up to three real things that name the member (a reply, a request, a meeting today, work they "
+                      "started) at the top of Home. On a phone the other blocks fold under 'More on DigiNorth'. Off: Home as before."),
+    "reply_starters": (False, "Reply starters in Community",
+                       "Website. Tap-to-start sentences under the reply box, like Week 1's. Off: an empty reply box, as before."),
+    "rota_answer": (False, "Members answer the reply rota themselves",
+                    "Someone asked to join the reply rota sees a card on Home: Yes, Another day, or No thanks. Yes marks them "
+                    "agreed; the other two tell the team. Off: staff set every rota status by hand."),
+    "invite_mate": (False, "Invite a coursemate",
+                    "Website. An 'Invite a coursemate' button on a member's projects makes a personal link they send "
+                    "themselves; Insights counts who joined through it. Off: no button."),
 }
 
 
 def feature(key):
     """Is this change on? A missing row means its default. One small query, so a change shows on the next page."""
     from config.engage.models import Switch
-    row = Switch.objects.filter(key=key).values_list("on", flat=True).first()
+    read = READ.get()
+    if read is None:
+        row = Switch.objects.filter(key=key).values_list("on", flat=True).first()
+    else:
+        if "" not in read:
+            read.update(Switch.objects.values_list("key", "on"))
+            read[""] = True
+        row = read.get(key)
     return bool(FEATURES[key][0] if row is None else row)
 
 
+def remembering(view):
+    """For a page that checks many switches (member Home): all of them are read in one query, once for the page."""
+    @wraps(view)
+    def page(*args, **kwargs):
+        token = READ.set({})
+        try:
+            return view(*args, **kwargs)
+        finally:
+            READ.reset(token)
+    return page
+
+
 def for_web(key):
-    """A switch for a change the phone app can't show yet: it applies to the website only, and the app keeps the older way."""
-    return not NATIVE_CLIENT.get() and feature(key)
+    """A switch for a change the phone app may not show yet: it applies to the website, and to an app build that says it
+    can show it (APP_SUPPORTS). Other builds keep the older way."""
+    return (not NATIVE_CLIENT.get() or key in APP_SUPPORTS.get()) and feature(key)
+
+
+def app_can(name):
+    """Is this request from a phone app build that can draw this? Always False on the website."""
+    return NATIVE_CLIENT.get() and name in APP_SUPPORTS.get()
+
+
+# The switches an app build reads from GET me to choose what it draws. For a website-only switch the answer is whether it
+# applies to this build (for_web), so an older build is never told to draw something it can't.
+APP_SWITCHES = ("about_you", "first_share", "illustrations", "learning", "post_starters", "project_start", "reply_queue",
+                "team_space", "week1_light", "week1_starters", "work_links", "first_win", "say_hello", "week1_next",
+                "reply_starters", "challenge_start", "rota_answer", "for_you_today", "invite_mate")
+
+
+def app_switches():
+    token = READ.set({}) if READ.get() is None else None
+    try:
+        return {key: (for_web(key) if key in APP_CAPABILITIES else feature(key)) for key in APP_SWITCHES}
+    finally:
+        if token is not None:
+            READ.reset(token)
+
+
+def supported(header):
+    """The capabilities in an X-DN-Supports header that this server knows, e.g. 'home_blocks, first_win'."""
+    return frozenset(part.strip() for part in (header or "")[:500].split(",")) & APP_CAPABILITIES
 
 
 def set_feature(key, on, by=None):
     from config.engage.models import Switch
     Switch.objects.update_or_create(key=key, defaults={"on": bool(on), "changed_by": by})
+    read = READ.get()
+    if read is not None and "" in read:
+        read[key] = bool(on)
 
 
 def states():

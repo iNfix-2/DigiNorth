@@ -86,6 +86,21 @@ def my_projects(workspace):
                          Q(roster__participant=workspace, roster__ended=None)).distinct().order_by("title")
 
 
+# Switch reply_starters: taps under the reply box that start a sentence for the member to finish. Never a whole reply.
+REPLY_STARTERS = (("Welcome! I’m also…", "Welcome! I’m also "), ("I’ve seen this at…", "I’ve seen this at "),
+                  ("Have you tried…", "Have you tried "), ("One question:…", "One question: "))
+
+
+def duty_list(workspace):
+    from .responders import duty_list as rows
+    return rows(workspace)
+
+
+def reply_starters():
+    from config.behaviour.features import for_web
+    return [{"label": label, "text": text} for label, text in REPLY_STARTERS] if for_web("reply_starters") else []
+
+
 def tell(workspace, key, title, body, link, target=0):
     """A notice in DigiNorth (the bell and Notifications). Community notices never send an email on their own."""
     if not workspace.active:
@@ -309,6 +324,10 @@ def feed(request):
             if used in STARTERS:
                 from config.behaviour.record import once
                 once("post_starter", workspace, "post", post.pk, key=f"post_starter:{post.pk}", detail=used)
+            if used == "hello" and request.POST.get("first_step") == "1":
+                # First win: the hello was offered with their private first step in it, so that step is now shared.
+                from .first_step import link_hello
+                link_hello(workspace, post)
             messages.success(request, "Posted. People will see it on the feed, and you'll get a notice when someone replies.")
             return redirect(reverse("community-feed") + f"#post-{post.pk}")
         return redirect(request.POST.get("back") if request.POST.get("back") == reverse("dashboard") else "community-feed")
@@ -341,6 +360,7 @@ def feed(request):
         "intro": "Share what you're working on, ask for help and cheer each other on.",
         "posts": feed_rows(workspace, page.object_list), "page": page, "show": show, "filters": FILTERS, "thin": thin,
         "starter": starter(workspace) if quiet or not page.object_list else None,
+        "duty": duty_list(workspace),
         "projects": projects, "chosen_project": int(chosen) if chosen.isdecimal() else None,
         "my_initials": initials(P.name_of(workspace)), "my_photo": workspace.identity_id in photo_owners([workspace.identity_id]),
     })
@@ -423,8 +443,13 @@ def act(request):
         if Comment.objects.filter(author=workspace, created__gte=timezone.now() - timedelta(hours=1)).count() >= COMMENTS_PER_HOUR:
             messages.error(request, "That's a lot of replies in one hour. Please wait a little before replying again.")
             return back_to(request, here)
+        starts = {text.strip() for _, text in REPLY_STARTERS}
+        if reply_starters() and body in starts:
+            messages.error(request, "Finish the sentence in your own words, then post it.")
+            return back_to(request, here)
+        first = reply_starters() and post.author_id != workspace.pk and not post.comments.exclude(author_id=post.author_id).exists()
         comment = add_reply(post, workspace, body)
-        messages.success(request, "Reply posted.")
+        messages.success(request, f"Thanks. {P.name_of(post.author)} will get a notice that you replied." if first else "Reply posted.")
         return back_to(request, here + f"#comment-{comment.pk}")
     if op == "cheer":
         row = Cheer.objects.filter(post=post, member=workspace).first()
@@ -680,8 +705,18 @@ def challenge(request, pk):
         if not item.is_open(now):
             messages.error(request, "This challenge is closed, so it can't take new entries.")
             return redirect("challenge", pk=item.pk)
+        if request.POST.get("do") == "save-only" and problem_challenge(item):
+            # Map one problem, "Save it only for me": the first step, private, with no entry yet.
+            from .first_step import first_step as save_step
+            request.POST = request.POST.copy()
+            for name, value in (("who", request.POST.get("body", "")), ("light", "1"), ("audience", "private")):
+                request.POST[name] = value
+            return save_step(request)
         post = create_post(request, workspace, challenge=item)
         if post:
+            if problem_challenge(item):
+                from .first_step import adopt_entry
+                adopt_entry(workspace, post, request.POST.get("area", ""))
             messages.success(request, f"You're in! +{item.points} points. Your entry is on the feed for everyone to see.")
             return redirect(reverse("challenge", args=[item.pk]) + f"#post-{post.pk}")
         return redirect("challenge", pk=item.pk)
@@ -693,9 +728,33 @@ def challenge(request, pk):
                    .exclude(comments__author=workspace).select_related("author__identity__user").order_by("created").first())
     return render(request, page_for(context, "challenge"), {
         **context, **sidebar(workspace), "heading": item.title, "tabs": tabs("challenges", workspace), "intro": "",
+        **challenge_start(workspace, item),
         "item": item, "entries": entries, "mine": mine, "open": item.is_open(now), "upcoming": item.starts > now, "waiting": waiting,
         "my_initials": initials(P.name_of(workspace)), "my_photo": workspace.identity_id in photo_owners([workspace.identity_id]),
     })
+
+
+def problem_challenge(item):
+    """'Map one problem' uses the same one-sentence box as the first step on Home."""
+    return item.title.strip().lower().startswith("map one problem")
+
+
+def challenge_start(workspace, item):
+    """Switch challenge_start (website): the true number of members who took part, and for 'Map one problem' the
+    first step's area chips and starters, with their saved first step ready to share."""
+    from config.behaviour.features import for_web
+    if not for_web("challenge_start"):
+        return {"start": False}
+    taken = (Post.objects.filter(challenge=item, hidden=None).exclude(author__identity__development_only=True)
+             .values("author").distinct().count())
+    found = {"start": True, "taken": taken, "problem": False}
+    if problem_challenge(item):
+        from . import first_step as fs
+        from .models import FirstStep
+        step = FirstStep.objects.filter(workspace=workspace).first()
+        found.update({"problem": True, **fs.light_form(workspace), "can_save_only": bool(fs.can_offer(workspace)),
+                      "prefill": fs.first_words(workspace, step) if step else ""})
+    return found
 
 
 class ChallengeForm(forms.ModelForm):
@@ -768,6 +827,11 @@ def announce(item, now=None):
             return 0
         people = P.people(row.created_by).values_list("pk", flat=True)
         link = reverse("challenge", args=[row.pk])
+        from config.behaviour.features import feature
+        if feature("challenge_start"):
+            # The plan's fix 6a: 77 challenge notices were sent and 9 opened. The weekly email's "This week's challenge"
+            # and the activity list on Home already show it, so no notice for everyone.
+            people = []
         m.Notice.objects.bulk_create([
             m.Notice(workspace_id=pk, module="community", kind="community", target=row.pk, event_key=f"community:challenge:{row.pk}",
                      title=f"New challenge: {row.title}"[:160], body=f"Take part by {last_day(row)} for {row.points} points.",

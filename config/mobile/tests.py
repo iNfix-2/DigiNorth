@@ -169,6 +169,8 @@ class Mobile(TestCase):
         self.api(self.b, "work", status=403)
 
     def test_home_first_step_private_and_web_resume(self):
+        from config.behaviour.features import set_feature
+        set_feature("first_win", False)   # the web resume before the plan's first win; test_plan covers the offer to share
         self.task.due = timezone.now() + timedelta(days=8)
         self.task.save()
         action = self.api(self.a, "home")["action"]

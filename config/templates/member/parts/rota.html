@@ -1,0 +1,21 @@
+{% load ui %}{% comment %}Switch rota_answer: this person's own rota invitation, or the days they've agreed to (engage/responders.my_rota).
+Only they can answer, and nobody counts as agreed until they tap Yes.{% endcomment %}
+<section class="m-card m-pad m-rota" id="m-rota" aria-labelledby="m-rota-title">{% if rota.asked %}{% with ask=rota.asked %}
+  <h2 id="m-rota-title" class="m-row">{% icon "handshake" %}<span>Would you welcome new members on {{ ask.days }}?</span></h2>
+  <p>It means reading new posts that day and replying to anyone nobody has answered yet. It takes about 10 minutes, and you can stop any time.</p>
+  <form method="post" action="{% url 'rota-answer' %}" class="m-first-actions">{% csrf_token %}<input type="hidden" name="row" value="{{ ask.row.pk }}">
+    <button type="submit" class="m-btn" name="op" value="yes">Yes, {{ ask.days }}</button>
+    <button type="submit" class="m-btn outline" name="op" value="no">No thanks</button>
+  </form>
+  <details class="m-fold"><summary>Another day</summary><div class="m-fold-body">
+    <form method="post" action="{% url 'rota-answer' %}">{% csrf_token %}<input type="hidden" name="row" value="{{ ask.row.pk }}"><input type="hidden" name="op" value="day">
+      <div class="m-pills" role="group" aria-label="The day that suits you">{% for value, name in ask.others %}<button type="submit" class="m-pill" name="day" value="{{ value }}">{{ name }}s</button>{% endfor %}</div>
+    </form></div></details>
+  {% endwith %}{% else %}{% for a in rota.agreed|slice:":1" %}
+  <h2 id="m-rota-title" class="m-row">{% icon "handshake" %}<span>You welcome new members on {{ a.days }}</span></h2>
+  <p>{% if a.today and not a.away %}You’re on today. <a class="m-link" href="{% url 'community-feed' %}">See who’s waiting</a>{% elif a.away %}You said you’re away this {{ a.next_name }}, so the rest of the rota has it.{% elif a.next %}Your next day is {{ a.next|date:"l j F" }}.{% endif %} Thank you.</p>
+  <form method="post" action="{% url 'rota-answer' %}" class="m-first-actions">{% csrf_token %}<input type="hidden" name="row" value="{{ a.row.pk }}">
+    {% if a.next and not a.away %}<button type="submit" class="m-btn outline sm" name="op" value="away">I’m away this {{ a.next_name }}: pass it on</button>{% endif %}
+    <button type="submit" class="m-btn plain sm" name="op" value="stop" data-confirm="Stop welcoming new members? You can always offer again later.">Stop</button>
+  </form>{% endfor %}{% endif %}
+</section>

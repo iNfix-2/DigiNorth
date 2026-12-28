@@ -1,0 +1,10 @@
+{% load ui %}{% comment %}Switch for_you_today: up to three real things that name this member (dashboard/member_home.for_you).
+When there's nothing, it says so honestly and the next-step card below offers one small thing to do.{% endcomment %}
+<section class="m-card m-pad m-foryou" aria-labelledby="m-foryou-title" data-block="for-you">
+  <h2 id="m-foryou-title">For you today</h2>
+  {% if you.rows %}<ul class="m-foryou-list">{% for row in you.rows %}
+    <li class="m-row">{% icon row.icon %}<span class="m-foryou-text"><span>{{ row.text }}</span>{% if row.quote %}<span class="m-muted">“{{ row.quote }}”</span>{% endif %}</span>
+      <a class="m-btn soft sm" href="{{ row.url }}">{{ row.label }}</a></li>{% endfor %}
+  </ul>
+  {% else %}<p class="m-muted">Nothing new for you since {{ you.since|date:"l" }}. Here’s one small thing you could do.</p>{% endif %}
+</section>

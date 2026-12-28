@@ -88,6 +88,13 @@ def run(now=None, write=print):
             write(f"Reply-queue notices: {sent}")
     except Exception:  # noqa: BLE001
         log.exception("Reply-queue notices failed")
+    try:
+        from config.engage.answers import run as follow_up
+        sent = follow_up(now)
+        if sent:
+            write(f"Request follow-ups: {sent}")
+    except Exception:  # noqa: BLE001
+        log.exception("Request follow-ups failed")
     if local.hour >= REPORT_HOUR:
         today = local.date()
         try:

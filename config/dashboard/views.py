@@ -16,6 +16,7 @@ from config.guide.journey import checklist, greeting, progress_for
 
 from .live import overview, step
 from .member_home import home
+from config.behaviour.features import remembering
 
 PERIODS = (("7", "Last 7 days"), ("30", "Last 30 days"), ("90", "Last 90 days"))
 
@@ -23,6 +24,7 @@ PERIODS = (("7", "Last 7 days"), ("30", "Last 30 days"), ("90", "Last 90 days"))
 @never_cache
 @login_required
 @require_safe
+@remembering
 def dashboard(request):
     shared = workspace_context(request)
     intake = owner_intake(request.user)

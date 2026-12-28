@@ -115,6 +115,9 @@ class ShortRegistrationTests(TestCase):
 class FirstDayTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        # The plan's first win and Week 1 next step (switches first_win, week1_next) are tested in test_plan; these cover the paths before them.
+        set_feature("first_win", False)
+        set_feature("week1_next", False)
         cls.member = workspace("amina", Role.MEMBER, Scope.ECOSYSTEM)
         cls.peer = workspace("bello", Role.MEMBER, Scope.ECOSYSTEM)
         cls.manager = workspace("esmanager", Role.MANAGEMENT, Scope.ECOSYSTEM)

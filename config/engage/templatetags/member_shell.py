@@ -119,7 +119,7 @@ ART = {"hello", "problem", "learn", "mentor", "team", "tasks", "inbox", "saved",
 # Home's next step: which drawing goes with which kind of action (dashboard/member_home.pick()).
 ART_FOR_ACTION = {"setup": "team", "revision": "feedback", "notice": "hello", "due": "tasks", "ready": "celebrate",
                   "draft": "problem", "hello": "hello", "intro": "hello", "first-share": "problem", "problem": "problem",
-                  "portfolio": "celebrate", "help": "mentor", "question": "team"}
+                  "portfolio": "celebrate", "help": "mentor", "question": "team", "first-light": "problem", "first-saved": "saved"}
 # The icon beside each page title, by the page's place in the menu.
 PAGE_ICONS = {"Work": "clipboard-list", "Learn": "book-open", "Community": "messages-square", "Projects": "folder-kanban",
               "Meetings": "calendar-days", "Programs": "graduation-cap", "Portfolio": "award", "Saved": "bookmark",
@@ -180,7 +180,7 @@ def area_icon(area):
 # Confirmations for something a member actually achieved. Only these get the small celebration; every other
 # confirmation keeps the plain toast. The wording comes from the views (drafts, projects, learning, challenges).
 MILESTONES = ("Submitted.", "You're on the ", "Your project is ready.", "Step finished.", "You're in!",
-              "Thank you. You're listed as a mentor.")
+              "Thank you. You're listed as a mentor.", "Saved. That's the first part of your Week 1.", "Handed in.")
 
 
 @register.simple_tag
@@ -188,3 +188,10 @@ def toast_kind(message):
     """'celebrate' for a real milestone's confirmation when the switch is on, otherwise ''."""
     text = str(message)
     return "celebrate" if pictures_on() and text.startswith(MILESTONES) else ""
+
+
+@register.simple_tag
+def reply_starters():
+    """Switch reply_starters: the sentence starts under a reply box (an empty list when it's off)."""
+    from config.engage.community import reply_starters as starts
+    return starts()
