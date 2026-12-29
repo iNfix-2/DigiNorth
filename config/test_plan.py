@@ -238,7 +238,7 @@ class ChallengeStartTests(PlanBase):
 
 
 class KindReviewTests(PlanBase):
-    """Returned work reads as 'One change to make' when the switch is on (off by default: John's decision)."""
+    """Returned work reads as 'One change to make' (on by default since the Work fixes; off gives the old wording)."""
 
     def returned(self):
         submission = self.task.submissions.create(author=self.member, version=1, notes="Draft")
@@ -246,8 +246,9 @@ class KindReviewTests(PlanBase):
                                      feedback="Add one specific example.")
         om.Task.objects.filter(pk=self.task.pk).update(status=om.Task.Status.REVISION)
 
-    def test_off_by_default_and_kind_when_on(self):
+    def test_kind_by_default_and_old_wording_when_off(self):
         self.returned()
+        set_feature("kind_review", False)
         self.assertEqual(pick(self.member)["title"], "Add what’s missing")
         set_feature("kind_review", True)
         act = pick(self.member)

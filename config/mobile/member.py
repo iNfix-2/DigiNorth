@@ -28,6 +28,19 @@ from config.people import actions, forms, models as people
 from config.accounts.models import EmailIdentity
 
 
+def starters(draft):
+    """{box: its rows of starter taps} for a Week 1 draft when the switch is on; {} otherwise."""
+    if not drafts.starters_on(draft):
+        return {}
+    rows = {}
+    for step in drafts.steps_of(draft):
+        for key, *_rest in step["fields"]:
+            groups = drafts.starter_groups(key, draft.data or {})
+            if groups:
+                rows[key] = groups
+    return rows
+
+
 def work(request, ws, pk, op, write):
     d = request.POST
     task = drafts.my_task(ws, pk)
@@ -46,6 +59,8 @@ def work(request, ws, pk, op, write):
     step = e.FirstStep.objects.filter(workspace=ws, task=task).first()
     if not write:
         feedback = drafts.latest_feedback(task)
+        from config.dashboard.member_pages import WEEK1_LIGHT_SUMMARY, week1_why
+        started = any(str(value).strip() for value in (draft.data or {}).values() if not isinstance(value, bool))
         if op == "feedback":
             return {
                 "recipients": [
@@ -68,9 +83,17 @@ def work(request, ws, pk, op, write):
             "status": task.status,
             "writable": task.status in drafts.WRITABLE,
             "feedback": feedback.feedback if feedback else "",
+            # Who wrote it: an approval can carry a suggestion too, so the app names whose note it is.
+            "feedbackBy": (feedback.reviewer.identity.user.first_name or "") if feedback else "",
             "version": draft.version,
             "data": draft.data,
             "parts": drafts.steps_of(draft),
+            # Week 1 help, as on the website: taps that start a sentence in a box, for the member to finish. "who" has a
+            # row per area; the app shows the row for the area tapped. Builds that don't know them ignore them.
+            "starters": starters(draft),
+            # What Week 1 asks and why start it now, as the website's My work card says. Empty for other work.
+            "summary": WEEK1_LIGHT_SUMMARY if draft.form == "week1" and drafts.light_week1() else "",
+            "why": week1_why(task, started),
             "progress": drafts.progress(draft),
             "preview": drafts.as_submission(draft),
             "canShare": bool(step and step.audience == "private" and not step.post_id),
@@ -688,8 +711,9 @@ def dispatch(request, ws, resource, write):
             .filter(assignee=ws)
             .exclude(status="draft")
             .order_by("due", "pk")
-            .select_related(None).only("title", "status", "due", "report")[:50]
+            .select_related("cohort__version__program")[:50]
         )
+        from config.dashboard.member_pages import WEEK1_LIGHT_SUMMARY, week1_why
         # Reading Home must not start a new draft or change the next action.
         saved = {
             row.task_id: row
@@ -701,6 +725,13 @@ def dispatch(request, ws, resource, write):
             item = {"id": task.pk, "title": task.title, "status": task.status, "due": task.due}
             if task.status in drafts.WRITABLE and not task.report:
                 item["progress"] = drafts.progress(row)
+            # As the website's My work card says it: what Week 1 asks, and why start before the programme begins.
+            if drafts.form_for(task) == "week1" and drafts.light_week1():
+                item["summary"] = WEEK1_LIGHT_SUMMARY
+            started = any(str(value).strip() for value in (row.data or {}).values() if not isinstance(value, bool))
+            why = week1_why(task, started)
+            if why:
+                item["why"] = why
             items.append(item)
         return {"items": items}
     if route == "notices":
@@ -723,6 +754,10 @@ def dispatch(request, ws, resource, write):
                     )
             elif "feedback:" in notice.event_key:
                 destination = "feedback"
+            elif notice.event_key.startswith("community:challenge:"):
+                # A challenge's number is not a post's. Builds in the stores open a post with that number ("not found"),
+                # so send them to Community, where challenges are, until the app has a challenge screen.
+                destination = "community"
             items.append(
                 {
                     "id": notice.pk,

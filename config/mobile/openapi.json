@@ -536,7 +536,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Assigned tasks with status and due time"
+        "summary": "Assigned tasks with status, due time and, for Week 1, what it asks and why to start now"
       }
     },
     "/questions/{id}": {
@@ -675,7 +675,7 @@
             "$ref": "#/components/responses/Error"
           }
         },
-        "summary": "Private draft, parts, latest feedback and preview"
+        "summary": "Private draft, parts, sentence starters, latest feedback and who wrote it, and preview"
       }
     },
     "/work/{id}/feedback": {

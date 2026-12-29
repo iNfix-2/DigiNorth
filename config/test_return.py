@@ -225,7 +225,7 @@ class ReturnTests(TestCase):
         m.WorkReview.objects.create(submission=sub, reviewer=self.manager, status=m.Task.Status.REVISION, feedback="Say who faces it.")
         m.Task.objects.filter(pk=self.task.pk).update(status=m.Task.Status.REVISION)
         top = self.home_action()
-        self.assertEqual((top["kind"], top["title"], top["label"]), ("revision", "Add what’s missing", "View feedback"))
+        self.assertEqual((top["kind"], top["title"], top["label"]), ("revision", "One change to make", "Make the change"))
         self.assertIn("Say who faces it.", top["detail"])
         self.assertTrue(item.pk)
 

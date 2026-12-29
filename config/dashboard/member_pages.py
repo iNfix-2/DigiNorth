@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
-from config.engage.drafts import WRITABLE, first_unfinished, form_for, progress
+from config.engage.drafts import WRITABLE, first_unfinished, form_for, light_week1, progress
 from config.engage.models import Answer, Draft
 from config.operations import models as m
 
@@ -14,6 +14,23 @@ from .member_home import draft_url, due_label, progress_card, week_label, work_n
 
 WEEK1_SUMMARY = ("Choose a community problem and explain who it affects. Add what you can offer, ask for feedback and decide "
                  "what you’ll try next.")
+# The lighter Week 1 (switch week1_light) asks for less, so the card says so.
+WEEK1_LIGHT_SUMMARY = "Three short parts: a problem you’ve noticed, what you bring, and one next step."
+
+
+def week1_why(task, started):
+    """Why start Week 1 now, for a member who hasn't: it was given weeks before the programme begins, and 'Week 1'
+    alone read as 'not yet'. Empty once they've started or for other work."""
+    if started or form_for(task) != "week1" or task.status not in WRITABLE or task.status == m.Task.Status.REVISION:
+        return ""
+    cohort = task.cohort if task.cohort_id else None
+    programme = cohort.version.program.name if cohort else ""
+    starts = cohort.starts if cohort and cohort.starts > timezone.localdate() else None
+    head = (f"The first-week task for {programme}" if programme else "Your first task")
+    if starts:
+        head += f", planned to start on {starts:%a} {starts.day} {starts:%b}"
+    return head + ". You can start now: one sentence about a problem you’ve noticed is enough for part 1."
+
 CLOSED = (m.Task.Status.CANCELLED, m.Task.Status.ARCHIVED, m.Task.Status.DRAFT)
 
 
@@ -41,23 +58,29 @@ def work_card(task, workspace):
     elif task.status in WRITABLE:
         step = first_unfinished(draft) if draft else 0
         tag, tone = ("Draft", "gold") if started else ("Not started", "gray")
-        action, url = ("Continue my draft" if started else "Start my draft"), draft_url(task) + f"?step={step}"
+        action = "Continue my draft" if started else "Start part 1" if form_for(task) == "week1" else "Start my draft"
+        url = draft_url(task) + f"?step={step}"
     elif task.status == m.Task.Status.REVIEW:
         tag, tone, action, url = "Under review", "", "See my submission", preview
     elif task.status == m.Task.Status.SUBMITTED:
         tag, tone, action, url = "Submitted", "", "See my submission", preview
     else:
         tag, tone, action, url = "Approved", "good", "See my submission", preview
-    summary = first_text(task.description, task.instructions) or (WEEK1_SUMMARY if form_for(task) == "week1" else "")
+    # The Week 1 tasks' own description still lists the longer form's parts (feedback received, a question for the group),
+    # so with the lighter form on the card says what's really asked. The task record is unchanged.
+    light = form_for(task) == "week1" and light_week1()
+    summary = WEEK1_LIGHT_SUMMARY if light else first_text(task.description, task.instructions) or (
+        WEEK1_SUMMARY if form_for(task) == "week1" else "")
     return {"task": task, "name": work_name(task), "week": week_label(task), "tag": tag, "tone": tone, "action": action, "url": url,
-            "summary": summary, "percent": 100 * done // total if total else 0, "due": due_label(task.due) if task.due else "",
+            "summary": summary, "why": week1_why(task, started),
+            "percent": 100 * done // total if total else 0, "due": due_label(task.due) if task.due else "",
             "instructions": bool((task.instructions or task.description).strip())}
 
 
 def work(request, context):
     workspace = context["workspace"]
     tasks = list(m.Task.objects.filter(assignee=workspace, demo=workspace.identity.development_only).exclude(status__in=CLOSED)
-                 .select_related("cohort", "reviewer__identity__user").order_by("due", "pk"))
+                 .select_related("cohort__version__program", "reviewer__identity__user").order_by("due", "pk"))
     current = [work_card(task, workspace) for task in tasks if task.status != m.Task.Status.APPROVED]
     finished = [work_card(task, workspace) for task in tasks if task.status == m.Task.Status.APPROVED]
     lead = (current or finished or [None])[0]

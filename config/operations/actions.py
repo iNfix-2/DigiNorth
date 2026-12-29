@@ -552,6 +552,28 @@ def configure(workspace, request, kind, op, item):
 
 
 
+# Week 1 is a member's first piece of work. Every hand-in so far came back for changes, so nobody had reached "done"
+# and one of them never returned. The review keeps the same three decisions; Week 1 offers approval first, with the
+# suggestion written in the feedback, which the member now sees on approved work too.
+WEEK1_DECISIONS = {
+    m.Task.Status.APPROVED: "Approve it, with one suggestion in your feedback",
+    m.Task.Status.REVISION: "Ask for one change",
+    m.Task.Status.REVIEW: "Keep it under review for now",
+}
+
+
+def week1_review(form, task):
+    name = (task.assignee.identity.user.first_name or "").strip() or "They"
+    status = form.fields["status"]
+    order = [choice for choice in WEEK1_DECISIONS if choice in dict(status.choices)]
+    status.choices = [(choice, WEEK1_DECISIONS[choice]) for choice in order]
+    status.help_text = ("Week 1 is a first step. If all three parts are there and they're in the member's own words, approve "
+                        "it. Ask for a change only when a part is missing or isn't theirs.")
+    form.fields["feedback"].label = f"Your feedback for {name}"
+    form.fields["feedback"].help_text = (f"One thing that's good about it, and one suggestion. {name} sees this whether you "
+                                         "approve it or ask for a change.")
+
+
 def configure_task(workspace, task, op, plain, model):
     management = op in {"edit", "deadline", "cancel", "archive", "publish", "reassign", "resolve"}
     if management:
@@ -568,6 +590,8 @@ def configure_task(workspace, task, op, plain, model):
         form = plain(f.ReviewForm)
         form.initial["version"] = task.submissions.order_by("-version").values_list("version", flat=True).first()
         form.fields["status"].choices = [(status, status.label) for status in s.WORK_TRANSITIONS.get(task.status, ())]
+        if task.title.lower().startswith("week 1"):
+            week1_review(form, task)
         return form, lambda actor, data: s.review(actor, task.pk, data)
     if op == "submit":
         form = plain(f.SubmissionForm)

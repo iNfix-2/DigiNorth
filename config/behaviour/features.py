@@ -92,9 +92,9 @@ FEATURES = {
     "challenge_start": (True, "Challenges start on their own page",
                         "Website. A challenge page leads with one Start button and the real count of who has taken part. "
                         "'Map one problem' opens the same one-sentence box as the first step. Off: the page as before."),
-    "kind_review": (False, "Reviews show 'One change to make'",
+    "kind_review": (True, "Reviews show 'One change to make'",
                     "Members see 'One change to make' and their reviewer's words, instead of 'Changes requested', when work "
-                    "comes back. Reviewers are asked the same things. Off: 'Changes requested', as now."),
+                    "comes back. Reviewers are asked the same things. Off: 'Changes requested'."),
     "request_followup": (False, "Every request gets an answer or a next step",
                          "A join request, mentor match or feedback request with no answer gets one reminder after 2 days. "
                          "After 4 days it goes to the DigiNorth team, and the person who asked is told. Members see "

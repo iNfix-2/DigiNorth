@@ -6,6 +6,7 @@
       <div class="m-pair m-wrap"><span class="m-tag {{ card.tone }}">{{ card.tag }}</span>{% if card.due %}<span class="m-subtle">{{ card.due }}</span>{% endif %}</div>
       <h2 id="task-{{ card.task.pk }}">{{ card.name }}</h2>
       {% if card.summary %}<p>{{ card.summary }}</p>{% endif %}
+      {% if card.why %}<p class="m-note">{{ card.why }}</p>{% endif %}
       <div class="m-progressbar" role="img" aria-label="{{ card.percent }}% drafted"><i style="width:{{ card.percent }}%"></i></div>
       <div class="m-actions"><a class="m-btn" href="{{ card.url }}">{{ card.action }}</a>{% if card.instructions %}<a class="m-link" href="{% url 'operations:detail' 'task' card.task.pk %}">View instructions</a>{% endif %}</div>
     </section>{% empty %}

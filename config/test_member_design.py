@@ -115,8 +115,8 @@ class MemberDesignTests(TestCase):
         self.use(self.member)
         home = self.home().context["home"]
         self.assertEqual((home["action"]["title"], home["action"]["label"], home["action"]["detail"]),
-                         ("Add what’s missing", "View feedback", "Add one specific example."))
-        self.assertTrue(home["progress"]["status"].startswith("Changes requested"))
+                         ("One change to make", "Make the change", "Add one specific example."))
+        self.assertTrue(home["progress"]["status"].startswith("One change to make"))
         m.Task.objects.filter(pk=self.task.pk).update(status=m.Task.Status.APPROVED, completed=timezone.now())
         act = self.home().context["home"]["action"]
         self.assertEqual((act["kind"], act["label"]), ("portfolio", "Add to portfolio"))
