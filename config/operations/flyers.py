@@ -136,3 +136,23 @@ def picture(request, key, size):
     return HttpResponse(data, content_type="image/webp", headers={
         "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'"})
+
+
+@require_safe
+def share_picture(request, key):
+    """A JPEG copy of the flyer for link previews (WhatsApp and others show JPEG more reliably than WebP)."""
+    from .models import Meeting
+
+    if not Meeting.objects.filter(flyer=path(key, "full")).exists():
+        raise Http404
+    try:
+        with private_storage().open(path(key, "full")) as file, Image.open(file, formats=("WEBP",)) as image:
+            picture = image.convert("RGB")
+    except (FileNotFoundError, OSError, ValueError) as error:
+        raise Http404 from error
+    picture.thumbnail((600, 800), Image.Resampling.LANCZOS)
+    out = BytesIO()
+    picture.save(out, "JPEG", quality=82, optimize=True, progressive=True)
+    return HttpResponse(out.getvalue(), content_type="image/jpeg", headers={
+        "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'"})

@@ -16,7 +16,7 @@
     <img src="{% static 'images/site/community-1080.webp' %}" srcset="{% static 'images/site/community-480.webp' %} 480w, {% static 'images/site/community-720.webp' %} 720w, {% static 'images/site/community-1080.webp' %} 1080w" sizes="(max-width: 60rem) 100vw, 62vw" width="1080" height="632" alt="DigiNorth members standing together during a visit to Nethawk Solutions Limited" fetchpriority="high">
   </div>
   {% if next_event %}
-  <a class="cover-next" href="#event-{{ next_event.id }}">
+  <a class="cover-next" href="{% if next_event.register %}{{ next_event.register }}{% else %}#event-{{ next_event.id }}{% endif %}">
     {% if next_event.small %}<img src="{{ next_event.small }}" width="200" height="267" alt="">{% endif %}
     <span><b>{{ next_event.badge }}</b><strong>{{ next_event.title }}</strong><small><time datetime="{{ next_event.date }}">{{ next_event.short }}</time>, {{ next_event.time }}{% if next_event.place %}<br>{{ next_event.place }}{% endif %}</small></span>
   </a>
@@ -74,7 +74,7 @@
   <div class="events">
     {% for event in events %}<article id="event-{{ event.id }}" class="event{% if not event.small %} no-flyer{% endif %}">{% if event.small %}<a href="{{ event.flyer }}" aria-label="Open the full {{ event.title }} flyer"><img loading="lazy" width="480" height="640" src="{{ event.small }}" alt="{{ event.title }} flyer"></a>{% endif %}
     <div><p class="kind{% if event.upcoming %} is-upcoming{% endif %}">{{ event.kind }}</p><h3>{{ event.title }}</h3><p>{{ event.about|truncatechars:260 }}</p>
-    <ul class="event-facts"><li>{% icon "calendar-days" %}<span><time datetime="{{ event.date }}">{{ event.day }}</time>, {{ event.time }}</span></li>{% if event.place %}<li>{% icon "map-pin" %}<span>{{ event.place }}</span></li>{% endif %}</ul></div></article>
+    <ul class="event-facts"><li>{% icon "calendar-days" %}<span><time datetime="{{ event.date }}">{{ event.day }}</time>, {{ event.time }}</span></li>{% if event.place %}<li>{% icon "map-pin" %}<span>{{ event.place }}</span></li>{% endif %}</ul>{% if event.register %}<a class="text-link event-register" href="{{ event.register }}">Register{% icon "arrow-right" %}</a>{% endif %}</div></article>
     {% endfor %}{% if first_meetup_missing %}<article class="event"><a href="{% static 'images/community-activities/emerging-technology.webp' %}" aria-label="Open the full Emerging Technology meetup flyer"><img loading="lazy" width="480" height="640" src="{% static 'images/site/flyer-emerging-480.webp' %}" alt="Purple DigiNorth Emerging Technology meetup flyer"></a>
     <div><p class="kind">Meetup</p><h3>Emerging Technology meetup</h3><p>A community gathering around machine learning, robotics, drone technology, design and software engineering.</p>
     <ul class="event-facts"><li>{% icon "clock" %}<span>5 pm WAT</span></li><li>{% icon "map-pin" %}<span>Hall A1, Air Force Institute of Technology, Kaduna</span></li></ul></div></article>{% endif %}

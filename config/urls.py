@@ -9,7 +9,7 @@ from config.dashboard.views import dashboard
 from config.operations import mail_api as mail
 from config.operations import campaigns, audience_crm, flyers
 from config.operations.shared_mail import mailbox
-from config.people import intake, portal, approvals, followup_queue
+from config.people import intake, portal, approvals, followup_queue, event_pages
 from django.views.generic import TemplateView
 
 urlpatterns = [
@@ -42,6 +42,13 @@ urlpatterns = [
     path("people/community-applications/<int:pk>/", portal.detail, name="portal-detail"),
     path("people/community-applications/<int:pk>/proposal/", portal.attachment, name="portal-attachment"),
     path("events/flyer/<uuid:key>/<slug:size>.webp", flyers.picture, name="meeting-flyer"),
+    path("events/flyer/<uuid:key>/share.jpg", flyers.share_picture, name="meeting-flyer-share"),
+    path("homebrew/", event_pages.page, {"slug": "homebrew"}, name="homebrew"),
+    path("events/<slug:slug>/", event_pages.page, name="event-page"),
+    path("events/<slug:slug>/calendar.ics", event_pages.calendar, name="event-calendar"),
+    path("events/<slug:slug>/you/<uuid:key>/", event_pages.guest, name="event-guest"),
+    path("events/<slug:slug>/you/<uuid:key>/calendar.ics", event_pages.guest_calendar, name="event-guest-calendar"),
+    path("dashboard/events/<slug:slug>/", event_pages.registrations, name="event-registrations"),
     path("", portal.landing, name="index"),
     path("login/", accounts.sign_in, name="login"),
     path("login/reset/", recovery.reset_request, name="password-reset"),

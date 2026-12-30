@@ -43,11 +43,19 @@ def card(meeting, now):
 def homepage_events(now=None):
     """What is coming up, soonest first, then the latest past events until there are four."""
     now = now or timezone.now()
+    from .event_pages import address
     shown = Meeting.objects.filter(homepage=True, demo=False, cancelled=False,
-                                   status__in=(Meeting.Status.SCHEDULED, Meeting.Status.COMPLETED))
+                                   status__in=(Meeting.Status.SCHEDULED, Meeting.Status.COMPLETED)).prefetch_related("event_pages")
     coming = list(shown.filter(ends__gte=now, status=Meeting.Status.SCHEDULED).order_by("starts")[:UPCOMING])
     past = list(shown.filter(ends__lt=now).order_by("-starts")[:max(0, TOTAL - len(coming))])
-    return [card(meeting, now) for meeting in coming + past]
+    cards = []
+    for meeting in coming + past:
+        row = card(meeting, now)
+        # A meeting on an open event page links to it, so people can register there.
+        page = next((page for page in meeting.event_pages.all() if page.open), None) if meeting.starts > now else None
+        row["register"] = address(page) if page else ""
+        cards.append(row)
+    return cards
 
 
 def first_meetup_missing():
