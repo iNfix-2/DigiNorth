@@ -98,14 +98,25 @@
       box.value = tap.dataset.text;
       box.dispatchEvent(new Event("input", { bubbles: true }));
     }
+    markExamples();
     box.focus();
     box.setSelectionRange(box.value.length, box.value.length);
   }));
+  // Week 1 examples (switch first_pick): the example now in the box shows as chosen.
+  const examples = taps.filter((tap) => "example" in tap.dataset);
+  function markExamples() {
+    examples.forEach((tap) => {
+      const box = Array.from(form.elements).find((el) => el.name === tap.dataset.fill && el.type !== "hidden");
+      tap.setAttribute("aria-pressed", String(Boolean(box) && box.value.trim() === tap.dataset.text.trim()));
+    });
+  }
+  if (examples.length) { form.addEventListener("input", markExamples); markExamples(); }
   // The starts for "Who faces the problem?" follow the area tapped; with no row for that area, the general row shows.
   form.querySelectorAll("fieldset.m-chips input[type=radio]").forEach((radio) => radio.addEventListener("change", () => {
     const rows = Array.from(form.querySelectorAll('[data-starters="who"]'));
     const own = rows.some((row) => row.dataset.area === radio.value);
     rows.forEach((row) => { row.hidden = own ? row.dataset.area !== radio.value : Boolean(row.dataset.area); });
+    form.querySelectorAll("[data-examples]").forEach((group) => { group.hidden = group.dataset.area !== radio.value; });
   }));
 
   form.addEventListener("input", () => { dirty = true; remember(); say("Not saved yet"); schedule(1500); });

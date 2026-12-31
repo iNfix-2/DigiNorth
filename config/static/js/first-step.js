@@ -7,17 +7,27 @@
     const box = form.querySelector("[data-starter-box]") || form.querySelector("textarea[name=who]");
     if (!box) return;
     const taps = Array.from(form.querySelectorAll("[data-fill]"));
-    const bare = new Set(taps.map((tap) => tap.dataset.text.trim()));
+    // A sentence start alone can't be saved; a whole example (switch first_pick) can, because picking it is their answer.
+    const bare = new Set(taps.filter((tap) => !("example" in tap.dataset)).map((tap) => tap.dataset.text.trim()));
+    const ours = new Set(taps.map((tap) => tap.dataset.text.trim()));
+    const examples = taps.filter((tap) => "example" in tap.dataset);
+    const mark = () => examples.forEach((tap) => tap.setAttribute("aria-pressed", String(tap.dataset.text.trim() === box.value.trim())));
     taps.forEach((tap) => tap.addEventListener("click", () => {
       const now = box.value.trim();
-      if (!now || bare.has(now)) box.value = tap.dataset.text;
+      if (!now || ours.has(now)) box.value = tap.dataset.text;
+      mark();
       box.focus();
       box.setSelectionRange(box.value.length, box.value.length);
     }));
+    box.addEventListener("input", mark);
     form.querySelectorAll("fieldset.m-chips input[type=radio]").forEach((radio) => radio.addEventListener("change", () => {
       const rows = Array.from(form.querySelectorAll('[data-starters="who"]'));
       const own = rows.some((row) => row.dataset.area === radio.value);
-      rows.forEach((row) => { row.hidden = own ? row.dataset.area !== radio.value : Boolean(row.dataset.area); });
+      const groups = Array.from(form.querySelectorAll("[data-examples]"));
+      groups.forEach((group) => { group.hidden = group.dataset.area !== radio.value; });
+      // With examples for this area, its sentence starts would say the same thing again: the examples stand in for them.
+      const picked = groups.some((group) => group.dataset.area === radio.value);
+      rows.forEach((row) => { row.hidden = picked || (own ? row.dataset.area !== radio.value : Boolean(row.dataset.area)); });
     }));
     // A weak connection: the words stay in this tab, so a failed save never loses them.
     const key = "first-step:" + (form.dataset.firstLight || "who");

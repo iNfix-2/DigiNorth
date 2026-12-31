@@ -110,6 +110,10 @@ FEATURES = {
     "invite_mate": (False, "Invite a coursemate",
                     "Website. An 'Invite a coursemate' button on a member's projects makes a personal link they send "
                     "themselves; Insights counts who joined through it. Off: no button."),
+    "first_pick": (False, "Week 1 examples to tap",
+                   "Website. On Home's first step and Week 1 part 1, tapping an area shows three example problems: one tap "
+                   "puts the sentence in the box, for the member to keep or change. On phones the areas sit on one row "
+                   "you can swipe. Off: the sentence starts only, as before."),
 }
 
 

@@ -755,3 +755,18 @@ button.m-pill:focus-visible {outline:2px solid var(--m-blue);outline-offset:2px}
   .m-foryou-list li { flex-wrap: wrap; }
   .m-foryou-list .m-btn { width: 100%; }
 }
+
+/* Week 1 examples (switch first_pick): the areas on one row you can swipe on phones, and example problems to tap. */
+/* A fieldset is as wide as its content by default, which would stop the row from scrolling and push the card sideways. */
+.m-chips {min-width:0;min-inline-size:0}
+.m-pills.m-scroll {align-self:stretch;width:100%;max-width:100%;min-width:0;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.m-pills.m-scroll::-webkit-scrollbar {display:none}
+.m-pills.m-scroll .m-pill {flex:none;scroll-snap-align:start}
+@media (min-width: 720px) {.m-pills.m-scroll {flex-wrap:wrap;overflow:visible}}
+.m-examples {display:grid;gap:8px}
+.m-examples > p {margin:0}
+.m-example {display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 14px;border:1px solid #d6e2f3;border-radius:12px;background:#fff;color:var(--m-ink);font:inherit;font-size:.92rem;line-height:1.35;text-align:left;cursor:pointer}
+.m-example svg {flex:none;width:16px;height:16px;margin-top:2px;color:var(--m-blue)}
+.m-example:hover {border-color:#9fc2f5}
+.m-example[aria-pressed="true"] {border-color:#7eaff3;background:#e0edff;color:#0855bf;box-shadow:inset 0 0 0 1px #7eaff3}
+.m-first-out {margin:6px 0 0}

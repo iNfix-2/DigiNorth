@@ -24,13 +24,15 @@ Release 1: when it is the first step, the two short answers are typed right here
   <form method="post" action="{{ act.url }}" class="m-first-form m-flow" data-first-light>{% csrf_token %}
     <input type="hidden" name="light" value="1"><input type="hidden" name="audience" value="private">
     <fieldset class="m-flow m-chips"><legend class="m-field-legend">Which area is it in?</legend><input type="hidden" name="area" value="">
-      <div class="m-pills">{% for option in act.areas %}<label class="m-pill"><input type="radio" name="area" value="{{ option }}">{% area_icon option %}{{ option }}</label>{% endfor %}</div></fieldset>
-    <label class="m-field">Finish the sentence<textarea name="who" rows="3" maxlength="800" required placeholder="Finish the sentence in your own words…"></textarea></label>
+      <div class="m-pills{% if act.examples %} m-scroll{% endif %}">{% for option in act.areas %}<label class="m-pill"><input type="radio" name="area" value="{{ option }}">{% area_icon option %}{{ option }}</label>{% endfor %}</div></fieldset>
+    {% if act.examples %}{% include "member/parts/examples.html" with examples=act.examples %}{% endif %}
+    <label class="m-field">{% if act.examples %}Your problem, in one sentence{% else %}Finish the sentence{% endif %}<textarea name="who" rows="{% if act.examples %}2{% else %}3{% endif %}" maxlength="800" required placeholder="{% if act.examples %}Pick an example above, or write your own…{% else %}Finish the sentence in your own words…{% endif %}"></textarea></label>
     {% for group in act.starters %}<div class="m-pills m-starters" role="group" aria-label="Start with" data-starters="who"{% if group.area %} data-area="{{ group.area }}"{% endif %}{% if not group.shown %} hidden{% endif %}>{% for tap in group.taps %}<button type="button" class="m-pill" data-fill="who" data-text="{{ tap.text }}">{{ tap.label }}</button>{% endfor %}</div>{% endfor %}
     <p class="m-row m-small m-muted">{% icon "lock" %}Only you can see it. It becomes the first part of your Week 1.</p>
     <div class="m-first-actions"><button class="m-btn" type="submit">{% icon "save" %}{{ act.label }}</button></div>
   </form>
   <form method="post" action="{{ act.url }}">{% csrf_token %}<input type="hidden" name="do" value="skip"><button class="m-link" type="submit">Not now</button></form>
+  {% if act.examples %}<p class="m-small m-muted m-first-out">No problem in mind yet? <a class="m-link" href="{% url 'open-projects' %}">See what members are working on</a></p>{% endif %}
 </section>
 {% elif act.kind == "first-saved" %}{% comment %}First win: their private first step is saved; one tap turns it into their hello, always shown first so they can change it.{% endcomment %}
 <section class="m-card m-hero m-first" data-tour="next-step" aria-labelledby="m-next-title">

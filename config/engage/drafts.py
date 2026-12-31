@@ -96,6 +96,42 @@ AREA_WHO = {
 }
 BARE = {text.strip() for texts in (*STARTERS.values(), *AREA_WHO.values()) for text in texts}
 
+# Week 1 examples (switch first_pick, website): members leave the first step when they have to think of a problem from
+# nothing, and answer questions they can tap. So, once an area is tapped, three example problems appear. One tap puts a
+# whole sentence in "Who faces the problem?" for the member to keep or change. Picking the problem they recognise is their
+# answer, so an example counts as written (a sentence start never does). They're shown as examples, never as members' words.
+EXAMPLES = {
+    "School and learning": ("Students who can't find past questions to revise with",
+                            "Students who miss lectures because the timetable changes at the last minute",
+                            "Lecturers who spend a long time taking attendance by hand"),
+    "Health": ("Students who can't see a doctor quickly when they fall ill on campus",
+               "Families who don't know which nearby pharmacy has a medicine in stock",
+               "Patients who forget to take their medicine on time"),
+    "Farming and food": ("Farmers who can't tell early when an animal is getting sick",
+                         "Farmers who water their crops by guesswork",
+                         "Traders whose tomatoes spoil before they can sell them"),
+    "Transport": ("Students who wait a long time for a bus or keke to campus",
+                  "Commuters who don't know what a fair fare is for their trip",
+                  "Drivers who lose hours in traffic that could be avoided"),
+    "Money and jobs": ("Graduates who can't find work that matches their skills",
+                       "Small traders who don't keep a record of what they sell",
+                       "Young people who want to save money but find it hard"),
+    "Power and environment": ("Households that lose food when the power is off for days",
+                              "Students in hostels who can't charge their phones and laptops",
+                              "Streets where rubbish piles up because nobody collects it"),
+}
+
+
+def examples_on(draft=None):
+    from config.behaviour.features import for_web
+    return (draft is None or draft.form == "week1") and for_web("first_pick")
+
+
+def example_groups(data=None):
+    """The example problems, one group per area; only the tapped area's group is shown."""
+    chosen = str((data or {}).get("area") or "")
+    return [{"area": area, "taps": [{"text": text} for text in texts], "shown": area == chosen} for area, texts in EXAMPLES.items()]
+
 
 def light_week1():
     from config.behaviour.features import feature
@@ -362,6 +398,7 @@ def page_context(request, context, task, draft, index):
         "flag": step.get("flag"), "flag_on": bool(data.get(step["flag"][0])) if step.get("flag") else False,
         "chips": {"key": step["chips"][0], "label": step["chips"][1], "value": data.get(step["chips"][0], ""),
                   "options": step["chips"][2]} if step.get("chips") else None,
+        "examples": example_groups(data) if step.get("chips") and examples_on(draft) else [],
         "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks, "kind_review": kind_review(),
         "folded_open": bool(step.get("fold")) and (any(written(data, key) for key in step["fold"]) or bool(asks)
                                                    or bool(step.get("flag") and data.get(step["flag"][0]))),
@@ -391,6 +428,10 @@ def editor(request, pk):
     if state_of(task) != "write":
         return redirect("work-draft-preview", pk=task.pk)
     page = page_context(request, context, task, draft, index)
+    if page["examples"] and page["step"].get("lead"):
+        # Week 1 examples (switch first_pick): the lead says the examples are there.
+        page["step"] = {**page["step"], "lead": "Tap an area, then pick the closest example or write one sentence. That's "
+                                                "enough for now: you can add more later."}
     if workspace.role == Role.MEMBER:
         page.update(member_extras(task, draft, workspace, page))
         return render(request, "member/pages/draft.html", page)

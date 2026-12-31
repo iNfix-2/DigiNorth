@@ -251,6 +251,9 @@ def first_win_card(workspace, now):
                   "Tap an area, then finish the sentence. Only you can see it until you choose to share it.",
                   reverse("first-step"), "Save it, only for me", 2, "")
     card.update(fs.light_form(workspace))
+    if card["examples"]:
+        # Week 1 examples (switch first_pick): picking a problem they recognise is easier than thinking of one.
+        card["detail"] = "Tap an area, then pick the closest example or write your own. Only you can see it until you choose to share it."
     return card
 
 

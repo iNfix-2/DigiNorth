@@ -105,8 +105,9 @@ def hello_with(workspace, step):
 
 def light_form(workspace):
     """The chips and starters for the one-sentence first step, as the Week 1 editor shows them."""
-    from .drafts import starter_groups
-    return {"areas": AREAS, "starters": starter_groups("who", {}), "who_starters": STARTERS["who"]}
+    from .drafts import example_groups, examples_on, starter_groups
+    return {"areas": AREAS, "starters": starter_groups("who", {}), "who_starters": STARTERS["who"],
+            "examples": example_groups() if examples_on() else []}
 
 
 def post_body(who, why):
