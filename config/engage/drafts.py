@@ -147,6 +147,44 @@ def example_groups(data=None):
     return [{"area": area, "taps": [{"text": text} for text in texts], "shown": area == chosen} for area, texts in EXAMPLES.items()]
 
 
+def hand_in_here():
+    """Switch hand_in_here (website): the last part hands the work in, once the other parts are done."""
+    from config.behaviour.features import for_web
+    return for_web("hand_in_here")
+
+
+def from_application_on():
+    from config.behaviour.features import for_web
+    return for_web("from_application")
+
+
+APPLICATION_SHORTEST = 40   # fewer characters than this (e.g. one word) isn't enough to start part 1 from
+
+
+def application_words(workspace):
+    """Switch from_application: what this member wrote about a problem when they applied, in their own words, as
+    {"who": ..., "why": ..., "date": ...}; None when they wrote too little (most joined on the short form), or the
+    switch is off. Read only: the application never changes."""
+    if not from_application_on() or workspace.role != Role.MEMBER:
+        return None
+    from config.people.models import PortalApplication, PortalIdea
+    application = (PortalApplication.objects.filter(member__identity_id=workspace.identity_id).order_by("-pk").first()
+                   or PortalApplication.objects.filter(email__iexact=workspace.identity.email).order_by("-pk").first())
+    idea = PortalIdea.objects.filter(application=application).first() if application else None
+    if idea is None:
+        return None
+    parts = [text.strip() for text in (idea.problem, idea.audience) if text and text.strip()]
+    who = "\n\n".join(dict.fromkeys(parts))
+    if len(who) < APPLICATION_SHORTEST:
+        return None
+    return {"who": who[:800], "why": (idea.importance or "").strip()[:800], "date": application.submitted}
+
+
+def part_one_empty(draft):
+    data = draft.data or {}
+    return not (written(data, "who") or written(data, "why"))
+
+
 def light_week1():
     from config.behaviour.features import feature
     return feature("week1_light")
@@ -429,7 +467,23 @@ def page_context(request, context, task, draft, index):
                                                    or bool(step.get("flag") and data.get(step["flag"][0]))),
         "done": done, "total": total, "state": state_of(task), "due": due_text(task.due),
         "saved": saved_at(draft) if draft.version > 1 or draft.data else "",
+        **hand_in_context(task, draft, steps, index),
+        "application": (application_words(context["workspace"]) if draft.form == "week1" and step["key"] == "problem"
+                        and part_one_empty(draft) else None),
     }
+
+
+def hand_in_context(task, draft, steps, index):
+    """Switch hand_in_here: on the last part, a Hand in button once every other part is done (this part is checked when
+    it's pressed). The token makes a second tap do nothing."""
+    data = draft.data or {}
+    ready = (hand_in_here() and index == len(steps) - 1
+             and all(step_done(step, data) for n, step in enumerate(steps) if n != index))
+    if not ready:
+        return {"hand_in": ""}
+    again = task.submissions.exists()
+    label = "Hand in again" if again else ("Hand in Week 1" if draft.form == "week1" else "Hand in my work")
+    return {"hand_in": label, "token": uuid.uuid4()}
 
 
 def game_suggestions(request, context, draft, step):
@@ -522,6 +576,10 @@ def post(request, context, task, draft):
     posted = request.POST.copy()
     if go == "intro":
         posted = intro_merge(draft, request.POST.get("excerpt", ""))
+    if go == "application":
+        if draft.form != "week1" or application_words(context["workspace"]) is None:
+            raise PermissionDenied
+        posted = application_merge(draft, request.POST.get("who", ""), request.POST.get("why", ""))
     data = clean(draft, posted)
     ok, row = save(draft, data, version, step=index)
     if wants_json:
@@ -537,6 +595,17 @@ def post(request, context, task, draft):
     if go == "intro":
         messages.success(request, "Added from your introduction. Your community post hasn't changed.")
         return redirect(f"{reverse('work-draft', args=[task.pk])}?step=0")
+    if go == "application":
+        messages.success(request, "Added from your application. Change anything you like: your application hasn't changed.")
+        return redirect(f"{reverse('work-draft', args=[task.pk])}?step=0")
+    if go == "handin" and hand_in_here():
+        done, total = progress(row)
+        if done < total:
+            missing = first_unfinished(row)
+            messages.error(request, f"Part {missing + 1}, {steps_of(row)[missing]['name']}, still needs a few words. "
+                                    "Everything you wrote is saved.")
+            return redirect(f"{reverse('work-draft', args=[task.pk])}?step={missing}")
+        return submit(request, context["workspace"], task, row)
     if go == "exit":
         messages.success(request, f"Saved at {saved_at(row)}. Only you can see this draft.")
         if context["workspace"].role == Role.MEMBER:
@@ -558,6 +627,21 @@ def intro_merge(draft, excerpt):
         return {}
     joined = f"{current}\n\n{excerpt}" if current else excerpt
     return {"who": joined[:800]}
+
+
+def application_merge(draft, who, why):
+    """Add what the member kept from their application: to "Who faces the problem?", after anything already there, and
+    to "Why does it matter?" only if that box is still empty. Their own words are never replaced."""
+    data = draft.data or {}
+    merged = {}
+    who = who.strip()[:800]
+    current = str(data.get("who") or "").strip()
+    if who and who not in current:
+        merged["who"] = (f"{current}\n\n{who}" if current and current not in BARE else who)[:800]
+    why = why.strip()[:800]
+    if why and not written(data, "why"):
+        merged["why"] = why
+    return merged
 
 
 def compare(row, mine):

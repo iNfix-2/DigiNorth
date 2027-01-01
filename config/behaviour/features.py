@@ -65,7 +65,8 @@ FEATURES = {
     "work_links": (True, "Task links open the writing page",
                    "A member's task notice (from the bell, Home or an alert email) and the task links in their weekly email "
                    "open their writing page, at the feedback when work was sent back, instead of the task's record page. "
-                   "Staff links don't change. Off: the record page, as before."),
+                   "A member opening their own task's record page from an older link (a welcome email, My work) goes to "
+                   "the writing page too. Staff links don't change. Off: the record page, as before."),
     "illustrations": (True, "Pictures, icons and gentle motion on member pages",
                       "Member pages show drawings on Home and on empty pages, an icon beside each page title, icons on the Week 1 "
                       "areas, and small movements when something is saved, cheered or handed in. Motion is left out for anyone "
@@ -125,6 +126,14 @@ FEATURES = {
     "bb_suggest": (False, "Week 1 suggestions from Brain Break",
                    "After a puzzle, the member's real next Week 1 step, suggestions in Week 1 that follow the game's topic, "
                    "and up to three matching teams. Suggestions fill a box only when tapped. Off: no suggestions."),
+    "hand_in_here": (False, "Hand in Week 1 from part 3",
+                     "Website. When the other parts are done, the last part has a Hand in button that saves and hands the "
+                     "work in at once, with Preview first beside it. Off: the last part's button opens the preview, and "
+                     "the work is handed in from there, as before."),
+    "from_application": (False, "Start Week 1 from my application",
+                         "Website. A member who described a problem in their application, and hasn't written part 1 of "
+                         "Week 1, gets their own application words to copy into part 1 (they can change them first), and "
+                         "a Home card pointing to it. Nothing is copied until they press Add. Off: no card."),
     "team_first": (False, "A first team task on joining",
                    "When a lead accepts a request, the new member gets the team's first task as a to-do with the lead as "
                    "their reviewer, and a place to answer it that only the team sees. Off: the notice only, as before."),

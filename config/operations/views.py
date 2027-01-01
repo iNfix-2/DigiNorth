@@ -157,6 +157,14 @@ def index(request, context, module):
     })
 
 
+def member_task_opens_draft(task):
+    """A task the writing page can show: open for work (and started, if it has a start), or handed in. A cancelled or
+    archived task, or one that hasn't started yet, keeps its record page."""
+    if task.status in m.Task.ACCEPTS_WORK:
+        return not task.starts or task.starts <= timezone.now()
+    return task.status in (m.Task.Status.SUBMITTED, m.Task.Status.REVIEW, m.Task.Status.APPROVED)
+
+
 @workspace_page
 @require_safe
 def detail(request, context, kind, pk):
@@ -169,6 +177,13 @@ def detail(request, context, kind, pk):
         from config.dashboard.member_pages import meetings as member_meetings
         context.update(module=module)
         return member_meetings(request, context, meeting=item)
+    if workspace.role == Role.MEMBER and kind == "task" and not request.GET and member_task_opens_draft(item):
+        # Switch work_links: a member's own task opens their writing page from any older link too (the welcome email,
+        # My work, a bookmark), so there is one way into their work. ?view=record still shows this page.
+        from config.engage.drafts import member_task_link
+        url = member_task_link(workspace, item)
+        if url:
+            return redirect(url)
     return render(request, "operations/detail.html", {
         **context, "heading": record_title(kind, item, workspace), "kind_name": KIND_NAMES.get(kind, kind.capitalize()), "active_nav": p.MODULES[module],
         "module": module, "kind": kind, **describe(workspace, kind, item),

@@ -125,7 +125,8 @@ ART = {"hello", "problem", "learn", "mentor", "team", "tasks", "inbox", "saved",
 # Home's next step: which drawing goes with which kind of action (dashboard/member_home.pick()).
 ART_FOR_ACTION = {"setup": "team", "revision": "feedback", "notice": "hello", "due": "tasks", "ready": "celebrate",
                   "draft": "problem", "hello": "hello", "intro": "hello", "first-share": "problem", "problem": "problem",
-                  "portfolio": "celebrate", "help": "mentor", "question": "team", "first-light": "problem", "first-saved": "saved"}
+                  "portfolio": "celebrate", "help": "mentor", "question": "team", "first-light": "problem", "first-saved": "saved",
+                  "application": "problem"}
 # The icon beside each page title, by the page's place in the menu.
 PAGE_ICONS = {"Work": "clipboard-list", "Learn": "book-open", "Community": "messages-square", "Projects": "folder-kanban",
               "Meetings": "calendar-days", "Programs": "graduation-cap", "Portfolio": "award", "Saved": "bookmark",

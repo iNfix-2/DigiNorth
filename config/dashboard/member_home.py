@@ -152,7 +152,7 @@ def pick(workspace, progress_row=None, now=None):
     if soon:
         return action("due", "Finish my work", f"{soon.title} · due {due_text(soon.due)}", draft_url(soon), "Finish my work", 15,
                       "It's due soon. Your draft saves as you go.")
-    first = first_win_card(workspace, now)
+    first = application_card(workspace, editable) or first_win_card(workspace, now)
     if first:
         return first
     started = (Draft.objects.filter(author=workspace, task__in=editable).select_related("task").order_by("task__due", "-updated").first())
@@ -226,6 +226,27 @@ def pick(workspace, progress_row=None, now=None):
     return action("explore", "Explore projects", "See which teams are looking for people, and try a small task before you join.",
                   reverse("open-projects"), "Explore projects", 5,
                   f"Next meeting: {meeting.title}, {when(meeting.starts)}." if meeting else "")
+
+
+def application_card(workspace, editable):
+    """Start from my application (switch from_application, website): a member who described a problem when they applied,
+    and hasn't written part 1 of Week 1, is pointed to their own words to start from. None otherwise."""
+    from config.engage.drafts import application_words, part_one_empty
+    week1 = next((task for task in editable.order_by("due", "pk") if form_for(task) == "week1"), None)
+    if week1 is None:
+        return None
+    draft = Draft.objects.filter(task=week1, author=workspace).first()
+    if draft and not part_one_empty(draft):
+        return None
+    words = application_words(workspace)
+    if not words:
+        return None
+    line = words["who"].split("\n")[0].strip()
+    quoted = line if len(line) <= 90 else line[:90].rsplit(" ", 1)[0] + "\u2026"
+    return action("application", "Start Week 1 from your application",
+                  f"When you applied, you wrote: \u201c{quoted}\u201d Use it as part 1 and change anything you like.",
+                  draft_url(week1) + "?step=0", "Use my application", 2,
+                  f"Week 1 is due {due_text(week1.due)}." if week1.due else "")
 
 
 def first_win_card(workspace, now):

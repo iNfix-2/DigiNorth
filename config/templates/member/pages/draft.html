@@ -5,7 +5,16 @@
 <div class="m-read">
   {% include "member/crumb.html" with url=work_url label="My work" %}
   <div class="m-pagetitle"><div><h1>{% if draft.form == "week1" %}Week 1 · Problem map{% else %}{{ task.title }}{% endif %}</h1>{% if due_long %}<p>{{ due_long }}</p>{% endif %}</div>
-    <div class="m-tools">{% if instructions %}<a class="m-link" href="{% url 'operations:detail' 'task' task.pk %}" data-dialog="instructions">{% icon "book-open" %}Instructions</a>{% endif %}{% include "member/about.html" %}</div></div>
+    <div class="m-tools">{% if instructions %}<a class="m-link" href="{% url 'operations:detail' 'task' task.pk %}?view=record" data-dialog="instructions">{% icon "book-open" %}Instructions</a>{% endif %}<a class="m-link" href="{% url 'operations:action' 'task' 'blocker' task.pk %}">{% icon "flag" %}Report a problem</a>{% include "member/about.html" %}</div></div>
+  {% if application %}{% comment %}Switch from_application: the member's own words from their application, to copy into part 1.{% endcomment %}
+  <details class="m-card m-pad" open><summary class="m-link">{% icon "file-text" %}Start from my application</summary>
+    <form method="post" class="m-flow" style="margin-top:14px">{% csrf_token %}
+      <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version><input type="hidden" name="step" value="0"><input type="hidden" name="go" value="application">
+      <p class="m-copy">When you applied{% if application.date %} on {{ application.date|date:"j F" }}{% endif %}, you wrote about a problem. Use it as your part 1: keep what fits and delete the rest.</p>
+      <label class="m-field">Who faces the problem?<textarea name="who" rows="5" maxlength="800">{{ application.who }}</textarea></label>
+      {% if application.why %}<label class="m-field">Why does it matter?<textarea name="why" rows="4" maxlength="800">{{ application.why }}</textarea></label>{% endif %}
+      <small class="m-small">Your application stays as it is.</small>
+      <button type="submit" class="m-btn soft">{% icon "plus" %}Add to my draft</button></form></details>{% endif %}
   <form method="post" class="m-card m-pad m-flow" data-draft data-version="{{ draft.version }}" data-url="{% url 'work-draft' task.pk %}">
     {% csrf_token %}
     <input type="hidden" name="version" value="{{ draft.version }}" data-draft-version>
@@ -32,9 +41,10 @@
     {% elif flag %}<label class="m-choice"><input type="hidden" name="{{ flag.0 }}" value=""><input type="checkbox" name="{{ flag.0 }}" value="1"{% if flag_on %} checked{% endif %}><span>{{ flag.1 }}</span></label>{% endif %}
     {% if show_link %}<label class="m-field">A link to your work <span class="m-optional">(optional)</span><input name="link" type="url" maxlength="500" value="{{ data.link|default:'' }}" placeholder="https://"></label>{% endif %}
     <p class="m-alert" data-draft-retry hidden><span>Couldn't save. Your words are still here.</span> <button type="button" class="m-link" data-draft-retry-button>Retry</button></p>
-    <div class="m-pair m-wrap"><button type="submit" class="m-link" name="go" value="exit">{% icon "save" %}Save and exit</button>
+    <div class="m-pair m-wrap"><div class="m-row"><button type="submit" class="m-link" name="go" value="exit">{% icon "save" %}Save and exit</button>{% if last and hand_in %}<button type="submit" class="m-link" name="go" value="preview">{% icon "eye" %}Preview first</button>{% endif %}</div>
       <div class="m-row">{% if index > 0 %}<button type="submit" class="m-btn outline" name="go" value="back">Back</button>{% endif %}
-        {% if last %}<button type="submit" class="m-btn" name="go" value="preview">Preview submission</button>{% else %}<button type="submit" class="m-btn" name="go" value="next">Continue</button>{% endif %}</div></div>
+        {% if last and hand_in %}{% comment %}Switch hand_in_here: the other parts are done, so this part hands the work in.{% endcomment %}<input type="hidden" name="token" value="{{ token }}"><button type="submit" class="m-btn" name="go" value="handin">{% icon "send" %}{{ hand_in }}</button>
+        {% elif last %}<button type="submit" class="m-btn" name="go" value="preview">Preview submission</button>{% else %}<button type="submit" class="m-btn" name="go" value="next">Continue</button>{% endif %}</div></div>
   </form>
   {% if introduction %}<details class="m-card m-pad"{% if not data.who %} open{% endif %}><summary class="m-link">{% icon "message-square" %}Start from my introduction</summary>
     <form method="post" class="m-flow" style="margin-top:14px">{% csrf_token %}
