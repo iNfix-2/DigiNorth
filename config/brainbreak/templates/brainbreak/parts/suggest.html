@@ -1,0 +1,5 @@
+{% load ui %}{% comment %}Brain Break suggestions in a Week 1 part (switch bb_suggest). A tap puts the sentence in its box, for the member to keep or change; nothing is saved until they save. Shown as suggestions, never as anyone's words.{% endcomment %}
+<div class="m-examples bb-suggest" role="group" aria-label="Suggestions from {{ suggest.game.title }}">
+  <p class="m-small m-muted">{% icon "lightbulb" %}{% if step.key == "problem" %}From {{ suggest.game.title }}: {{ suggest.question }}{% elif step.key == "bring" %}Ideas that follow your problem. Pick one or write your own:{% else %}One small thing to try this week. Pick one or write your own:{% endif %}</p>
+  {% for row in suggest.rows %}<button type="button" class="m-example" data-fill="{{ row.fill }}" data-example data-text="{{ row.text }}"{% if row.area %} data-area="{{ row.area }}"{% endif %} aria-pressed="false">{% icon "plus" %}<span>{{ row.text }}</span></button>{% endfor %}
+</div>

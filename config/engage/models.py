@@ -49,6 +49,7 @@ class Email(models.Model):
         NEWS = "news", "What's new on DigiNorth"
         ALERT = "alert", "Something for you (a reply or a change)"
         PERSONAL = "personal", "A personal note from the team"
+        BRAINBREAK = "brainbreak", "Daily Brain Break"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Waiting to send"
@@ -112,6 +113,7 @@ class JoinRequest(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="join_requests")
     member = models.ForeignKey(RoleAssignment, on_delete=models.CASCADE, related_name="join_requests")
     message = models.TextField("Why you want to join", max_length=600, blank=True)
+    role = models.CharField("The role they'd like", max_length=80, blank=True, default="", db_default="")
     created = models.DateTimeField(auto_now_add=True)
     decided = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(RoleAssignment, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")

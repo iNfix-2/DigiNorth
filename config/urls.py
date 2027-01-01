@@ -100,5 +100,6 @@ urlpatterns = [
     path("", include("config.learning.urls")),
     path("", include("config.behaviour.urls")),
     path("", include("config.guide.urls")),
+    path("", include("config.brainbreak.urls")),
     path("", include("config.operations.urls")),
 ]

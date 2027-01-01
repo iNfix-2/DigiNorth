@@ -203,17 +203,22 @@ def act(request, workspace):
             return redirect(back)
         try:
             with transaction.atomic():
-                row = JoinRequest.objects.create(project=project, member=workspace, message=request.POST.get("message", "").strip()[:600])
+                # A role is kept only when it's one the team listed (Brain Break's join page offers them).
+                roles = [line.strip() for line in opening.roles.splitlines() if line.strip()]
+                role = request.POST.get("role", "").strip()
+                row = JoinRequest.objects.create(project=project, member=workspace, message=request.POST.get("message", "").strip()[:600],
+                                                 role=role[:80] if role in roles else "")
         except IntegrityError:
             messages.info(request, f"You've already asked to join {project.title}.")
             return redirect(back)
         who, away = contact_for(opening, project)
         title = f"{name_of(workspace)} asked to join {project.title}"[:160]
-        body = row.message or "Open Projects to join to say yes or no."
-        s.inform(project.lead, "project", project.pk, f"join-request:{row.pk}", title, body=body, link=back + "#requests")
+        body = ((f"Role: {row.role}. " if row.role else "") + (row.message or "Open Projects to join to say yes or no."))[:2000]
+        answer = reverse("project-page", args=[project.pk]) + "#requests"   # where the lead says yes, whichever page the member asked from
+        s.inform(project.lead, "project", project.pk, f"join-request:{row.pk}", title, body=body, link=answer)
         if who.pk != project.lead_id:
             # The lead hasn't been around, or named someone else: the backup or contact gets it too, so nobody waits.
-            s.inform(who, "project", project.pk, f"join-request:{row.pk}:contact", title, body=body, link=back + "#requests")
+            s.inform(who, "project", project.pk, f"join-request:{row.pk}:contact", title, body=body, link=answer)
         messages.success(request, f"Request sent. {name_of(who)} will reply here, and you'll get a notice when they do."
                          + (" The lead is away, so their backup has it." if away else ""))
         return redirect(back)
@@ -262,18 +267,25 @@ def act(request, workspace):
             project = row.project
             if project.scope != workspace.scope or not can_decide(workspace, project):
                 raise PermissionDenied
+            opening = Opening.objects.filter(project=project).first()
+            if op == "accept" and opening and opening.capacity and project.roster.filter(ended=None).count() + 1 > opening.capacity:
+                # Checked again now: the team may have filled up since the request was sent.
+                messages.info(request, f"{project.title} is full, so {name_of(row.member)} can't join yet. Raise the team size "
+                              "or decline the request.")
+                return redirect(back + "#requests")
             row.decided, row.decided_by, row.accepted = timezone.now(), workspace, op == "accept"
             row.save(update_fields=["decided", "decided_by", "accepted"])
             s.audit(workspace, "project-join-" + ("accepted" if row.accepted else "declined"), project.pk, {}, {"member": row.member_id})
             if row.accepted:
                 member, _ = m.ProjectMember.objects.get_or_create(project=project, participant=row.member, ended=None,
-                                                                  defaults={"responsibility": "Team member"})
-                opening = Opening.objects.filter(project=project).first()
+                                                                  defaults={"responsibility": row.role or "Team member"})
                 who, _away = contact_for(opening, project)
+                from config.brainbreak.team import on_accept
+                first_task_url = on_accept(row, workspace, opening)  # switch team_first; "" when off
                 first = (opening.first_task.strip() if opening else "") or "Say hello to the team and ask what to do first."
                 s.inform(row.member, "project", project.pk, f"project-member:{member.pk}", f"You're on the {project.title} team"[:160],
                          body=f"{name_of(workspace)} said yes. Your contact is {name_of(who)}. Your first task: {first}"[:2000],
-                         link=reverse("operations:detail", args=["project", project.pk]))
+                         link=first_task_url or reverse("operations:detail", args=["project", project.pk]))
         if row.accepted:
             messages.success(request, f"{name_of(row.member)} is on the {project.title} team and has been told.")
         else:

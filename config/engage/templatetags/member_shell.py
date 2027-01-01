@@ -72,6 +72,12 @@ def member_menu(context):
         bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Learn"], by_label["Community"]]
     else:
         bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Community"], by_label["Projects"]]
+    from config.brainbreak.engine import can_play
+    if can_play(workspace):
+        # Brain Break (switch brain_break): after Community in the sidebar, first in More on phones. Nothing else moves.
+        brain = item("Brain Break", "lightbulb", reverse("brainbreak:library"))
+        main.insert(main.index(by_label["Community"]) + 1, brain)
+        more.insert(0, brain)
     in_more = any(row["active"] for row in more)
     return {"main": main, "personal": personal, "more": more, "bottom": bottom, "more_active": in_more}
 

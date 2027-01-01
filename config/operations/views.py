@@ -486,6 +486,11 @@ def notice(request, context, pk):
         if item.event_key.startswith("support:") and ":ended:" in item.event_key:
             return redirect("people:index")
         return redirect(item.link or reverse("people:member", args=[item.target]))
+    if item.kind == "project" and item.link:
+        # A join request opens where the lead answers it; a new member's notice opens their first team task.
+        from config.accounts.member_links import member_destination
+        if member_destination(item.link.split("#")[0]):
+            return redirect(item.link)
     if item.kind == "task":
         # A member's own task opens their writing page (switch work_links); everyone else gets the record page.
         from config.engage.drafts import member_task_link

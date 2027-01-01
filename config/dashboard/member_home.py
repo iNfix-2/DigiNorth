@@ -728,7 +728,8 @@ def learning_card(workspace):
 # there's nothing, Home says so and offers the next step; nothing is made up to fill the space.
 
 FOR_YOU = 3
-HOME_BLOCKS = ("for-you", "next-step", "waiting", "rota", "about", "activity", "projects", "progress", "learning", "meeting", "people")
+HOME_BLOCKS = ("for-you", "next-step", "waiting", "rota", "about", "activity", "projects", "progress", "learning", "meeting", "people",
+               "brainbreak")
 
 
 def for_you(workspace, action=None, now=None):
@@ -789,6 +790,15 @@ def waiting_on(workspace):
     return rows(workspace)
 
 
+def brain_break(workspace):
+    """Today's Brain Break for Home (switch brain_break), below the main action so urgent work stays first."""
+    from config.brainbreak.engine import can_play
+    if not can_play(workspace):
+        return None
+    from config.brainbreak.daily import card
+    return card(workspace)
+
+
 def home(workspace, progress_row=None, now=None):
     now = now or timezone.now()
     progress = progress_card(workspace)
@@ -796,4 +806,4 @@ def home(workspace, progress_row=None, now=None):
     return {"action": action, "for_you": for_you(workspace, action, now), "activity": activity(workspace, now), "progress": progress,
             "firsts": first_steps(workspace, progress), "learning": learning_card(workspace), "about": about_card(workspace),
             "meeting": meeting_card(workspace, now), "projects": projects_for(workspace, now), "people": collaborators(workspace),
-            "waiting": waiting_on(workspace), "rota": my_rota(workspace)}
+            "waiting": waiting_on(workspace), "rota": my_rota(workspace), "brainbreak": brain_break(workspace)}

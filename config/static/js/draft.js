@@ -98,6 +98,11 @@
       box.value = tap.dataset.text;
       box.dispatchEvent(new Event("input", { bubbles: true }));
     }
+    // A Brain Break suggestion for part 1 also picks its area, as if the member had tapped it.
+    if (tap.dataset.area) {
+      const radio = Array.from(form.querySelectorAll("fieldset.m-chips input[type=radio]")).find((r) => r.value === tap.dataset.area);
+      if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
     markExamples();
     box.focus();
     box.setSelectionRange(box.value.length, box.value.length);

@@ -41,6 +41,27 @@ def starters(draft):
     return rows
 
 
+EXAMPLES_LEAD = ("Tap an area, then pick the closest example or write one sentence. That's enough for now: you can add "
+                 "more later.")
+
+
+def examples(draft):
+    """Week 1 examples (switch first_pick) for a build that can show them (X-DN-Supports first_pick): one group of
+    example problems per area, the app shows the tapped area's. [] otherwise, so older builds see what they always did."""
+    if not drafts.examples_on(draft):
+        return []
+    return [{"area": group["area"], "taps": [tap["text"] for tap in group["taps"]]}
+            for group in drafts.example_groups(draft.data or {})]
+
+
+def parts_with_examples(draft, shown):
+    """The parts, with the website's lead on the part that has the area taps when the examples are shown."""
+    parts = drafts.steps_of(draft)
+    if not shown:
+        return parts
+    return [{**part, "lead": EXAMPLES_LEAD} if part.get("chips") and part.get("lead") else part for part in parts]
+
+
 def work(request, ws, pk, op, write):
     d = request.POST
     task = drafts.my_task(ws, pk)
@@ -61,6 +82,7 @@ def work(request, ws, pk, op, write):
         feedback = drafts.latest_feedback(task)
         from config.dashboard.member_pages import WEEK1_LIGHT_SUMMARY, week1_why
         started = any(str(value).strip() for value in (draft.data or {}).values() if not isinstance(value, bool))
+        shown_examples = examples(draft)
         if op == "feedback":
             return {
                 "recipients": [
@@ -87,10 +109,13 @@ def work(request, ws, pk, op, write):
             "feedbackBy": (feedback.reviewer.identity.user.first_name or "") if feedback else "",
             "version": draft.version,
             "data": draft.data,
-            "parts": drafts.steps_of(draft),
+            "parts": parts_with_examples(draft, bool(shown_examples)),
             # Week 1 help, as on the website: taps that start a sentence in a box, for the member to finish. "who" has a
             # row per area; the app shows the row for the area tapped. Builds that don't know them ignore them.
             "starters": starters(draft),
+            # Week 1 examples (switch first_pick), only for builds that can show them: whole example problems for "who",
+            # one group per area. A tap puts the sentence in the box; it counts as written, a starter never does.
+            "examples": shown_examples,
             # What Week 1 asks and why start it now, as the website's My work card says. Empty for other work.
             "summary": WEEK1_LIGHT_SUMMARY if draft.form == "week1" and drafts.light_week1() else "",
             "why": week1_why(task, started),
@@ -754,6 +779,11 @@ def dispatch(request, ws, resource, write):
                     )
             elif "feedback:" in notice.event_key:
                 destination = "feedback"
+            elif notice.event_key.startswith("engage:brainbreak:"):
+                # The daily Brain Break reminder: builds that draw Brain Break open today's puzzle; others open Home.
+                from . import brainbreak
+
+                destination = "brainbreak:today" if brainbreak.available(ws) else "home"
             elif notice.event_key.startswith("community:challenge:"):
                 # A challenge's number is not a post's. Builds in the stores open a post with that number ("not found"),
                 # so send them to Community, where challenges are, until the app has a challenge screen.

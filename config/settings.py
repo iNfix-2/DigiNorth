@@ -118,6 +118,7 @@ INSTALLED_APPS = [
     'config.behaviour',
     'config.learning',
     'config.mobile',
+    'config.brainbreak',
 ]
 
 MIDDLEWARE = [

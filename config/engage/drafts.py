@@ -96,6 +96,20 @@ AREA_WHO = {
 }
 BARE = {text.strip() for texts in (*STARTERS.values(), *AREA_WHO.values()) for text in texts}
 
+# Brain Break (switch bb_suggest, website): part 2 asks what the member can offer as taps, with "I'm still exploring" for
+# beginners, and the learning goal comes first. Same keys as before plus "offer", so nothing saved changes.
+OFFERS = ("Design", "Coding", "Electronics", "Research", "Talking to people", "I'm still exploring")
+WEEK1_OFFER = {**WEEK1[1], "light": True, "offer": ("offer", "What can you offer?", OFFERS),
+               "lead": "Pick what you'd like to learn, then what you can offer. Beginners are welcome.",
+               "fields": (("learn", "What would you like to learn?", "Tap a suggestion or write your own…", 300),
+                          ("skill", "Anything you can already do? (optional)", "For example: I can draw, or I've used Excel…", 300))}
+WEEK1_OFFER.pop("flag", None)
+
+
+def offers_on():
+    from config.behaviour.features import for_web
+    return for_web("bb_suggest")
+
 # Week 1 examples (switch first_pick, website): members leave the first step when they have to think of a problem from
 # nothing, and answer questions they can tap. So, once an area is tapped, three example problems appear. One tap puts a
 # whole sentence in "Who faces the problem?" for the member to keep or change. Picking the problem they recognise is their
@@ -177,7 +191,8 @@ def next_first():
 
 def steps_of(draft):
     if draft.form == "week1" and light_week1():
-        return WEEK1_NEXT if next_first() else WEEK1_LIGHT
+        steps = WEEK1_NEXT if next_first() else WEEK1_LIGHT
+        return (steps[0], WEEK1_OFFER, steps[2]) if offers_on() else steps
     return FORMS.get(draft.form, GENERAL)
 
 
@@ -187,6 +202,8 @@ def keys_of(steps):
         found += [key for key, *_ in step["fields"]]
         if step.get("chips"):
             found.append(step["chips"][0])
+        if step.get("offer"):
+            found.append(step["offer"][0])
         if step.get("flag"):
             found.append(step["flag"][0])
         if step.get("link"):
@@ -209,7 +226,8 @@ def step_done(step, data):
         if key == "problem":
             return written(data, "why") or written(data, "who")
         if key == "bring":
-            return written(data, "learn") and (written(data, "skill") or bool(data.get("exploring")))
+            offered = bool(step.get("offer")) and filled(data, "offer")
+            return written(data, "learn") and (written(data, "skill") or bool(data.get("exploring")) or offered)
         if key == "feedback":
             return written(data, "next")
     if key == "problem":
@@ -239,6 +257,8 @@ def as_submission(draft):
         lines = [f"{label}\n{str(data.get(key)).strip()}" for key, label, _hint, _top in step["fields"] if filled(data, key)]
         if step.get("chips") and filled(data, step["chips"][0]):
             lines.insert(0, f"{step['chips'][1]}\n{str(data.get(step['chips'][0])).strip()}")
+        if step.get("offer") and filled(data, step["offer"][0]):
+            lines.append(f"{step['offer'][1]}\n{str(data.get(step['offer'][0])).strip()}")
         if step.get("flag") and data.get(step["flag"][0]):
             lines.append(step["flag"][1] + ".")
         if lines and len(steps_of(draft)) > 1:
@@ -327,6 +347,8 @@ def clean(draft, posted):
             limits[key] = top
         if step.get("chips"):
             limits[step["chips"][0]] = step["chips"][2]
+        if step.get("offer"):
+            limits[step["offer"][0]] = step["offer"][2]
         if step.get("flag"):
             limits[step["flag"][0]] = None
         if step.get("link"):
@@ -399,12 +421,31 @@ def page_context(request, context, task, draft, index):
         "chips": {"key": step["chips"][0], "label": step["chips"][1], "value": data.get(step["chips"][0], ""),
                   "options": step["chips"][2]} if step.get("chips") else None,
         "examples": example_groups(data) if step.get("chips") and examples_on(draft) else [],
+        "offer": {"key": step["offer"][0], "label": step["offer"][1], "value": data.get(step["offer"][0], ""),
+                  "options": step["offer"][2]} if step.get("offer") else None,
+        "suggest": game_suggestions(request, context, draft, step),
         "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks, "kind_review": kind_review(),
         "folded_open": bool(step.get("fold")) and (any(written(data, key) for key in step["fold"]) or bool(asks)
                                                    or bool(step.get("flag") and data.get(step["flag"][0]))),
         "done": done, "total": total, "state": state_of(task), "due": due_text(task.due),
         "saved": saved_at(draft) if draft.version > 1 or draft.data else "",
     }
+
+
+def game_suggestions(request, context, draft, step):
+    """Brain Break (switch bb_suggest): suggestions from the game the member last played, for this part. Each goes into
+    its box only when tapped. {} when there's nothing to suggest."""
+    if draft.form != "week1" or not offers_on():
+        return {}
+    from config.brainbreak import bridge, catalogue, engine
+    workspace = context["workspace"]
+    if not engine.can_play(workspace):
+        return {}
+    game = catalogue.game(request.session.get("bb_game", "")) or engine.last_game(workspace)
+    if game is None:
+        return {}
+    rows = bridge.suggestions(draft, step, game)
+    return {"game": game, "rows": rows, "question": game.topic["question"]} if rows else {}
 
 
 @never_cache
@@ -569,7 +610,9 @@ def preview(request, pk):
     for n, step in enumerate(steps_of(draft)):
         sections.append({"n": n, "name": step["name"], "done": step_done(step, data),
                          "rows": [(label, data.get(key, "")) for key, label, _hint, _top in step["fields"]],
-                         "items": [{"key": key, "label": label, "value": data.get(key, "")} for key, label, _hint, _top in step["fields"]],
+                         "items": [{"key": key, "label": label, "value": data.get(key, "")} for key, label, _hint, _top in step["fields"]]
+                                  + ([{"key": step["offer"][0], "label": step["offer"][1], "value": data.get(step["offer"][0], "")}]
+                                     if step.get("offer") else []),
                          "title": step.get("title", step["name"]),
                          "flag": step["flag"][1] if step.get("flag") and data.get(step["flag"][0]) else ""})
     done, total = progress(draft)

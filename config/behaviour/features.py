@@ -15,7 +15,9 @@ APP_SUPPORTS = ContextVar("diginorth_app_supports", default=frozenset())
 # The names a build may declare: website-only switches it can now show, and newer reply shapes (home_blocks).
 APP_CAPABILITIES = frozenset({
     "home_blocks", "first_win", "say_hello", "week1_next", "short_join", "post_starters", "reply_starters", "feed_filters",
-    "project_start", "team_space", "challenge_start", "rota_answer", "for_you_today", "invite_mate",
+    "project_start", "team_space", "challenge_start", "rota_answer", "for_you_today", "invite_mate", "first_pick",
+    # Brain Break in the app: library, level map, play and result (config/mobile/brainbreak.py).
+    "brain_break",
 })
 # Set while one page that checks many switches is made (remembering): every switch is read in one query, once.
 READ = ContextVar("diginorth_switches_read", default=None)
@@ -111,9 +113,21 @@ FEATURES = {
                     "Website. An 'Invite a coursemate' button on a member's projects makes a personal link they send "
                     "themselves; Insights counts who joined through it. Off: no button."),
     "first_pick": (False, "Week 1 examples to tap",
-                   "Website. On Home's first step and Week 1 part 1, tapping an area shows three example problems: one tap "
-                   "puts the sentence in the box, for the member to keep or change. On phones the areas sit on one row "
-                   "you can swipe. Off: the sentence starts only, as before."),
+                   "Website, and phone app builds that can show them. On Home's first step and Week 1 part 1, tapping an "
+                   "area shows three example problems: one tap puts the sentence in the box, for the member to keep or "
+                   "change. On phones the areas sit on one row you can swipe. Off: the sentence starts only, as before."),
+    "brain_break": (False, "Brain Break puzzles",
+                    "Members (or only the pilot cohorts, if any are named) get Brain Break: short daily puzzles in the menu "
+                    "and on Home, with progress saved on every device. Off: it's hidden and saved progress is kept."),
+    "bb_remind": (False, "Brain Break daily reminder",
+                  "At most one reminder a day, by email or phone notification, leading to that member's daily puzzle. "
+                  "Never on a day they've already played it, and never to anyone who opted out. Off: none are sent."),
+    "bb_suggest": (False, "Week 1 suggestions from Brain Break",
+                   "After a puzzle, the member's real next Week 1 step, suggestions in Week 1 that follow the game's topic, "
+                   "and up to three matching teams. Suggestions fill a box only when tapped. Off: no suggestions."),
+    "team_first": (False, "A first team task on joining",
+                   "When a lead accepts a request, the new member gets the team's first task as a to-do with the lead as "
+                   "their reviewer, and a place to answer it that only the team sees. Off: the notice only, as before."),
 }
 
 
@@ -158,7 +172,7 @@ def app_can(name):
 # applies to this build (for_web), so an older build is never told to draw something it can't.
 APP_SWITCHES = ("about_you", "first_share", "illustrations", "learning", "post_starters", "project_start", "reply_queue",
                 "team_space", "week1_light", "week1_starters", "work_links", "first_win", "say_hello", "week1_next",
-                "reply_starters", "challenge_start", "rota_answer", "for_you_today", "invite_mate")
+                "reply_starters", "challenge_start", "rota_answer", "for_you_today", "invite_mate", "first_pick")
 
 
 def app_switches():

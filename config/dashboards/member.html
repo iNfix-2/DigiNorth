@@ -3,7 +3,7 @@
 At 960 px and below one column: greeting, next step, activity, progress, meeting, projects, collaborators.
 Every panel comes from dashboard/member_home.home(). Nothing here is sample data.{% endcomment %}
 {% block body_class %} m-home{% endblock %}
-{% block extra_assets %}{% if home.learning %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endif %}<script defer src="{% static 'js/first-step.js' %}"></script>{% if home.for_you %}<script defer src="{% static 'js/home.js' %}"></script>{% endif %}{% endblock %}
+{% block extra_assets %}{% if home.brainbreak %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endif %}{% if home.learning %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endif %}<script defer src="{% static 'js/first-step.js' %}"></script>{% if home.for_you %}<script defer src="{% static 'js/home.js' %}"></script>{% endif %}{% endblock %}
 {% block page_guide %}{% endblock %}
 {% block head %}
 <div class="m-pair m-hello">
@@ -18,6 +18,7 @@ Every panel comes from dashboard/member_home.home(). Nothing here is sample data
     <div class="m-block" data-block="next-step">{% include "member/parts/next_step.html" with act=home.action %}</div>
     {% if home.waiting %}<div class="m-block" data-block="waiting">{% include "member/parts/waiting.html" with rows=home.waiting %}</div>{% endif %}
     {% if home.rota %}<div class="m-block" data-block="rota">{% include "member/parts/rota.html" with rota=home.rota %}</div>{% endif %}
+    {% if home.brainbreak %}<div class="m-block" data-block="brainbreak">{% include "brainbreak/parts/home_card.html" with bb=home.brainbreak %}</div>{% endif %}
     {% if home.for_you %}<button type="button" class="m-btn outline wide m-more-toggle" aria-expanded="false" data-more-toggle hidden>{% icon "chevron-down" %}More on DigiNorth</button>{% endif %}
     {% if home.about %}<div class="m-block" data-block="about" data-more>{% include "member/parts/about_you.html" with about=home.about %}</div>{% endif %}
     <div class="m-block" data-block="activity" data-more>{% include "member/parts/activity.html" with feed=home.activity %}</div>

@@ -1,5 +1,5 @@
 {% extends "member/page.html" %}{% load ui static member_shell %}
-{% block extra_assets %}<script defer src="{% static 'js/draft.js' %}"></script>{% endblock %}
+{% block extra_assets %}<script defer src="{% static 'js/draft.js' %}"></script>{% if suggest %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endif %}{% endblock %}
 {% block pagetitle %}{% endblock %}
 {% block content %}
 <div class="m-read">
@@ -20,7 +20,10 @@
     {% if chips %}<fieldset class="m-flow m-chips"><legend class="m-field-legend">{{ chips.label }}</legend><input type="hidden" name="{{ chips.key }}" value="">
       <div class="m-pills{% if examples %} m-scroll{% endif %}">{% for option in chips.options %}<label class="m-pill"><input type="radio" name="{{ chips.key }}" value="{{ option }}"{% if option == chips.value %} checked{% endif %}>{% area_icon option %}{{ option }}</label>{% endfor %}</div></fieldset>
     {% if examples %}{% include "member/parts/examples.html" %}{% endif %}{% endif %}
+    {% if suggest %}{% include "brainbreak/parts/suggest.html" %}{% endif %}
     {% for field in fields %}{% if not step.fold or field.key not in step.fold %}{% include "member/parts/draft_field.html" %}{% endif %}{% endfor %}
+    {% if offer %}<fieldset class="m-flow m-offer"><legend class="m-field-legend">{{ offer.label }}</legend><input type="hidden" name="{{ offer.key }}" value="">
+      <div class="m-pills">{% for option in offer.options %}<label class="m-pill"><input type="radio" name="{{ offer.key }}" value="{{ option }}"{% if option == offer.value %} checked{% endif %}>{{ option }}</label>{% endfor %}</div></fieldset>{% endif %}
     {% if step.fold %}{% comment %}Week 1 part 3 (switch week1_next): feedback is optional, so it's folded, with the requests to ask for it.{% endcomment %}
     <details class="m-fold" id="add-feedback"{% if folded_open %} open{% endif %}><summary class="m-link">{% icon "plus" %}Add feedback you’ve had, or ask for it (optional)</summary>
       <div class="m-flow m-fold-body">{% include "member/parts/draft_asks.html" with no_lead=True %}

@@ -47,6 +47,8 @@ def patterns(routes):
         "|".join(
             p.replace("{id}", "[1-9][0-9]{0,17}").replace(
                 "{step}", "(?:personal|interests|skills|idea|commitment|review)"
+            ).replace("{game}", "[a-z][a-z0-9]{1,23}").replace("{level}", "[1-5]").replace("{stage}", "[1-5]").replace(
+                "{op}", "(?:save|hint|restart|complete)"
             )
             for p in routes
         )
@@ -197,7 +199,7 @@ def handle(request, resource):
 
 @transaction.atomic
 def process(request, resource, write, body):
-    from . import activity, member, safety, studio
+    from . import activity, brainbreak, member, safety, studio
 
     d = request.POST
     if resource in ("login", "activate", "link"):
@@ -350,6 +352,8 @@ def process(request, resource, write, body):
             "features": app_switches() if ws else {},
             # Which phones can get alerts from this server now, so the app never offers what can't arrive.
             "alerts": activity.alerts_ready(),
+            # Brain Break, for builds that can draw it and members who can play it now.
+            "brainBreak": brainbreak.available(ws),
         }
     if ws:
         if write:
@@ -405,6 +409,13 @@ def process(request, resource, write, body):
         result = safety.blocks(ws)
     elif resource.split("/")[0] in ("projects", "studio", "reviews", "showcase"):
         result = studio.dispatch(request, ws, resource, write)
+    elif resource.split("/")[0] == "brainbreak":
+        try:
+            result = brainbreak.dispatch(request, ws, resource, write)
+        except brainbreak.Unavailable:
+            raise Http404
+        except brainbreak.Refused as exc:
+            raise Problem(exc.status, str(exc), **exc.data)
     else:
         result = member.dispatch(request, ws, resource, write)
     if write:

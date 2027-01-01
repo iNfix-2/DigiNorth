@@ -11,7 +11,7 @@ from django.urls import Resolver404, resolve
 from config.dashboard import member_home as mh
 
 # The phone order of the website's Home (member.css puts the blocks in this order on a narrow screen).
-ORDER = ("next", "waiting", "about", "learning", "activity", "progress", "meeting", "projects", "people")
+ORDER = ("next", "brainBreak", "waiting", "about", "learning", "activity", "progress", "meeting", "projects", "people")
 
 
 def route_for(url, workspace=None):
@@ -42,6 +42,15 @@ def route_for(url, workspace=None):
         "work-draft-preview": "preview", "community-post": "thread", "question": "question", "project-page": "project",
         "learn-step": "lesson", "learn-mentorship": "space", "feedback-reply": "feedback",
     }
+    if name.startswith("brainbreak:"):
+        from .brainbreak import available
+        if workspace is not None and not available(workspace):
+            return ""
+        kwargs = found.kwargs
+        return {"brainbreak:library": "brainbreak", "brainbreak:daily": "brainbreak:today",
+                "brainbreak:game": f"bbgame:{kwargs.get('game_id', '')}",
+                "brainbreak:play": f"bbplay:{kwargs.get('game_id', '')}:{kwargs.get('level', '')}-{kwargs.get('stage', '')}",
+                }.get(name, "")
     if name in with_id and pk:
         return "feedback" if name == "feedback-reply" else f"{with_id[name]}:{pk}"
     return simple.get(name, "")
@@ -68,6 +77,8 @@ def next_block(workspace, act):
     if act["kind"] == "first-light":
         row["areas"] = list(act.get("areas") or ())
         row["starters"] = [{"area": group["area"], "taps": [tap["text"] for tap in group["taps"]]} for group in act.get("starters") or ()]
+        # Week 1 examples (switch first_pick): sent only to a build that says it can show them (the card's words then say so).
+        row["examples"] = [{"area": group["area"], "taps": [tap["text"] for tap in group["taps"]]} for group in act.get("examples") or ()]
     if act["kind"] == "first-share":
         from config.engage.first_step import can_offer
         first = can_offer(workspace)
@@ -154,6 +165,12 @@ def people_block(people):
                                          for person in people]}
 
 
+def brainbreak_block(workspace):
+    """Today's Brain Break, below the main action as on the website, for builds that draw it (capability brain_break)."""
+    from .brainbreak import home_block
+    return home_block(workspace)
+
+
 def blocks(workspace, progress_row=None, now=None):
     """The website's Home for this member, as typed blocks in phone order. Empty blocks the website leaves out are left out."""
     from config.behaviour.features import READ
@@ -173,5 +190,6 @@ def blocks(workspace, progress_row=None, now=None):
         "meeting": meeting_block(home["meeting"]),
         "projects": projects_block(home["projects"]),
         "people": people_block(home["people"]),
+        "brainBreak": brainbreak_block(workspace),
     }
     return home["action"], [made[name] for name in ORDER if made[name]]

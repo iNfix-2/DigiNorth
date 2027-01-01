@@ -1,0 +1,47 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">
+<script defer src="{% static 'brainbreak/games/'|add:game.id|add:'.js' %}"></script><script defer src="{% static 'brainbreak/shell.js' %}"></script>{% endblock %}
+{% block crumb %}{% url "brainbreak:game" game.id as map_url %}{% include "member/crumb.html" with url=map_url label="Level map" %}{% endblock %}
+{% block h1 %}{{ game.title }}{% endblock %}
+{% block content %}
+<div class="bb bb-play" data-bb-play data-api="{{ api }}" data-csrf="{{ csrf_token }}" data-sound="{% if sound %}1{% else %}0{% endif %}">
+  <div class="m-flow">
+    <p class="bb-kicker">Level {{ built.level }} · {{ level_name }} · Stage {{ built.stage }} of 5</p>
+    <h2>{{ built.title }}</h2>
+    <p class="m-copy">{{ built.goal }}</p>
+    <p class="m-small">{% icon "star" %}{{ built.target.label }} for the third star. No time limit.</p>
+    {% if already %}<p class="m-small m-green">{% icon "check" %}You've solved this one. Replaying keeps your best result.</p>{% endif %}
+  </div>
+  <div class="bb-status"><span data-progress aria-live="polite"></span><span class="m-small" data-moves></span><span class="m-small" data-hints></span><span class="bb-sync" data-sync role="status"></span></div>
+  {% if built.teach %}<p class="bb-coach" data-coach hidden>{{ built.teach.text }}</p>{% endif %}
+  <div class="bb-board" data-board></div>
+  <p class="bb-say" data-say role="alert"></p>
+  <p class="bb-hint" data-hint-text hidden aria-live="polite"></p>
+  <div class="bb-controls">
+    <button type="button" class="m-btn soft" data-hint>{% icon "lightbulb" %}Hint</button>
+    <button type="button" class="m-btn soft" data-undo>{% icon "undo-2" %}Undo</button>
+    <button type="button" class="m-btn soft" data-restart>{% icon "repeat-2" %}Restart</button>
+    <a class="m-btn outline" href="{% url 'brainbreak:game' game.id %}">{% icon "log-out" %}Exit</a>
+  </div>
+  <details data-rules hidden open><summary class="m-link">How to play</summary>
+    <p class="m-copy">Tap a tile to turn it a quarter turn. Power leaves the solar panel and passes only where two tile edges meet; the gold line shows how far it has got. Tiles with a lock can't turn. Light every building to finish. You can also use the arrow keys to move between tiles and Enter to turn one.</p></details>
+  <button type="button" class="m-link" data-replay-rules>{% icon "circle-help" %}How to play</button>
+
+  <section class="bb-result" data-result hidden tabindex="-1" aria-labelledby="result-title">
+    <h2 id="result-title" data-result-title></h2>
+    <div class="bb-stars" data-stars></div><p class="m-small" data-stars-text></p>
+    <p class="m-small" data-facts></p><p class="m-small m-muted" data-why></p>
+    <p class="m-copy"><b>Why it worked:</b> <span data-explain></span></p>
+    <div class="bb-invite" data-invite hidden>
+      <p class="m-copy"><b data-question></b></p>
+      <p class="m-small"><b data-week1-title></b></p><p class="m-small" data-week1-detail></p>
+      <div class="bb-actions"><a class="m-btn" data-week1-go href="#"><span></span></a><button type="button" class="m-link" data-later>Maybe later</button></div>
+    </div>
+    <div class="bb-actions"><a class="m-btn outline" data-next href="#" hidden>{% icon "flag" %}<span></span></a>
+      <a class="m-btn outline" data-projects href="{% url 'brainbreak:projects' %}?game={{ game.id }}">Explore projects</a>
+      <a class="m-link" href="{% url 'brainbreak:game' game.id %}">Level map</a></div>
+  </section>
+  <p class="m-small m-muted">Playing never submits work or joins a project. Your moves save as you go, on every device.</p>
+</div>
+{{ data|json_script:"bb-data" }}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% load ui static %}<section class="m-card bb bb-hero" aria-labelledby="bb-home-title">
+  <img src="{% static 'brainbreak/art/'|add:bb.game.id|add:'.svg' %}" alt="" width="320" height="200" loading="lazy">
+  <div class="m-flow"><p class="bb-kicker">Daily Brain Break</p><h2 id="bb-home-title">{{ bb.game.title }}</h2>
+    <p class="m-copy">{{ bb.game.blurb }} {{ bb.game.minutes }}.</p>
+    {% if bb.solved %}<p class="m-small m-green">{% icon "check" %}Done for today. Nice work.</p>{% endif %}
+    <div class="bb-actions"><a class="m-btn{% if bb.solved %} outline{% endif %}" href="{{ bb.url }}">{% if bb.solved %}Play again{% else %}Play now{% endif %}</a><a class="m-link" href="{% url 'brainbreak:library' %}">All games</a></div></div>
+</section>

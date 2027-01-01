@@ -13,7 +13,7 @@ READ = {
     "profile": "Editable fields and current values",
     "work": "Assigned tasks with status, due time and, for Week 1, what it asks and why to start now",
     "questions/{id}": "Visible starter question, team and own answer",
-    "work/{id}": "Private draft, parts, sentence starters, latest feedback and who wrote it, and preview",
+    "work/{id}": "Private draft, parts, sentence starters, Week 1 examples, latest feedback and who wrote it, and preview",
     "work/{id}/feedback": "Eligible recipients and requested extracts",
     "feedback": "Incoming requests for feedback addressed to this workspace",
     "learning": "Track choices, plan, approved steps, progress, mentor status",
@@ -38,6 +38,12 @@ READ = {
     "ideas": "Own ideas",
     "blocks": "People this member blocked",
     "events": "Upcoming accessible meetings",
+    "brainbreak": "With brain_break, for members who can play: today's puzzle, the game library with stars and the "
+    "current stage, continuing games, totals, the Week 1 next step (with the app screen it opens) and the level names",
+    "brainbreak/preferences": "With brain_break: Brain Break reminder email and push, and game sound",
+    "brainbreak/{game}": "With brain_break: a game's level map, stage by stage, with stars and which stages are open",
+    "brainbreak/{game}/{level}/{stage}": "With brain_break: an open stage, its board and the member's saved moves, revision "
+    "and hints, the next stage and the rules; optional from (push, home, library, map, result, next, daily, email)",
 }
 WRITE = {
     "activate": "email token password1 password2 platform confirm",
@@ -107,6 +113,8 @@ WRITE = {
     "unblock": "id",
     "account/delete": "confirm reason?",
     "events/{id}": "attend",
+    "brainbreak/preferences": "email? push? sound?",
+    "brainbreak/{game}/{level}/{stage}/{op}": "revision moves* seconds?",
 }
 
 
@@ -155,20 +163,23 @@ def contract():
     for method, table in (("get", READ), ("post", WRITE)):
         for path, description in table.items():
             params = []
-            for key in ("id", "step"):
+            kinds = {"id": {"type": "integer"}, "step": {"type": "string"},
+                     "game": {"type": "string", "pattern": "^[a-z][a-z0-9]{1,23}$"},
+                     "level": {"type": "integer", "minimum": 1, "maximum": 5},
+                     "stage": {"type": "integer", "minimum": 1, "maximum": 5},
+                     "op": {"type": "string", "enum": ["save", "hint", "restart", "complete"]}}
+            for key, kind in kinds.items():
                 if "{" + key + "}" in path:
-                    params.append(
-                        {
-                            "name": key,
-                            "in": "path",
-                            "required": True,
-                            "schema": {"type": "integer" if key == "id" else "string"},
-                        }
-                    )
+                    params.append({"name": key, "in": "path", "required": True, "schema": kind})
             if method == "get" and path == "projects":
                 params.append(
                     {"name": "tab", "in": "query", "schema": {"type": "string"},
                      "description": "With project_start: all (default), for-you, teams or saved"}
+                )
+            if method == "get" and path == "brainbreak/{game}/{level}/{stage}":
+                params.append(
+                    {"name": "from", "in": "query", "schema": {"type": "string"},
+                     "description": "Where the member came from: push, home, library, map, result, next, daily or email"}
                 )
             if method == "get" and path == "posts":
                 params.append(
