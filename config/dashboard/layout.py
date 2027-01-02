@@ -6,6 +6,7 @@ from .demo import MEMBER_NAVIGATION, NAVIGATION
 
 
 def workspace_context(request):
+    from config.streaming.views import live_on  # here, not at the top: those views import this module
     workspaces = list(authorised_workspaces(request.user))
     if not workspaces:
         request.session.pop(WORKSPACE_SESSION_KEY, None)
@@ -18,6 +19,7 @@ def workspace_context(request):
     profile_name = user.get_full_name()
     name = profile_name or workspace.get_role_display()
     return {
+        "studio_enabled": live_on() and workspace.role == "management" and not workspace.identity.development_only,
         "workspace": workspace, "workspaces": workspaces, "role_label": workspace.get_role_display(),
         "name": name, "initials": "".join(part[0].upper() for part in name.split()[:2]),
         "has_profile_name": bool(profile_name),

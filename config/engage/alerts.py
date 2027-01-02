@@ -44,7 +44,9 @@ def waiting(workspace, now):
     replied = Email.objects.filter(workspace__identity=workspace.identity, kind=Email.Kind.REPLIES).aggregate(last=Max("created"))["last"]
     last = max([moment for moment in (last, replied) if moment], default=None)
     rows = (workspace.operations_notices.filter(query, read__isnull=True, created__lte=now - ALERT_DELAY, created__gte=now - OLDEST)
-            .filter(email_deliveries__isnull=True).exclude(mobile_deliveries__sent__isnull=False).order_by("-created", "-pk"))
+            .filter(email_deliveries__isnull=True).exclude(mobile_deliveries__sent__isnull=False)
+            .exclude(event_key__startswith="engage:brainbreak:")  # a Brain Break reminder is its own one-a-day message
+            .order_by("-created", "-pk"))
     if last:
         rows = rows.filter(created__gt=last)
     return list(rows[:6]), last

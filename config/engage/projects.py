@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from config.accounts.models import Role
 from config.dashboard.layout import workspace_context
@@ -119,6 +119,20 @@ def open_projects(request):
     workspace = context["workspace"]
     if request.method == "POST":
         return act(request, workspace)
+    cards, mine, waiting_total = project_cards(workspace)
+    if workspace.role == Role.MEMBER:
+        return catalogue(request, context, workspace, cards, mine, waiting_total)
+    return render(request, "engage/open_projects.html", {
+        **context, "heading": "Projects to join", "active_nav": "Projects" if workspace.role == Role.MEMBER else p.MODULES["innovation"], "operations_page": True,
+        "intro": "Projects whose teams are looking for people. Ask to join one that fits your skills and interests.",
+        "cards": cards, "mine": mine, "waiting_total": waiting_total, "is_member": workspace.role == Role.MEMBER,
+        "suggested": __import__("config.engage.recommend", fromlist=["recommend"]).recommend(workspace) if workspace.role == Role.MEMBER else [],
+    })
+
+
+def project_cards(workspace):
+    """Every project on Projects to join with this person's state (lead, team, asked, open, full…), and the projects they
+    manage with the requests waiting. Used by the website and the phone app."""
     openings = (Opening.objects.filter(closed=None, project__in=scoped_projects(workspace))
                 .select_related("project__stage", "project__lead__identity__user", "responder__identity__user", "backup__identity__user")
                 .order_by("-opened"))
@@ -169,14 +183,7 @@ def open_projects(request):
         mine.append({"project": project, "opening": opening if opening and not opening.closed else None, "waiting": waiting,
                      "last": opening, "contacts": contacts(project), "incomplete": bool(opening and not opening.closed and not (opening.roles and opening.first_task))})
     waiting_total = sum(len(item["waiting"]) for item in mine)
-    if workspace.role == Role.MEMBER:
-        return catalogue(request, context, workspace, cards, mine, waiting_total)
-    return render(request, "engage/open_projects.html", {
-        **context, "heading": "Projects to join", "active_nav": "Projects" if workspace.role == Role.MEMBER else p.MODULES["innovation"], "operations_page": True,
-        "intro": "Projects whose teams are looking for people. Ask to join one that fits your skills and interests.",
-        "cards": cards, "mine": mine, "waiting_total": waiting_total, "is_member": workspace.role == Role.MEMBER,
-        "suggested": __import__("config.engage.recommend", fromlist=["recommend"]).recommend(workspace) if workspace.role == Role.MEMBER else [],
-    })
+    return cards, mine, waiting_total
 
 
 def act(request, workspace):
@@ -196,17 +203,22 @@ def act(request, workspace):
             return redirect(back)
         try:
             with transaction.atomic():
-                row = JoinRequest.objects.create(project=project, member=workspace, message=request.POST.get("message", "").strip()[:600])
+                # A role is kept only when it's one the team listed (Brain Break's join page offers them).
+                roles = [line.strip() for line in opening.roles.splitlines() if line.strip()]
+                role = request.POST.get("role", "").strip()
+                row = JoinRequest.objects.create(project=project, member=workspace, message=request.POST.get("message", "").strip()[:600],
+                                                 role=role[:80] if role in roles else "")
         except IntegrityError:
             messages.info(request, f"You've already asked to join {project.title}.")
             return redirect(back)
         who, away = contact_for(opening, project)
         title = f"{name_of(workspace)} asked to join {project.title}"[:160]
-        body = row.message or "Open Projects to join to say yes or no."
-        s.inform(project.lead, "project", project.pk, f"join-request:{row.pk}", title, body=body, link=back + "#requests")
+        body = ((f"Role: {row.role}. " if row.role else "") + (row.message or "Open Projects to join to say yes or no."))[:2000]
+        answer = reverse("project-page", args=[project.pk]) + "#requests"   # where the lead says yes, whichever page the member asked from
+        s.inform(project.lead, "project", project.pk, f"join-request:{row.pk}", title, body=body, link=answer)
         if who.pk != project.lead_id:
             # The lead hasn't been around, or named someone else: the backup or contact gets it too, so nobody waits.
-            s.inform(who, "project", project.pk, f"join-request:{row.pk}:contact", title, body=body, link=back + "#requests")
+            s.inform(who, "project", project.pk, f"join-request:{row.pk}:contact", title, body=body, link=answer)
         messages.success(request, f"Request sent. {name_of(who)} will reply here, and you'll get a notice when they do."
                          + (" The lead is away, so their backup has it." if away else ""))
         return redirect(back)
@@ -255,18 +267,25 @@ def act(request, workspace):
             project = row.project
             if project.scope != workspace.scope or not can_decide(workspace, project):
                 raise PermissionDenied
+            opening = Opening.objects.filter(project=project).first()
+            if op == "accept" and opening and opening.capacity and project.roster.filter(ended=None).count() + 1 > opening.capacity:
+                # Checked again now: the team may have filled up since the request was sent.
+                messages.info(request, f"{project.title} is full, so {name_of(row.member)} can't join yet. Raise the team size "
+                              "or decline the request.")
+                return redirect(back + "#requests")
             row.decided, row.decided_by, row.accepted = timezone.now(), workspace, op == "accept"
             row.save(update_fields=["decided", "decided_by", "accepted"])
             s.audit(workspace, "project-join-" + ("accepted" if row.accepted else "declined"), project.pk, {}, {"member": row.member_id})
             if row.accepted:
                 member, _ = m.ProjectMember.objects.get_or_create(project=project, participant=row.member, ended=None,
-                                                                  defaults={"responsibility": "Team member"})
-                opening = Opening.objects.filter(project=project).first()
+                                                                  defaults={"responsibility": row.role or "Team member"})
                 who, _away = contact_for(opening, project)
+                from config.brainbreak.team import on_accept
+                first_task_url = on_accept(row, workspace, opening)  # switch team_first; "" when off
                 first = (opening.first_task.strip() if opening else "") or "Say hello to the team and ask what to do first."
                 s.inform(row.member, "project", project.pk, f"project-member:{member.pk}", f"You're on the {project.title} team"[:160],
                          body=f"{name_of(workspace)} said yes. Your contact is {name_of(who)}. Your first task: {first}"[:2000],
-                         link=reverse("operations:detail", args=["project", project.pk]))
+                         link=first_task_url or reverse("operations:detail", args=["project", project.pk]))
         if row.accepted:
             messages.success(request, f"{name_of(row.member)} is on the {project.title} team and has been told.")
         else:
@@ -306,9 +325,19 @@ def tile(project, card=None, saved=False, reason=""):
 
 
 def catalogue(request, context, workspace, cards, mine, waiting_total):
+    return render(request, "member/pages/projects.html", {
+        **context, "heading": "Projects", "active_nav": "Projects", "operations_page": True,
+        "intro": "Find a team or try a starter task.", **catalogue_rows(workspace, cards, request.GET.get("tab", "all")),
+        "mine": mine, "waiting_total": waiting_total,
+        "can_start": __import__("config.behaviour.features", fromlist=["feature"]).feature("project_start"),
+    })
+
+
+def catalogue_rows(workspace, cards, tab):
+    """One tab of the member catalogue: the tabs with their counts, the tiles and the words for an empty tab.
+    Used by the website and the phone app."""
     from .models import Dismissal
     from .recommend import recommend
-    tab = request.GET.get("tab", "all")
     tab = tab if tab in dict(TABS) else "all"
     saved = set(Dismissal.objects.filter(member=workspace, kind="saved").values_list("target", flat=True))
     by_project = {card["project"].pk: card for card in cards}
@@ -335,12 +364,7 @@ def catalogue(request, context, workspace, cards, mine, waiting_total):
         "teams": "You're not on a project team yet. Open a project and ask to join, or start your own with Start a project.",
         "saved": "Nothing saved yet. Press the bookmark on a project to keep it here for later.",
     }[tab]
-    return render(request, "member/pages/projects.html", {
-        **context, "heading": "Projects", "active_nav": "Projects", "operations_page": True,
-        "intro": "Find a team or try a starter task.", "tabs": [(key, label, key == tab, counts.get(key)) for key, label in TABS],
-        "tab": tab, "tiles": tiles, "empty": empty, "mine": mine, "waiting_total": waiting_total,
-        "can_start": __import__("config.behaviour.features", fromlist=["feature"]).feature("project_start"),
-    })
+    return {"tabs": [(key, label, key == tab, counts.get(key)) for key, label in TABS], "tab": tab, "tiles": tiles, "empty": empty}
 
 
 def visible_project(workspace, pk):
@@ -359,13 +383,23 @@ def visible_project(workspace, pk):
 @login_required
 @require_http_methods(["GET"])
 def project_page(request, pk):
-    from .dashboard_links import project_extras
-    from .models import Answer, Dismissal, Follow
-    from .recommend import recommend
     context = workspace_context(request)
     if context is None:
         raise PermissionDenied
     workspace = context["workspace"]
+    view = project_view(workspace, pk)
+    return render(request, "member/pages/project.html", {
+        **context, "heading": view["project"].title, "active_nav": "Projects", "operations_page": True, **view,
+        "here": request.get_full_path(), **invite_context(request, workspace, view["project"], view["state"]),
+    })
+
+
+def project_view(workspace, pk):
+    """What a project's page shows this person: their state, the first task, the latest update, the team, the team space
+    and, for whoever answers requests, what is waiting. Used by the website and the phone app."""
+    from .dashboard_links import project_extras
+    from .models import Answer, Dismissal
+    from .recommend import recommend
     project = visible_project(workspace, pk)
     opening = Opening.objects.filter(project=project).first()
     questions, changes, following = project_extras(workspace)
@@ -397,14 +431,46 @@ def project_page(request, pk):
         # A member-started project waiting for the team's look (or not listed): no Community updates, and only staff can open it.
         manage["held"] = held(project)
         manage["can_open"] = not manage["held"] or p.can_manage(workspace, "innovation")
-    return render(request, "member/pages/project.html", {
-        **context, "heading": project.title, "active_nav": "Projects", "operations_page": True,
+    return {
         "intro": first_line(project.objectives, 160), "project": project, "opening": opening, "cover_name": cover_name(project),
         "roles": lines_of(opening.roles) if opening else [], "question": question, "answer": answer, "change": changes.get(project.pk),
         "latest": latest_updates([project.pk]).get(project.pk), "team": [project.lead] + [person for person in team if person.pk != project.lead_id],
         "state": state, "join_request": request_row, "contact": contact, "away": away, "following": project.pk in following,
         "saved": Dismissal.objects.filter(member=workspace, kind="saved", target=project.pk).exists(), "reason": reason,
-        "manage": manage, "here": request.get_full_path(),
+        "manage": manage,
         "space": team_space(workspace, project, [project.lead] + [person for person in team if person.pk != project.lead_id]),
         "waiting_check": bool(opening and opening.waiting_check),
-    })
+    }
+
+
+def can_invite(workspace, project, state):
+    """Switch invite_mate: people on the team may invite a coursemate once the project is listed for everyone."""
+    from config.behaviour.features import for_web
+    return for_web("invite_mate") and state in ("lead", "team") and not held(project)
+
+
+def invite_context(request, workspace, project, state):
+    from .models import ShareLink
+    from .shares import invite_text
+    if not can_invite(workspace, project, state):
+        return {}
+    link = ShareLink.objects.filter(created_by=workspace, slug__startswith=f"p{project.pk}-", closed=None).order_by("pk").first()
+    return {"invite": {"text": invite_text(link, project) if link else "", "open": bool(link and request.GET.get("invite"))}}
+
+
+@login_required
+@require_POST
+def invite(request, pk):
+    """Make (or find) this member's invite link for the project, then show it with words they can change and share."""
+    from .shares import member_invite
+    context = workspace_context(request)
+    if context is None:
+        raise PermissionDenied
+    workspace = context["workspace"]
+    project = visible_project(workspace, pk)
+    team = project.roster.filter(ended=None, participant=workspace).exists()
+    state = "lead" if workspace.pk in (project.lead_id, project.mentor_id) else "team" if team else ""
+    if not can_invite(workspace, project, state):
+        raise PermissionDenied
+    member_invite(workspace, project)
+    return redirect(reverse("project-page", args=[project.pk]) + "?invite=1#invite")

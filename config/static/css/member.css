@@ -181,6 +181,10 @@
 .m-rsvp .m-empty {padding-top:0}
 .m-flyer {position:relative;display:block;min-height:96px;margin:0 20px;border-radius:11px;
   background:#e1f1ff url(../images/member/kaduna.svg) center/cover no-repeat}
+.m-flyer.has-flyer {overflow:hidden;background:#e1f1ff}
+.m-flyer img {display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.m-flyer.is-whole img {aspect-ratio:auto;height:auto}
+.has-flyer .m-daybox {left:auto;right:13px}
 .m-daybox {position:absolute;top:12px;left:13px;width:52px;padding:7px 0 8px;border-radius:10px;background:#fff;box-shadow:0 2px 8px #32508013;
   color:var(--m-blue);font-size:.76rem;font-weight:690;letter-spacing:1px;line-height:1.08;text-align:center}
 .m-daybox b {display:block;margin-top:3px;color:var(--m-ink);font-size:1.5rem;letter-spacing:-1px}
@@ -617,3 +621,181 @@ button.m-link {padding:0;border:0;background:none;font-family:var(--text);cursor
 button.m-pill {border:0;font:inherit;font-size:.88rem;line-height:1.2}
 button.m-pill[aria-pressed="true"] {background:#e0edff;color:#0855bf;box-shadow:inset 0 0 0 1px #7eaff3}
 button.m-pill:focus-visible {outline:2px solid var(--m-blue);outline-offset:2px}
+/* Week 1 help: sentence starters sit just under their box, smaller than the area choice */
+.m-starters {gap:7px;margin-top:-9px}
+.m-starters[hidden] {display:none}
+.m-starters button.m-pill {padding:6px 11px;font-size:.84rem}
+
+/* Toast repairs, whatever the illustrations switch says. The text is white as designed (.m-ui p made it grey, too
+   faint on the dark toast). With "reduce motion" on, base.css shortens every animation to almost nothing, so the toast
+   vanished the moment it appeared: now it stays for 6 seconds and then goes, without moving. */
+.m-ui .m-toast {color:#fff}
+@media (prefers-reduced-motion:reduce) {.m-ui .m-toast {animation:m-toast-still 6s step-end forwards!important}}
+@keyframes m-toast-still {to {opacity:0;visibility:hidden}}
+@media (max-width:960px) {.m-ui .m-toasts {bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* Pictures, icons and gentle motion (switch: illustrations). Everything here hangs off .m-lively on the member page
+   body, so with the switch off member pages look exactly as before. Motion is only added when the device has not
+   asked for less (prefers-reduced-motion). */
+.m-pagetitle > div:has(> .m-badge) {display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px}
+.m-pagetitle > div:has(> .m-badge) > :not(.m-badge):not(h1) {grid-column:1 / -1}
+.m-badge {display:inline-flex;flex:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;
+  background:linear-gradient(145deg,#e6f0ff,#cfe2ff);color:var(--m-blue);box-shadow:inset 0 0 0 1px #bcd6fb}
+.m-badge .icon {width:21px;height:21px}
+.m-pic {display:block;width:170px;max-width:58vw;height:auto;margin:-8px auto -6px}
+.m-empty-inner .m-pic {width:150px}
+.m-art-mini {position:absolute;top:14px;right:14px;z-index:-1;width:124px;height:auto;pointer-events:none}
+.m-hero.m-first:has(.m-art-mini) > h2,.m-hero.m-first:has(.m-art-mini) > p {max-width:calc(100% - 132px)}
+.m-hero.m-first:has(.m-art-mini) > .m-eyebrow {max-width:calc(100% - 120px)}
+.m-lively .m-pill .icon {width:16px;height:16px;color:#4a78b8}
+.m-lively .m-pill:has(:checked) .icon {color:#0855bf}
+.m-lively [data-draft-status][data-state="saved"]::before {content:"";display:inline-block;width:.95em;height:.95em;margin-right:5px;vertical-align:-2px;
+  border-radius:50%;background:#1f9d74 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center/78% no-repeat}
+.m-toast.m-celebrate {position:relative;overflow:visible;background:linear-gradient(120deg,#0b4fc1,#2a83f9)}
+.m-toast.m-celebrate .icon {color:#ffd35c}
+.m-confetti {position:absolute;top:50%;left:22px;width:0;height:0}
+.m-confetti b {position:absolute;width:7px;height:11px;border-radius:2px;opacity:0;background:#ffd35c}
+.m-confetti b:nth-child(3n+2) {background:#62e0b1}
+.m-confetti b:nth-child(3n) {background:#9ac8ff;width:8px;height:8px;border-radius:50%}
+@media (max-width:960px) {
+  .m-badge {width:36px;height:36px;border-radius:11px}
+  .m-badge .icon {width:18px;height:18px}
+  .m-art-mini {top:12px;right:12px;width:88px}
+  .m-hero.m-first:has(.m-art-mini) > h2 {max-width:calc(100% - 92px)}
+  .m-hero.m-first:has(.m-art-mini) > p {max-width:none}
+  .m-hero.m-first:has(.m-art-mini) > .m-eyebrow {max-width:calc(100% - 92px)}
+  .m-pic {width:140px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .m-lively .page > :not(.m-toasts) {animation:m-rise .42s cubic-bezier(.2,.7,.3,1) backwards}
+  .m-lively .page > :nth-child(2) {animation-delay:.05s}
+  .m-lively .page > :nth-child(3) {animation-delay:.1s}
+  .m-lively .page > :nth-child(4) {animation-delay:.15s}
+  .m-lively .page > :nth-child(n+5) {animation-delay:.2s}
+  .m-lively .m-hero .m-art,.m-lively .m-art-mini {animation:m-float 7s ease-in-out infinite}
+  .m-lively .m-pic {animation:m-pop-in .5s .12s cubic-bezier(.2,.8,.3,1.25) both}
+  .m-lively .m-badge {animation:m-pop-in .45s .05s cubic-bezier(.2,.8,.3,1.3) both}
+  .m-lively .m-progressbar i {transform-origin:left center;animation:m-fill .9s .2s cubic-bezier(.3,.7,.2,1) both}
+  .m-lively .m-btn {transition:transform .12s,box-shadow .18s,background-color .18s}
+  .m-lively .m-btn:hover {transform:translateY(-1px)}
+  .m-lively .m-btn:active {transform:scale(.97)}
+  .m-lively .m-rowlink > .icon:last-child {transition:transform .15s}
+  .m-lively .m-rowlink:hover > .icon:last-child {transform:translateX(3px)}
+  .m-lively .m-pill {transition:background-color .15s,box-shadow .15s,transform .12s}
+  .m-lively .m-pill:active {transform:scale(.96)}
+  .m-lively .m-pill:has(:checked) .icon {animation:m-pop-in .35s cubic-bezier(.2,.8,.3,1.4)}
+  .m-lively .m-post:target button.on .icon {animation:m-heart .6s cubic-bezier(.2,.8,.3,1.5)}
+  .m-lively .m-post button:active .icon {transform:scale(.8)}
+  .m-lively [data-draft-status][data-state="saved"]::before {animation:m-pop-in .4s cubic-bezier(.2,.8,.3,1.5)}
+  .m-lively .m-toast {animation:m-toast-in .4s cubic-bezier(.2,.8,.3,1.2) both,m-toast 6s forwards}
+  .m-lively .m-confetti b {animation:m-burst 1.1s .15s cubic-bezier(.15,.7,.3,1) forwards}
+  .m-confetti b:nth-child(1) {--x:-46px;--y:-48px;--r:200deg}
+  .m-confetti b:nth-child(2) {--x:-12px;--y:-62px;--r:-160deg}
+  .m-confetti b:nth-child(3) {--x:24px;--y:-56px;--r:260deg}
+  .m-confetti b:nth-child(4) {--x:58px;--y:-40px;--r:-220deg}
+  .m-confetti b:nth-child(5) {--x:92px;--y:-58px;--r:180deg}
+  .m-confetti b:nth-child(6) {--x:130px;--y:-44px;--r:-240deg}
+  .m-confetti b:nth-child(7) {--x:-58px;--y:-20px;--r:150deg}
+  .m-confetti b:nth-child(8) {--x:160px;--y:-62px;--r:210deg}
+  .m-confetti b:nth-child(9) {--x:196px;--y:-36px;--r:-190deg}
+  .m-confetti b:nth-child(10) {--x:230px;--y:-56px;--r:240deg}
+  .m-confetti b:nth-child(11) {--x:-30px;--y:-74px;--r:-200deg}
+  .m-confetti b:nth-child(12) {--x:110px;--y:-78px;--r:170deg}
+}
+@keyframes m-rise {from {opacity:0;transform:translateY(10px)}}
+@keyframes m-float {0%,100% {transform:translateY(0)} 50% {transform:translateY(-5px)}}
+@keyframes m-pop-in {from {opacity:0;transform:scale(.6)}}
+@keyframes m-fill {from {transform:scaleX(0)}}
+@keyframes m-heart {0% {transform:scale(1)} 35% {transform:scale(1.45)} 60% {transform:scale(.9)} 100% {transform:scale(1)}}
+@keyframes m-toast-in {from {opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes m-burst {0% {opacity:1;transform:translate(0,0) rotate(0)} 70% {opacity:1} 100% {opacity:0;transform:translate(var(--x),calc(var(--y) + 26px)) rotate(var(--r))}}
+
+/* The "What we can do" plan (28 Dec): first win, Week 1 next step, and the later switches. New rules only. */
+.m-first-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.m-first-share {margin-top:14px}
+.m-first-share > summary {list-style:none;display:inline-flex;cursor:pointer}
+.m-first-share > summary::-webkit-details-marker {display:none}
+.m-first-share[open] > summary {display:none}
+.m-fold {border-top:1px solid var(--m-border);padding-top:14px}
+.m-fold > summary {cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.m-fold-body {margin-top:14px}
+@media (max-width: 640px) {
+  .m-first-form .m-btn {width:100%;justify-content:center}
+  .m-hero.m-first .m-pills {gap:7px}
+}
+
+/* Waiting on (switch request_followup) */
+.m-waiting h2 { font-size: 1rem; gap: .5rem; margin: 0 0 .5rem; }
+.m-waiting-list { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .4rem; }
+.m-waiting-list a { color: inherit; text-decoration: none; }
+.m-waiting-list a:hover strong, .m-waiting-list a:focus-visible strong { text-decoration: underline; }
+.m-waiting > .m-muted { margin: 0; font-size: .875rem; }
+
+/* Reply rota on Home and the on-duty list (switch rota_answer) */
+.m-rota h2 { font-size: 1rem; gap: .5rem; margin: 0 0 .5rem; }
+.m-rota > p { margin: 0 0 .75rem; }
+.m-rota .m-fold { margin-top: .75rem; }
+.m-duty { margin-bottom: .25rem; }
+@media (max-width: 640px) {
+  .m-rota .m-first-actions .m-btn { width: 100%; }
+}
+
+/* For you today and the phone fold (switch for_you_today) */
+.m-block { display: contents; }
+.m-foryou { margin-bottom: var(--m-gap); }
+.m-foryou h2 { margin: 0 0 .6rem; }
+.m-foryou > .m-muted { margin: 0; }
+.m-foryou-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.m-foryou-list li { gap: .65rem; align-items: center; }
+.m-foryou-text { display: grid; gap: .1rem; flex: 1; min-width: 0; }
+.m-foryou-text .m-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+.m-more-toggle[hidden] { display: none; }
+@media (max-width: 640px) {
+  .m-homegrid.fold-ready:not(.is-open) [data-more] { display: none; }
+  .m-foryou-list li { flex-wrap: wrap; }
+  .m-foryou-list .m-btn { width: 100%; }
+}
+
+/* Week 1 examples (switch first_pick): the areas on one row you can swipe on phones, and example problems to tap. */
+/* A fieldset is as wide as its content by default, which would stop the row from scrolling and push the card sideways. */
+.m-chips {min-width:0;min-inline-size:0}
+.m-pills.m-scroll {align-self:stretch;width:100%;max-width:100%;min-width:0;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px 2px 6px;scroll-snap-type:x proximity}
+.m-pills.m-scroll::-webkit-scrollbar {display:none}
+.m-pills.m-scroll .m-pill {flex:none;scroll-snap-align:start}
+@media (min-width: 720px) {.m-pills.m-scroll {flex-wrap:wrap;overflow:visible}}
+.m-examples {display:grid;gap:8px}
+.m-examples > p {margin:0}
+.m-example {display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 14px;border:1px solid #d6e2f3;border-radius:12px;background:#fff;color:var(--m-ink);font:inherit;font-size:.92rem;line-height:1.35;text-align:left;cursor:pointer}
+.m-example svg {flex:none;width:16px;height:16px;margin-top:2px;color:var(--m-blue)}
+.m-example:hover {border-color:#9fc2f5}
+.m-example[aria-pressed="true"] {border-color:#7eaff3;background:#e0edff;color:#0855bf;box-shadow:inset 0 0 0 1px #7eaff3}
+.m-first-out {margin:6px 0 0}
+
+/* Switch week1_pin (quick fix 2 of the 1 January audit): on a phone-size screen, the Week 1 page's main button stays at the
+   bottom of the screen while the form is in view, in place of the bottom bar. It stays inside the form, so it never covers
+   what comes after it, and it goes back into place while a box is being typed in (the keyboard is up). */
+@media (max-width:960px) {
+  .m-pin .m-bottom {display:none}
+  .m-ui.m-pin .page {padding-bottom:28px}
+  .m-pin [data-draft].m-card {min-width:0;overflow:visible}
+  .m-pin .m-dock {position:sticky;bottom:0;z-index:11;flex-direction:column-reverse;align-items:stretch;gap:2px;margin:0 -17px -17px;
+    padding:10px 17px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--m-border);border-radius:0 0 14px 14px;
+    background:#fff;box-shadow:0 -6px 14px #1427490d}
+  .m-pin .m-dock>.m-row {justify-content:center}
+  .m-pin .m-dock>.m-row:last-child {flex-wrap:nowrap}
+  .m-pin .m-dock>.m-row:last-child>.m-btn:last-child {flex:1;min-height:48px}
+  .m-pin .m-dock>.m-row:first-child .m-link {min-height:40px;font-size:.88rem}
+  .m-pin [data-draft]:has(textarea:focus,input[type="text"]:focus,input[type="url"]:focus) .m-dock {position:static;box-shadow:none}
+  .m-ui.m-pin .m-toasts {bottom:calc(124px + env(safe-area-inset-bottom))}
+}
+
+/* Switch home_one_step (quick fix 3): Brain Break, About you and Learn as quiet one-line rows under Home's one step. */
+.m-quiet {padding:6px 10px}
+.m-quiet-title {margin:10px 12px 2px;color:var(--m-muted);font-size:.8rem;font-weight:650;letter-spacing:.5px;text-transform:uppercase}
+.m-ui .m-quiet .m-quiet-title {font-size:.8rem}
+.m-quiet-open>summary {cursor:pointer;list-style:none}
+.m-quiet-open>summary::-webkit-details-marker {display:none}
+.m-quiet-open>summary>.icon:last-child {margin-left:auto;color:var(--m-muted)}
+.m-quiet-open>.m-card {border:0;border-radius:0;box-shadow:none;padding:4px 12px 14px}
+.m-quiet-open>.m-card>.m-pair:first-child {display:none}
+@media (max-width:960px) {.m-homegrid .m-quiet {order:1}}

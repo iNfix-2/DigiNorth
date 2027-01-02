@@ -54,6 +54,15 @@
       {% if state != "team" and state != "lead" %}<form method="post" action="{% url 'project-follow' project.pk %}">{% csrf_token %}<input type="hidden" name="on" value="{% if following %}0{% else %}1{% endif %}"><input type="hidden" name="next" value="{{ here }}">
         <button type="submit" class="m-btn outline m-wide-btn">{% if following %}{% icon "check" %}Following{% else %}{% icon "bell" %}Follow updates{% endif %}</button></form>{% endif %}
     </section>
+    {% if invite %}<section class="m-card m-pad m-flow m-invite" id="invite" aria-labelledby="invite-title"><h2 id="invite-title">{% icon "user-round-plus" %}Invite a coursemate</h2>
+      {% if invite.text %}<p class="m-small">Change the words if you like, then send it yourself. DigiNorth never sends anything for you.</p>
+        <label class="m-field">Your message<textarea rows="3" maxlength="500" data-invite-text>{{ invite.text }}</textarea></label>
+        <div class="m-row m-wrap"><a class="m-btn" href="https://wa.me/?text={{ invite.text|urlencode }}" target="_blank" rel="noopener" data-invite-share>{% icon "send" %}Share</a>
+          <button type="button" class="m-btn outline" data-invite-copy>{% icon "link" %}Copy</button></div>
+        <script defer src="{% static 'js/invite.js' %}"></script>
+      {% else %}<p class="m-small">Know someone who’d be good on {{ project.title }}? Make a link to send them. When they join, they come straight here.</p>
+        <form method="post" action="{% url 'project-invite' project.pk %}">{% csrf_token %}<button type="submit" class="m-btn soft">{% icon "user-round-plus" %}Invite a coursemate</button></form>{% endif %}
+    </section>{% endif %}
     {% if reason %}<section class="m-card m-pad m-stacks" aria-labelledby="why-title"><h3 id="why-title">Why this project?</h3><p class="m-small">{{ reason }}. You can try a short task before joining.</p>
       <form method="post" action="{% url 'recommend-choose' %}">{% csrf_token %}<input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{% url 'open-projects' %}">
         <button class="m-link" name="op" value="dismiss">Not for me</button></form></section>{% endif %}

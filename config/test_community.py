@@ -183,6 +183,8 @@ class CommunityTests(TestCase):
     # ---- Weekly challenges ---------------------------------------------------------------------------------------------
 
     def test_management_sets_a_challenge_everyone_is_told_once_and_each_member_enters_once(self):
+        from config.behaviour.features import set_feature
+        set_feature("challenge_start", False)   # the bell notice for everyone; test_plan covers the switch on
         self.use(self.member)
         self.assertEqual(self.client.get(reverse("challenge-new")).status_code, 403)
         self.use(self.manager)
@@ -206,6 +208,8 @@ class CommunityTests(TestCase):
         self.assertContains(self.client.get(reverse("challenges")), "You&#x27;re in")
 
     def test_a_challenge_that_has_not_started_is_hidden_from_members_and_announced_on_its_day(self):
+        from config.behaviour.features import set_feature
+        set_feature("challenge_start", False)   # the bell notice for everyone; test_plan covers the switch on
         now = timezone.now()
         item = Challenge.objects.create(title="Pick a project", brief="Ask to join one.", starts=now + timedelta(days=3),
                                         ends=now + timedelta(days=9), created_by=self.manager)

@@ -1,0 +1,25 @@
+<dialog id="activityDialog" class="classBox">
+  <form id="activityForm">
+    <h2 id="activityTitle"></h2>
+    <label>Question or task<textarea id="questionText" rows="3" required maxlength="500" placeholder="What happens when the score is exactly 50?"></textarea></label>
+    <label id="choiceField">Choices, one per line (2–6)<textarea id="choices" rows="3" maxlength="725" placeholder="Pass&#10;Try again"></textarea></label>
+    <label id="keyField">Correct choice number<input id="correct" type="number" value="1" min="1" max="6"></label>
+    <label>Time in seconds<input id="seconds" type="number" required min="10" max="3600" value="60"></label>
+    <p id="activityError" role="alert"></p>
+    <div class="classRow"><button type="button" data-close>Cancel</button><button class="primary">Start activity</button></div>
+  </form>
+</dialog>
+<dialog id="reviewDialog" class="classBox">
+  <h2 id="reviewTitle"></h2>
+  <p>Review the draft. Assigning work shares these two fields with the selected members.</p>
+  <label>Lesson summary<textarea id="summary" maxlength="5000" rows="5"></textarea></label>
+  <label>Practice assignment<textarea id="exercise" maxlength="3000" rows="3"></textarea></label>
+  <div class="classRow"><button id="saveDraft">Save draft</button><button id="saveRecap">Download text</button></div>
+  <details><summary>Private activity results</summary><div id="report"></div></details>
+  <div id="assignmentFields">
+    <label>Deadline in WAT<input type="datetime-local" id="taskDue"></label>
+    <div id="recipients"></div>
+  </div>
+  <p role="status" id="sendState"></p>
+  <div class="classRow"><button data-close>Close</button><button class="primary" id="assign">Assign work</button></div>
+</dialog>

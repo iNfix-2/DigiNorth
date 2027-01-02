@@ -1,0 +1,17 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endblock %}
+{% block crumb %}{% include "member/crumb.html" with url=team_url label=task.project.title %}{% endblock %}
+{% block content %}
+<div class="bb m-read m-flow">
+  <section class="m-card m-pad m-flow"><p class="bb-kicker">{{ task.project.title }}</p><h2>{{ task.prompt }}</h2>
+    <p class="m-small">{% icon "users-round" %}Reviewer: {{ reviewer }} · {% icon "lock" %}Only the team sees this</p>
+    {% if task.answered %}<p class="m-small m-green">{% icon "check" %}Answered {{ task.answered|date:"j M" }}</p>{% endif %}</section>
+  <section class="m-flow" id="thread" aria-label="Replies">{% for row in thread %}<article class="m-card m-pad"><p class="m-small"><b>{{ row.author.identity.user.first_name|default:"A teammate" }}</b> · {{ row.created|date:"j M, H:i" }}</p><p class="m-copy">{{ row.body }}</p></article>{% empty %}<p class="m-small m-muted">No replies yet.</p>{% endfor %}</section>
+  {% if preview %}<section class="m-card m-pad m-flow"><h2>Share this with the team?</h2><div class="bb-preview"><p class="m-copy">{{ body }}</p></div>
+    <form method="post" class="bb-actions">{% csrf_token %}<input type="hidden" name="op" value="send"><input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="body" value="{{ body }}"><button class="m-btn" type="submit">Share with the team</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="op" value="edit"><input type="hidden" name="body" value="{{ body }}"><button class="m-link" type="submit">Edit</button></form></section>
+  {% else %}<form method="post" class="m-card m-pad m-flow">{% csrf_token %}<input type="hidden" name="op" value="preview">
+    <label class="m-field">{% if mine %}Your answer{% else %}Your reply{% endif %}<textarea name="body" rows="4" maxlength="1500" required>{{ body }}</textarea></label>
+    <div class="bb-actions"><button class="m-btn" type="submit">Check before sharing</button><a class="m-link" href="{{ team_url }}">Ask the team for help</a></div></form>{% endif %}
+</div>
+{% endblock %}

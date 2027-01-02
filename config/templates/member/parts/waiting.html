@@ -1,0 +1,8 @@
+{% load ui %}{% comment %}Switch request_followup: what this member asked for and is still waiting on (engage/answers.waiting_on).{% endcomment %}
+<section class="m-card m-pad m-waiting" aria-labelledby="m-waiting-title">
+  <h2 id="m-waiting-title" class="m-row">{% icon "hourglass" %}<span>Waiting on</span></h2>
+  <ul class="m-waiting-list">{% for row in rows %}
+    <li><a href="{{ row.url }}"><strong>{{ row.who|capfirst }}</strong> for {{ row.what }}</a> <span class="m-muted">· asked {{ row.when|when }}</span></li>{% endfor %}
+  </ul>
+  <p class="m-muted">If nobody answers within 4 days, the DigiNorth team picks it up. You don’t need to chase anyone.</p>
+</section>

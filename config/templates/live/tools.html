@@ -1,0 +1,24 @@
+{% load static %}
+<div id="lessonActions">
+  {% if classroom %}<button id="classToggle" data-i="people" aria-pressed="false">Class</button>{% endif %}
+  {% if slides %}<button id="deck" data-i="upload" data-pdf="{% static 'live/vendor/pdf.min.mjs' %}" data-worker="{% static 'live/vendor/pdf.worker.min.mjs' %}">Slides</button>
+  <input id="slideFile" type="file" accept=".pdf,.pptx" hidden>{% endif %}
+  <button id="face" data-i="camera" aria-pressed="false" title="Camera overlay">Overlay</button>
+</div>
+<div id="faceOptions" hidden>
+  <select id="corner" aria-label="Overlay corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select>
+  <input type="range" id="faceSize" min="125" max="315" value="190" aria-label="Camera size">
+</div>
+{% if classroom %}
+<section id="classPanel" class="classBox" hidden>
+  <div class="classRow"><h2>Classroom</h2><button id="classBack">Back to pages</button></div>
+  <div id="classStatus" role="status"></div>
+  <div class="classRow" id="activityButtons">
+    <button data-kind="poll">Poll</button><button data-kind="quiz">Quiz</button><button data-kind="code">Challenge</button>
+  </div>
+  <div id="activityNow"></div>
+  <div id="roster"></div>
+  <button id="past">Lesson summaries</button>
+  <div id="pastList"></div>
+</section>
+{% endif %}

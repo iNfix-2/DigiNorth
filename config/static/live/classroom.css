@@ -1,0 +1,32 @@
+#lessonActions,#faceOptions,.classRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#lessonActions,#faceOptions{padding:12px 14px;border-bottom:1px solid var(--line);justify-content:space-between;gap:3px}
+#lessonActions button{flex:1;gap:5px;padding:0 6px;font-size:13px;min-height:35px}
+#lessonActions svg{width:16px}
+#lessonActions [aria-pressed=true],#lessonActions button.attention{color:var(--blue);background:var(--pale)}
+#faceOptions input{width:41%;accent-color:var(--blue)}
+#faceOptions select,.classBox input,.classBox textarea{font:inherit;color:inherit;border:1px solid #dce3ef;border-radius:9px;padding:9px;background:white}
+.classBox{font:14px/1.5 Onest,system-ui,sans-serif;overflow-wrap:anywhere}
+.classBox :is(input:not([type=checkbox]),textarea){display:block;width:100%;margin:5px 0 13px;min-height:0;font-size:15px}
+.classBox button{font-size:13px;min-height:36px;padding:7px 10px;white-space:normal;line-height:1.4;border:1px solid #dce3ef}
+.classBox button.primary{background:#155ee7;color:white}
+.classBox button:hover:not(:disabled){background:#e8f1ff;color:#174ab0}
+.classBox p,.classBox label,.classBox summary,.classBox details{display:block;margin:10px 0}
+.classBox summary{cursor:pointer;color:#155ee7;font-weight:600}
+.classBox pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#142038;color:#e9f6ff;border-radius:9px;padding:12px;max-height:250px;overflow:auto}
+.classBox .classRow{margin:8px 0;justify-content:space-between}
+#classPanel{padding:10px 15px;flex:1;overflow:auto;min-height:190px}
+#side.classOpen>:is(.sideTitle,#pages,.notes,.timer){display:none}
+.classBox .tile{padding:12px 0;border-top:1px solid #dce3ef;margin-top:10px}
+.classBox .tile button,#pastList button,#permission button{margin:4px 4px 4px 0}
+#activityNow button{margin:4px 5px 4px 0}
+#activityNow .option{width:100%;justify-content:flex-start;text-align:left}
+.classBox .muted,#classStatus{font-size:13px;color:#536580;line-height:1.5}
+#classStatus:empty{display:none}
+#guestPad{position:absolute;inset:0;touch-action:none;cursor:crosshair;margin:auto;width:min(100%,177.77778vh);height:auto;aspect-ratio:16/9}
+#taskDue{color-scheme:light}
+#sendState,#activityError{color:#a0372d}
+#recipients{overflow:auto;max-height:160px}
+#recipients label{display:flex;align-items:center;gap:8px}
+#recipients input{width:16px;height:16px;accent-color:#155ee7}
+@media(max-width:710px){#lessonActions,#faceOptions{padding:6px 10px}.classBox button{min-height:42px}#memberClass{margin-top:10px}}
+@media print{#classPanel,#lessonActions,#faceOptions,.classBox{display:none!important}}

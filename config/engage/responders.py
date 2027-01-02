@@ -330,3 +330,118 @@ def act(request, actor, can):
         return redirect(back)
     messages.error(request, "That didn't work. Please try again.")
     return redirect(back)
+
+
+# ---- Switch rota_answer: each person answers their own rota invitation on Home --------------------------------------
+# Only the person named on a row can answer for it, and every answer is audited as theirs. Nobody is counted as agreed
+# until they tap Yes themselves. "No thanks" ends it: the rota never asks again.
+
+DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def days_of(weekdays):
+    """'14' -> 'Tuesdays and Fridays'."""
+    names = [DAY_NAMES[int(day)] + "s" for day in sorted(set(weekdays)) if day.isdigit() and int(day) < 7]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1] if names else ""
+
+
+def next_duty(row, today):
+    """The next day this row covers, today included."""
+    for offset in range(7):
+        day = today + timedelta(days=offset)
+        if str(day.weekday()) in row.weekdays and day >= row.starts:
+            return day
+    return None
+
+
+def my_rota(workspace, today=None):
+    """For Home: an invitation waiting for this person's answer, or the days they've agreed to. None when there's neither."""
+    from config.behaviour.features import for_web
+    if not for_web("rota_answer"):
+        return None
+    today = today or timezone.localdate()
+    rows = list(Responder.objects.filter(person=workspace, status__in=(Responder.Status.ASKED, Responder.Status.CONFIRMED))
+                .filter(Q(ends__isnull=True) | Q(ends__gte=today)).order_by("pk"))
+    asked = next((row for row in rows if row.status == Responder.Status.ASKED), None)
+    agreed = [row for row in rows if row.status == Responder.Status.CONFIRMED]
+    if not asked and not agreed:
+        return None
+    away = set(ResponderAway.objects.filter(person=workspace, ends__gte=today).values_list("starts", flat=True))
+    card = {"asked": None, "agreed": []}
+    if asked:
+        card["asked"] = {"row": asked, "days": days_of(asked.weekdays), "others": [(str(n), DAY_NAMES[n]) for n in range(7)]}
+    for row in agreed:
+        day = next_duty(row, today)
+        card["agreed"].append({"row": row, "days": days_of(row.weekdays), "next": day, "away": day in away,
+                               "next_name": DAY_NAMES[day.weekday()] if day else "", "today": day == today})
+    return card
+
+
+def tell_team(row, what):
+    from .community import tell
+    for person in RoleAssignment.objects.filter(role=Role.MANAGEMENT, scope=Scope.ECOSYSTEM, active=True,
+                                                identity__development_only=False).exclude(pk=row.person_id):
+        tell(person, f"engage:rota-answer:{row.pk}:{row.status}:{person.pk}", f"{name_of(row.person)} {what}"[:160],
+             "From their answer on Home. The rota is up to date.", reverse("reply-queue"), target=row.pk)
+
+
+@login_required
+@require_http_methods(["POST"])
+def answer(request):
+    """A person's own answer to their rota invitation, or Away / Stop for a day they've agreed to."""
+    from config.behaviour.features import for_web
+    context = workspace_context(request)
+    workspace = context["workspace"]
+    if not for_web("rota_answer"):
+        raise PermissionDenied
+    pk = request.POST.get("row", "")
+    row = get_object_or_404(Responder, pk=int(pk) if pk.isdecimal() else 0, person=workspace)
+    op, today, before = request.POST.get("op"), timezone.localdate(), {"status": row.status, "weekdays": row.weekdays}
+    if row.status == Responder.Status.ASKED and op in ("yes", "day", "no"):
+        if op == "day":
+            day = request.POST.get("day", "")
+            if not (day.isdigit() and int(day) < 7):
+                messages.error(request, "Choose the day that suits you.")
+                return redirect("dashboard")
+            row.weekdays = day
+        row.status = Responder.Status.DECLINED if op == "no" else Responder.Status.CONFIRMED
+        row.save(update_fields=["status", "weekdays", "changed"])
+        s.audit(workspace, "responder_status", row.pk, before=before, after={"status": row.status, "weekdays": row.weekdays}, reason="Their own answer on Home")
+        if op == "no":
+            tell_team(row, "said no thanks to the reply rota")
+            messages.success(request, "That’s fine. Nobody will ask you again.")
+        else:
+            tell_team(row, f"will welcome new members on {days_of(row.weekdays)}")
+            messages.success(request, f"Thank you. You’re welcoming new members on {days_of(row.weekdays)}. You can stop any time.")
+    elif row.status == Responder.Status.CONFIRMED and op == "away":
+        day = next_duty(row, today)
+        if day and not ResponderAway.objects.filter(person=workspace, starts__lte=day, ends__gte=day).exists():
+            away = ResponderAway.objects.create(person=workspace, starts=day, ends=day, note="Said on Home", created_by=workspace)
+            s.audit(workspace, "responder_away", away.pk, after={"person": workspace.pk, "starts": str(day), "ends": str(day)}, reason="Their own answer on Home")
+        if day:
+            messages.success(request, f"Thanks for saying. This {DAY_NAMES[day.weekday()]} goes to the rest of the rota.")
+    elif row.status == Responder.Status.CONFIRMED and op == "stop":
+        row.status = Responder.Status.ENDED
+        row.save(update_fields=["status", "changed"])
+        s.audit(workspace, "responder_status", row.pk, before=before, after={"status": row.status}, reason="Their own answer on Home")
+        tell_team(row, "stopped welcoming new members")
+        messages.success(request, "Stopped. Thank you for welcoming people.")
+    return redirect(reverse("dashboard") + "#m-rota")
+
+
+def duty_list(workspace, now=None, limit=5):
+    """Switch rota_answer: for someone agreed and on duty today, the posts still waiting for a first reply, oldest first.
+    None when they aren't on today."""
+    from config.behaviour.features import for_web
+    if not for_web("rota_answer"):
+        return None
+    now = now or timezone.now()
+    today = timezone.localdate(now)
+    if workspace.pk in away_ids(today) or not any(row.person_id == workspace.pk for row in rows_for(today)):
+        return None
+    items = [item for item in queue(now) if item["author"].pk != workspace.pk][:limit]
+    for item in items:
+        hours = item["hours"]
+        item["name"] = name_of(item["author"])
+        item["ago"] = "less than an hour ago" if hours < 1 else "1 hour ago" if hours == 1 else f"{hours} hours ago"
+    return items

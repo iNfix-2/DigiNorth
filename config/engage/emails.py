@@ -231,7 +231,10 @@ def sections_for(email_id, found):
                 note = f"Due {when(task.due)}"
             else:
                 note = "No deadline yet"
-            lines.append((task.title, note, go_link(email_id, reverse("operations:detail", args=["task", task.pk]))))
+            # The member's own task: their writing page (switch work_links), else the task's record page.
+            from .drafts import member_task_link
+            path = member_task_link(task.assignee, task) or reverse("operations:detail", args=["task", task.pk])
+            lines.append((task.title, note, go_link(email_id, path)))
         rows.append(("Your tasks", lines))
     if found["meetings"]:
         lines = []

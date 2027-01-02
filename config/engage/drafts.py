@@ -62,11 +62,172 @@ WEEK1_LIGHT = (
     {**WEEK1[1], "light": True, "lead": "A few words each is fine. Tick “I'm exploring” if you're not sure what you can offer yet."},
     {**WEEK1[2], "light": True, "lead": "Write your next step now. Add feedback here when someone replies, or summarise a chat you had in person."},
 )
+# The plan's fix 2 (switch week1_next, website): part 3 is "Your next step". One sentence hands it in; feedback is folded
+# under "Add feedback you've had (optional)", with the requests to ask for it. Same keys, so nothing saved changes.
+WEEK1_NEXT = (
+    WEEK1_LIGHT[0],
+    WEEK1_LIGHT[1],
+    {**WEEK1_LIGHT[2], "name": "Next step", "title": "Your next step", "next_first": True,
+     "lead": "One sentence is enough to hand in. You can add feedback later, when someone replies.",
+     "fields": (("next", "What will you try this week?", "Choose one small, specific action…", 400),
+                *(field for field in WEEK1[2]["fields"] if field[0] != "next")),
+     "fold": ("peer", "facilitator")},
+)
+
+
+# Week 1 help (switch week1_starters): taps under a box that put the first words of a sentence in it, for the member to
+# finish in their own words. A box holding only these words doesn't count as written, so nobody is told a part is done
+# when it isn't. The starts for "Who faces the problem?" follow the area tapped above it.
+STARTERS = {
+    "who": ("Students who ", "People in my area who ", "Small business owners who "),
+    "why": ("It matters because ", "It costs them ", "Without a fix, "),
+    "skill": ("I can ", "I'm good at ", "I've already "),
+    "learn": ("I want to learn ", "I'd like to get better at "),
+    "question": ("How do I ", "Who can help me with "),
+    "next": ("This week I'll ask ", "I'll find out ", "I'll try "),
+}
+AREA_WHO = {
+    "School and learning": ("Students who ", "Teachers who ", "Parents who "),
+    "Health": ("Patients who ", "Students who ", "Families who "),
+    "Farming and food": ("Farmers who ", "Traders who ", "Families who "),
+    "Transport": ("Students who ", "Drivers who ", "Commuters who "),
+    "Money and jobs": ("Graduates who ", "Traders who ", "Young people who "),
+    "Power and environment": ("Households that ", "Students in hostels who ", "Shop owners who "),
+}
+BARE = {text.strip() for texts in (*STARTERS.values(), *AREA_WHO.values()) for text in texts}
+
+# Brain Break (switch bb_suggest, website): part 2 asks what the member can offer as taps, with "I'm still exploring" for
+# beginners, and the learning goal comes first. Same keys as before plus "offer", so nothing saved changes.
+OFFERS = ("Design", "Coding", "Electronics", "Research", "Talking to people", "I'm still exploring")
+WEEK1_OFFER = {**WEEK1[1], "light": True, "offer": ("offer", "What can you offer?", OFFERS),
+               "lead": "Pick what you'd like to learn, then what you can offer. Beginners are welcome.",
+               "fields": (("learn", "What would you like to learn?", "Tap a suggestion or write your own…", 300),
+                          ("skill", "Anything you can already do? (optional)", "For example: I can draw, or I've used Excel…", 300))}
+WEEK1_OFFER.pop("flag", None)
+
+
+def offers_on():
+    from config.behaviour.features import for_web
+    return for_web("bb_suggest")
+
+
+# One name for each part (switch week1_names, website): the writing page's tabs already say Problem, What I bring and
+# Next step, so its heading, Home and My work use those names too, with one count: parts written.
+def one_name():
+    from config.behaviour.features import for_web
+    return for_web("week1_names")
+
+
+def pinned():
+    """Switch week1_pin (website, phone-size screens): the Week 1 page's main button stays in view, in place of the bottom bar."""
+    from config.behaviour.features import for_web
+    return for_web("week1_pin")
+
+
+def part_title(step, form):
+    """What a Week 1 part is called on a page: its short name with week1_names on, else its longer heading."""
+    if form == "week1" and one_name():
+        return step["name"]
+    return step.get("title", step["name"])
+
+# Week 1 examples (switch first_pick, website): members leave the first step when they have to think of a problem from
+# nothing, and answer questions they can tap. So, once an area is tapped, three example problems appear. One tap puts a
+# whole sentence in "Who faces the problem?" for the member to keep or change. Picking the problem they recognise is their
+# answer, so an example counts as written (a sentence start never does). They're shown as examples, never as members' words.
+EXAMPLES = {
+    "School and learning": ("Students who can't find past questions to revise with",
+                            "Students who miss lectures because the timetable changes at the last minute",
+                            "Lecturers who spend a long time taking attendance by hand"),
+    "Health": ("Students who can't see a doctor quickly when they fall ill on campus",
+               "Families who don't know which nearby pharmacy has a medicine in stock",
+               "Patients who forget to take their medicine on time"),
+    "Farming and food": ("Farmers who can't tell early when an animal is getting sick",
+                         "Farmers who water their crops by guesswork",
+                         "Traders whose tomatoes spoil before they can sell them"),
+    "Transport": ("Students who wait a long time for a bus or keke to campus",
+                  "Commuters who don't know what a fair fare is for their trip",
+                  "Drivers who lose hours in traffic that could be avoided"),
+    "Money and jobs": ("Graduates who can't find work that matches their skills",
+                       "Small traders who don't keep a record of what they sell",
+                       "Young people who want to save money but find it hard"),
+    "Power and environment": ("Households that lose food when the power is off for days",
+                              "Students in hostels who can't charge their phones and laptops",
+                              "Streets where rubbish piles up because nobody collects it"),
+}
+
+
+def examples_on(draft=None):
+    from config.behaviour.features import for_web
+    return (draft is None or draft.form == "week1") and for_web("first_pick")
+
+
+def example_groups(data=None):
+    """The example problems, one group per area; only the tapped area's group is shown."""
+    chosen = str((data or {}).get("area") or "")
+    return [{"area": area, "taps": [{"text": text} for text in texts], "shown": area == chosen} for area, texts in EXAMPLES.items()]
+
+
+def hand_in_here():
+    """Switch hand_in_here (website): the last part hands the work in, once the other parts are done."""
+    from config.behaviour.features import for_web
+    return for_web("hand_in_here")
+
+
+def from_application_on():
+    from config.behaviour.features import for_web
+    return for_web("from_application")
+
+
+APPLICATION_SHORTEST = 40   # fewer characters than this (e.g. one word) isn't enough to start part 1 from
+
+
+def application_words(workspace):
+    """Switch from_application: what this member wrote about a problem when they applied, in their own words, as
+    {"who": ..., "why": ..., "date": ...}; None when they wrote too little (most joined on the short form), or the
+    switch is off. Read only: the application never changes."""
+    if not from_application_on() or workspace.role != Role.MEMBER:
+        return None
+    from config.people.models import PortalApplication, PortalIdea
+    application = (PortalApplication.objects.filter(member__identity_id=workspace.identity_id).order_by("-pk").first()
+                   or PortalApplication.objects.filter(email__iexact=workspace.identity.email).order_by("-pk").first())
+    idea = PortalIdea.objects.filter(application=application).first() if application else None
+    if idea is None:
+        return None
+    parts = [text.strip() for text in (idea.problem, idea.audience) if text and text.strip()]
+    who = "\n\n".join(dict.fromkeys(parts))
+    if len(who) < APPLICATION_SHORTEST:
+        return None
+    return {"who": who[:800], "why": (idea.importance or "").strip()[:800], "date": application.submitted}
+
+
+def part_one_empty(draft):
+    data = draft.data or {}
+    return not (written(data, "who") or written(data, "why"))
 
 
 def light_week1():
     from config.behaviour.features import feature
     return feature("week1_light")
+
+
+def starters_on(draft):
+    from config.behaviour.features import feature
+    return draft.form == "week1" and feature("week1_starters")
+
+
+def starter_groups(key, data):
+    """The starter rows under one box: for 'who', one row per area (the tapped area's row shown, the general row when none
+    is tapped); for the other boxes, one row. [] for a box with no starters."""
+    if key not in STARTERS:
+        return []
+    def taps(texts):
+        return [{"text": text, "label": text.strip() + "\u2026"} for text in texts]
+    if key != "who":
+        return [{"area": "", "taps": taps(STARTERS[key]), "shown": True}]
+    chosen = str(data.get("area") or "")
+    rows = [{"area": "", "taps": taps(STARTERS["who"]), "shown": chosen not in AREA_WHO}]
+    rows += [{"area": area, "taps": taps(texts), "shown": area == chosen} for area, texts in AREA_WHO.items()]
+    return rows
 WRITABLE = (m.Task.Status.ASSIGNED, m.Task.Status.PROGRESS, m.Task.Status.REVISION)
 
 
@@ -74,9 +235,22 @@ def form_for(task):
     return "week1" if task.title.lower().startswith("week 1") else "general"
 
 
+def kind_review():
+    """Switch kind_review: returned work reads as 'One change to make' to the member. Reviewers are asked the same things."""
+    from config.behaviour.features import feature
+    return feature("kind_review")
+
+
+def next_first():
+    """Part 3 as "Your next step" is for the website: the phone app keeps the lighter part 3 it knows."""
+    from config.behaviour.features import for_web
+    return for_web("week1_next")
+
+
 def steps_of(draft):
     if draft.form == "week1" and light_week1():
-        return WEEK1_LIGHT
+        steps = WEEK1_NEXT if next_first() else WEEK1_LIGHT
+        return (steps[0], WEEK1_OFFER, steps[2]) if offers_on() else steps
     return FORMS.get(draft.form, GENERAL)
 
 
@@ -86,6 +260,8 @@ def keys_of(steps):
         found += [key for key, *_ in step["fields"]]
         if step.get("chips"):
             found.append(step["chips"][0])
+        if step.get("offer"):
+            found.append(step["offer"][0])
         if step.get("flag"):
             found.append(step["flag"][0])
         if step.get("link"):
@@ -97,21 +273,27 @@ def filled(data, key):
     return bool(str(data.get(key) or "").strip())
 
 
+def written(data, key):
+    """Filled with the member's own words: a box holding only a sentence starter is not written yet."""
+    return filled(data, key) and str(data.get(key)).strip() not in BARE
+
+
 def step_done(step, data):
     key = step["key"]
     if step.get("light"):
         if key == "problem":
-            return filled(data, "why") or filled(data, "who")
+            return written(data, "why") or written(data, "who")
         if key == "bring":
-            return filled(data, "learn") and (filled(data, "skill") or bool(data.get("exploring")))
+            offered = bool(step.get("offer")) and filled(data, "offer")
+            return written(data, "learn") and (written(data, "skill") or bool(data.get("exploring")) or offered)
         if key == "feedback":
-            return filled(data, "next")
+            return written(data, "next")
     if key == "problem":
-        return filled(data, "who") and filled(data, "why")
+        return written(data, "who") and written(data, "why")
     if key == "bring":
-        return filled(data, "learn") and filled(data, "question") and (filled(data, "skill") or bool(data.get("exploring")))
+        return written(data, "learn") and written(data, "question") and (written(data, "skill") or bool(data.get("exploring")))
     if key == "feedback":
-        return filled(data, "next") and (filled(data, "peer") or filled(data, "facilitator"))
+        return written(data, "next") and (written(data, "peer") or written(data, "facilitator"))
     return filled(data, "notes")
 
 
@@ -133,6 +315,8 @@ def as_submission(draft):
         lines = [f"{label}\n{str(data.get(key)).strip()}" for key, label, _hint, _top in step["fields"] if filled(data, key)]
         if step.get("chips") and filled(data, step["chips"][0]):
             lines.insert(0, f"{step['chips'][1]}\n{str(data.get(step['chips'][0])).strip()}")
+        if step.get("offer") and filled(data, step["offer"][0]):
+            lines.append(f"{step['offer'][1]}\n{str(data.get(step['offer'][0])).strip()}")
         if step.get("flag") and data.get(step["flag"][0]):
             lines.append(step["flag"][1] + ".")
         if lines and len(steps_of(draft)) > 1:
@@ -173,6 +357,17 @@ def my_task(workspace, pk):
     return task
 
 
+def member_task_link(workspace, task):
+    """Where a member's own task opens from a notice or an email (switch work_links): their writing page, at the feedback
+    when the work was sent back. The page itself shows the hand-in once work is submitted. None when the switch is off,
+    for staff and anyone else's task, and for an activity report (which has its own form)."""
+    from config.behaviour.features import feature
+    if not feature("work_links") or workspace.role != Role.MEMBER or task.assignee_id != workspace.pk or task.report:
+        return None
+    url = reverse("work-draft", args=[task.pk])
+    return url + "#feedback" if task.status == m.Task.Status.REVISION else url
+
+
 def open_draft(workspace, task):
     """The member's draft for this task. A revision starts from what they last handed in, so nothing is typed twice."""
     draft = Draft.objects.filter(task=task, author=workspace).first()
@@ -210,6 +405,8 @@ def clean(draft, posted):
             limits[key] = top
         if step.get("chips"):
             limits[step["chips"][0]] = step["chips"][2]
+        if step.get("offer"):
+            limits[step["offer"][0]] = step["offer"][2]
         if step.get("flag"):
             limits[step["flag"][0]] = None
         if step.get("link"):
@@ -242,7 +439,7 @@ def save(draft, data, version, step=None):
         if changed:
             row.version += 1
         row.save()
-    if changed and any(filled(data, key) for key in keys_of(steps_of(row)) if key not in ("link", "exploring", "self_reported")):
+    if changed and any(written(data, key) for key in keys_of(steps_of(row)) if key not in ("link", "exploring", "self_reported")):
         # One 'started a draft' milestone per task, however many times it saves.
         participation.record(row.author, "draft", "task", row.task_id, key=f"draft:{row.task_id}:{row.author_id}")
     return True, row
@@ -276,14 +473,53 @@ def page_context(request, context, task, draft, index):
         "task": task, "draft": draft, "steps": [{"name": item["name"], "done": step_done(item, data), "current": n == index, "n": n}
                                                 for n, item in enumerate(steps)],
         "step": step, "index": index, "last": index == len(steps) - 1, "data": data,
-        "fields": [{"key": key, "label": label, "hint": hint, "top": top, "value": data.get(key, "")} for key, label, hint, top in step["fields"]],
+        "fields": [{"key": key, "label": label, "hint": hint, "top": top, "value": data.get(key, ""),
+                    "starters": starter_groups(key, data) if starters_on(draft) else []} for key, label, hint, top in step["fields"]],
         "flag": step.get("flag"), "flag_on": bool(data.get(step["flag"][0])) if step.get("flag") else False,
         "chips": {"key": step["chips"][0], "label": step["chips"][1], "value": data.get(step["chips"][0], ""),
                   "options": step["chips"][2]} if step.get("chips") else None,
-        "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks,
+        "examples": example_groups(data) if step.get("chips") and examples_on(draft) else [],
+        "offer": {"key": step["offer"][0], "label": step["offer"][1], "value": data.get(step["offer"][0], ""),
+                  "options": step["offer"][2]} if step.get("offer") else None,
+        "suggest": game_suggestions(request, context, draft, step),
+        "show_link": step.get("link"), "review": review, "introduction": intro, "asks": asks, "kind_review": kind_review(),
+        "folded_open": bool(step.get("fold")) and (any(written(data, key) for key in step["fold"]) or bool(asks)
+                                                   or bool(step.get("flag") and data.get(step["flag"][0]))),
         "done": done, "total": total, "state": state_of(task), "due": due_text(task.due),
         "saved": saved_at(draft) if draft.version > 1 or draft.data else "",
+        **hand_in_context(task, draft, steps, index),
+        "application": (application_words(context["workspace"]) if draft.form == "week1" and step["key"] == "problem"
+                        and part_one_empty(draft) else None),
     }
+
+
+def hand_in_context(task, draft, steps, index):
+    """Switch hand_in_here: on the last part, a Hand in button once every other part is done (this part is checked when
+    it's pressed). The token makes a second tap do nothing."""
+    data = draft.data or {}
+    ready = (hand_in_here() and index == len(steps) - 1
+             and all(step_done(step, data) for n, step in enumerate(steps) if n != index))
+    if not ready:
+        return {"hand_in": ""}
+    again = task.submissions.exists()
+    label = "Hand in again" if again else ("Hand in Week 1" if draft.form == "week1" else "Hand in my work")
+    return {"hand_in": label, "token": uuid.uuid4()}
+
+
+def game_suggestions(request, context, draft, step):
+    """Brain Break (switch bb_suggest): suggestions from the game the member last played, for this part. Each goes into
+    its box only when tapped. {} when there's nothing to suggest."""
+    if draft.form != "week1" or not offers_on():
+        return {}
+    from config.brainbreak import bridge, catalogue, engine
+    workspace = context["workspace"]
+    if not engine.can_play(workspace):
+        return {}
+    game = catalogue.game(request.session.get("bb_game", "")) or engine.last_game(workspace)
+    if game is None:
+        return {}
+    rows = bridge.suggestions(draft, step, game)
+    return {"game": game, "rows": rows, "question": game.topic["question"]} if rows else {}
 
 
 @never_cache
@@ -307,6 +543,10 @@ def editor(request, pk):
     if state_of(task) != "write":
         return redirect("work-draft-preview", pk=task.pk)
     page = page_context(request, context, task, draft, index)
+    if page["examples"] and page["step"].get("lead"):
+        # Week 1 examples (switch first_pick): the lead says the examples are there.
+        page["step"] = {**page["step"], "lead": "Tap an area, then pick the closest example or write one sentence. That's "
+                                                "enough for now: you can add more later."}
     if workspace.role == Role.MEMBER:
         page.update(member_extras(task, draft, workspace, page))
         return render(request, "member/pages/draft.html", page)
@@ -326,8 +566,9 @@ def member_extras(task, draft, workspace, page):
     """The member design's feedback step: one row for a peer and one for a facilitator, each with its latest request."""
     data = draft.data or {}
     found = {"peers": [], "facilitators": [], "extract": "", "peer_ask": None, "facilitator_ask": None,
-             "instructions": (task.instructions or task.description or "").strip(), "step_title": page["step"].get("title", page["step"]["name"]),
-             "work_url": reverse("operations:index", args=["work"]), "due_long": due_long(task.due)}
+             "instructions": (task.instructions or task.description or "").strip(), "step_title": part_title(page["step"], draft.form),
+             "work_url": reverse("operations:index", args=["work"]), "due_long": due_long(task.due),
+             "one_name": draft.form == "week1" and one_name(), "pin": draft.form == "week1" and pinned()}
     if page["step"]["key"] in ("feedback", "work"):
         found["peers"], found["facilitators"] = peers(task, workspace), facilitators(task, workspace)
         found["ask_choices"] = [("peer", found["peers"]), ("facilitator", found["facilitators"])]
@@ -356,6 +597,10 @@ def post(request, context, task, draft):
     posted = request.POST.copy()
     if go == "intro":
         posted = intro_merge(draft, request.POST.get("excerpt", ""))
+    if go == "application":
+        if draft.form != "week1" or application_words(context["workspace"]) is None:
+            raise PermissionDenied
+        posted = application_merge(draft, request.POST.get("who", ""), request.POST.get("why", ""))
     data = clean(draft, posted)
     ok, row = save(draft, data, version, step=index)
     if wants_json:
@@ -371,6 +616,17 @@ def post(request, context, task, draft):
     if go == "intro":
         messages.success(request, "Added from your introduction. Your community post hasn't changed.")
         return redirect(f"{reverse('work-draft', args=[task.pk])}?step=0")
+    if go == "application":
+        messages.success(request, "Added from your application. Change anything you like: your application hasn't changed.")
+        return redirect(f"{reverse('work-draft', args=[task.pk])}?step=0")
+    if go == "handin" and hand_in_here():
+        done, total = progress(row)
+        if done < total:
+            missing = first_unfinished(row)
+            messages.error(request, f"Part {missing + 1}, {steps_of(row)[missing]['name']}, still needs a few words. "
+                                    "Everything you wrote is saved.")
+            return redirect(f"{reverse('work-draft', args=[task.pk])}?step={missing}")
+        return submit(request, context["workspace"], task, row)
     if go == "exit":
         messages.success(request, f"Saved at {saved_at(row)}. Only you can see this draft.")
         if context["workspace"].role == Role.MEMBER:
@@ -392,6 +648,21 @@ def intro_merge(draft, excerpt):
         return {}
     joined = f"{current}\n\n{excerpt}" if current else excerpt
     return {"who": joined[:800]}
+
+
+def application_merge(draft, who, why):
+    """Add what the member kept from their application: to "Who faces the problem?", after anything already there, and
+    to "Why does it matter?" only if that box is still empty. Their own words are never replaced."""
+    data = draft.data or {}
+    merged = {}
+    who = who.strip()[:800]
+    current = str(data.get("who") or "").strip()
+    if who and who not in current:
+        merged["who"] = (f"{current}\n\n{who}" if current and current not in BARE else who)[:800]
+    why = why.strip()[:800]
+    if why and not written(data, "why"):
+        merged["why"] = why
+    return merged
 
 
 def compare(row, mine):
@@ -444,7 +715,9 @@ def preview(request, pk):
     for n, step in enumerate(steps_of(draft)):
         sections.append({"n": n, "name": step["name"], "done": step_done(step, data),
                          "rows": [(label, data.get(key, "")) for key, label, _hint, _top in step["fields"]],
-                         "items": [{"key": key, "label": label, "value": data.get(key, "")} for key, label, _hint, _top in step["fields"]],
+                         "items": [{"key": key, "label": label, "value": data.get(key, "")} for key, label, _hint, _top in step["fields"]]
+                                  + ([{"key": step["offer"][0], "label": step["offer"][1], "value": data.get(step["offer"][0], "")}]
+                                     if step.get("offer") else []),
                          "title": step.get("title", step["name"]),
                          "flag": step["flag"][1] if step.get("flag") and data.get(step["flag"][0]) else ""})
     done, total = progress(draft)
@@ -485,6 +758,11 @@ def submit(request, workspace, task, draft):
     if latest:
         Draft.objects.filter(pk=draft.pk).update(handed_in=latest.version)
     reviewer = name_of(task.reviewer)
+    if draft.form == "week1" and next_first() and not task.submissions.filter(version__lt=latest.version if latest else 0).exists():
+        # The end of a member's first piece of work is what they remember of it, so it says what they did.
+        messages.success(request, "Handed in. That's your first piece of work on DigiNorth. "
+                                  f"{reviewer + ' will read it' if reviewer else 'The team will read it'}, and you'll get a notice when they do.")
+        return redirect("work-draft-preview", pk=task.pk)
     messages.success(request, f"Submitted. {reviewer + ' will review it' if reviewer else 'The team will review it'}, "
                               "and you'll get a notice when they do. Next: say hello to someone new in Community.")
     return redirect("work-draft-preview", pk=task.pk)
@@ -563,9 +841,11 @@ def notify_request(row, task, author):
     from .community import tell
     link = reverse("feedback-reply", args=[row.pk])
     who = name_of(author)
-    targets = [row.recipient] if row.recipient else facilitators(task, author)
+    # Once the person asked says they can't help, it goes to the facilitators, not back to the same person.
+    asked = row.recipient if row.recipient and row.state == FeedbackRequest.State.REQUESTED else None
+    targets = [asked] if asked else facilitators(task, author)
     for person in targets:
-        title = f"{who} asked for your feedback" if row.recipient else f"{who} would like feedback: who could help?"
+        title = f"{who} asked for your feedback" if asked else f"{who} would like feedback: who could help?"
         tell(person, f"engage:feedback:{row.pk}:{person.pk}:{len(row.history)}", title, row.question, link, target=row.pk)
 
 

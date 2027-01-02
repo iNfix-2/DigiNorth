@@ -1,11 +1,71 @@
-{% extends "portal/base.html" %}
+{% extends "portal/base.html" %}{% load ui %}
 {% block title %}Privacy and participation | DigiNorth{% endblock %}
-{% block content %}<section class="plain">
-<h1>Privacy and participation</h1>
-<h2>Your information</h2>
-<p>DigiNorth uses your contact information, interests, answers and optional private proposal to review your application, follow up and manage membership.</p>
-<p>Authorised reviewers can access these records. Ideas are private. Promotional updates are optional.</p>
-<h2>Participation guidelines</h2>
-<p>Treat other participants respectfully, protect private ideas and information, credit contributors and submit work you have permission to share.</p>
-<p>Project selection depends on available opportunities. Participation carries no guarantee of employment, funding or certification.</p>
-</section>{% endblock %}
+{% block body_class %}policy-page{% endblock %}
+{% block content %}<header class="policy-head">
+  <div class="policy-head-copy">
+    <p class="policy-eyebrow">{% icon "handshake" %}Joining DigiNorth</p>
+    <h1>Privacy and participation</h1>
+    <p>How DigiNorth uses your information, and how members look after each other.</p>
+  </div>
+  <nav class="policy-related" aria-label="Related pages">
+    <a href="{% url 'privacy' %}">{% icon "shield-check" %}<span>Privacy policy</span>{% icon "chevron-right" %}</a>
+    <a href="{% url 'delete-account' %}">{% icon "trash-2" %}<span>Delete your account</span>{% icon "chevron-right" %}</a>
+  </nav>
+</header>
+<div class="policy-body">
+  <section class="policy-block" aria-labelledby="your-information">
+    <h2 id="your-information"><span class="policy-badge">{% icon "lock" %}</span>Your information</h2>
+    <div class="policy-cards">
+      <article class="policy-card">
+        <span class="policy-card-icon">{% icon "file-text" %}</span>
+        <h3>What we use</h3>
+        <p>DigiNorth uses your contact information, interests, answers and optional private proposal to review your application, follow up and manage membership.</p>
+      </article>
+      <article class="policy-card">
+        <span class="policy-card-icon">{% icon "eye-off" %}</span>
+        <h3>Who sees it</h3>
+        <p>Authorised reviewers can access these records. Ideas are private. Promotional updates are optional.</p>
+      </article>
+      <article class="policy-card">
+        <span class="policy-card-icon">{% icon "shield-check" %}</span>
+        <h3>The details</h3>
+        <p>The <a href="{% url 'privacy' %}">privacy policy</a> has the details, including how to have your account deleted.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="policy-block" aria-labelledby="participation-guidelines">
+    <h2 id="participation-guidelines"><span class="policy-badge">{% icon "users-round" %}</span>Participation guidelines</h2>
+    <div class="policy-rules">
+      <article class="policy-rule is-do">
+        <h3>{% icon "circle-check" %}Please do</h3>
+        <ul>
+          <li>{% icon "check" %}Treat other participants respectfully</li>
+          <li>{% icon "check" %}Protect private ideas and information</li>
+          <li>{% icon "check" %}Credit contributors</li>
+          <li>{% icon "check" %}Submit work you have permission to share</li>
+        </ul>
+      </article>
+      <article class="policy-rule is-dont">
+        <h3>{% icon "circle-x" %}Not allowed</h3>
+        <ul>
+          <li>{% icon "x" %}Bullying</li>
+          <li>{% icon "x" %}Hate</li>
+          <li>{% icon "x" %}Sexual content</li>
+          <li>{% icon "x" %}Threats</li>
+          <li>{% icon "x" %}Scams</li>
+          <li>{% icon "x" %}Sharing other people's private information</li>
+          <li>{% icon "x" %}Anything that harms a child</li>
+        </ul>
+      </article>
+    </div>
+    <article class="policy-callout is-info">
+      <span class="policy-card-icon">{% icon "flag" %}</span>
+      <div>
+        <h3>If something is wrong</h3>
+        <p>You can report a post, reply or mentorship and block a person in the DigiNorth app. The team reviews reports and can hide content or end someone's membership.</p>
+      </div>
+    </article>
+    <p class="policy-note">{% icon "info" %}<span>Project selection depends on available opportunities. Participation carries no guarantee of employment, funding or certification.</span></p>
+  </section>
+</div>{% endblock %}

@@ -71,23 +71,20 @@ class ApplicationPortalTests(TestCase):
             self.assertEqual(hasattr(app,"skills"),"Skills development" in interests)
             self.assertIsNone(app.member_id)
 
-    def test_public_home_shows_every_pathway_and_retires_the_workshop_after_its_date(self):
-        from datetime import datetime
-
-        def on(day):  # the {% now %} tag reads datetime.now() itself
-            fixed = datetime(2026, 12, day, 12)
-            clock = type("Clock", (datetime,), {"now": classmethod(lambda cls, tz=None: fixed.replace(tzinfo=tz))})
-            return patch("django.template.defaulttags.datetime", clock)
-
-        with on(18):
-            response = self.client.get("/")
+    def test_public_home_shows_every_pathway_and_retires_an_event_after_it_ends(self):
+        from datetime import timedelta
+        starts = timezone.now() + timedelta(hours=1)
+        event = op.Meeting.objects.create(scope=Scope.ECOSYSTEM, created_by=workspace("host", Role.MANAGEMENT, Scope.ECOSYSTEM),
+                                          title="Behind the Click", purpose="What happens when you use a website?", homepage=True,
+                                          meeting_type="workshop", starts=starts, ends=starts + timedelta(hours=1))
+        response = self.client.get("/")
         for pathway in ("I'm new to technology", "I want practical experience", "I have an idea to develop",
                         "I want to investigate or test something", "I can contribute or mentor"):
             self.assertContains(response, f"<h3>{pathway}</h3>", html=True)
         self.assertContains(response, 'class="cover-next"')
         self.assertContains(response, "Upcoming workshop")
-        with on(19):
-            response = self.client.get("/")
+        op.Meeting.objects.filter(pk=event.pk).update(starts=starts - timedelta(days=1), ends=starts - timedelta(hours=23))
+        response = self.client.get("/")
         self.assertNotContains(response, 'class="cover-next"')
         self.assertNotContains(response, "Upcoming workshop")
         self.assertContains(response, "Behind the Click")

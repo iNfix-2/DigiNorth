@@ -578,3 +578,9 @@ h3 {font-size:1rem;font-weight:700}
   .table tbody tr>:is(th,td)::before {content:attr(data-label);color:var(--soft);font-weight:400}
   .table tbody tr>:is(th,td)>* {grid-column:2}
 }
+
+/* Meeting flyers */
+.flyer-panel {display:block;border-bottom:1px solid var(--line)}
+.flyer-panel img {display:block;width:100%;height:auto;border-radius:var(--radius-large) var(--radius-large) 0 0}
+.flyer-now {display:flex;align-items:center;gap:1rem;margin-bottom:.75rem}
+.flyer-now img {width:6rem;height:auto;border-radius:.5rem;border:1px solid var(--line)}

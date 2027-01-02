@@ -3,7 +3,7 @@
 At 960 px and below one column: greeting, next step, activity, progress, meeting, projects, collaborators.
 Every panel comes from dashboard/member_home.home(). Nothing here is sample data.{% endcomment %}
 {% block body_class %} m-home{% endblock %}
-{% block extra_assets %}{% if home.learning %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endif %}{% endblock %}
+{% block extra_assets %}{% if home.brainbreak %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endif %}{% if home.learning %}<link rel="stylesheet" href="{% static 'css/learning.css' %}">{% endif %}<script defer src="{% static 'js/first-step.js' %}"></script>{% if home.for_you %}<script defer src="{% static 'js/home.js' %}"></script>{% endif %}{% endblock %}
 {% block page_guide %}{% endblock %}
 {% block head %}
 <div class="m-pair m-hello">
@@ -12,25 +12,32 @@ Every panel comes from dashboard/member_home.home(). Nothing here is sample data
 </div>
 {% endblock %}
 {% block content %}
-<div class="m-columns m-homegrid">
+{% if home.for_you %}{% include "member/parts/for_you.html" with you=home.for_you %}{% endif %}
+<div class="m-columns m-homegrid"{% if home.for_you %} data-home-fold data-tap="{% url 'home-tap' %}"{% endif %}>
   <div class="m-stack">
-    {% include "member/parts/next_step.html" with act=home.action %}
-    {% if home.about %}{% include "member/parts/about_you.html" with about=home.about %}{% endif %}
-    {% include "member/parts/activity.html" with feed=home.activity %}
-    <section class="m-homeprojects" aria-labelledby="m-projects-title">
+    <div class="m-block" data-block="next-step">{% include "member/parts/next_step.html" with act=home.action %}</div>
+    {% if home.waiting %}<div class="m-block" data-block="waiting">{% include "member/parts/waiting.html" with rows=home.waiting %}</div>{% endif %}
+    {% if home.rota %}<div class="m-block" data-block="rota">{% include "member/parts/rota.html" with rota=home.rota %}</div>{% endif %}
+    {% if home.quiet %}{% comment %}Switch home_one_step: until part 1 of Week 1 is saved, these are short rows under the one step.{% endcomment %}
+    <div class="m-block" data-block="quiet">{% include "member/parts/quiet_rows.html" with rows=home.quiet %}</div>{% endif %}
+    {% if home.brainbreak and "brainbreak" not in home.quiet_keys %}<div class="m-block" data-block="brainbreak">{% include "brainbreak/parts/home_card.html" with bb=home.brainbreak %}</div>{% endif %}
+    {% if home.for_you %}<button type="button" class="m-btn outline wide m-more-toggle" aria-expanded="false" data-more-toggle hidden>{% icon "chevron-down" %}More on DigiNorth</button>{% endif %}
+    {% if home.about and "about" not in home.quiet_keys %}<div class="m-block" data-block="about" data-more>{% include "member/parts/about_you.html" with about=home.about %}</div>{% endif %}
+    <div class="m-block" data-block="activity" data-more>{% include "member/parts/activity.html" with feed=home.activity %}</div>
+    <section class="m-homeprojects" aria-labelledby="m-projects-title" data-block="projects" data-more>
       <div class="m-pair m-section-title"><h2 id="m-projects-title">Projects for you</h2><a class="m-link" href="{% url 'open-projects' %}">All projects</a></div>
       {% if home.projects %}<div class="m-two">{% for card in home.projects %}{% include "member/parts/project_card.html" %}{% endfor %}</div>
       {% else %}<div class="m-card">{% include "member/parts/empty.html" with icon_name="folder-kanban" text="No project matches you right now. See every team that’s looking for people on Projects." %}</div>{% endif %}
     </section>
   </div>
   <div class="m-stack">
-    {% if home.progress %}{% include "member/parts/progress.html" with work=home.progress firsts=home.firsts %}
+    <div class="m-block" data-block="progress" data-more>{% if home.progress %}{% include "member/parts/progress.html" with work=home.progress firsts=home.firsts %}
     {% else %}<section class="m-card m-progress" aria-labelledby="m-progress-title"><div class="m-pair m-progress-head"><h2 id="m-progress-title">My progress</h2></div>
-      {% include "member/parts/empty.html" with icon_name="clipboard-list" text="No open assignments. New work from your cohort will appear here." %}</section>{% endif %}
-    {% if home.learning %}{% include "member/parts/learning_card.html" with learn=home.learning %}{% endif %}
-    {% if home.meeting %}{% include "member/parts/meeting.html" with meeting=home.meeting %}
-    {% else %}<section class="m-card m-rsvp"><h2>Coming up</h2>{% include "member/parts/empty.html" with icon_name="calendar-days" text="Waiting for the team to schedule the next meeting. It will appear here." %}</section>{% endif %}
-    {% include "member/parts/collaborators.html" with people=home.people %}
+      {% include "member/parts/empty.html" with icon_name="clipboard-list" text="No open assignments. New work from your cohort will appear here." %}</section>{% endif %}</div>
+    {% if home.learning and "learning" not in home.quiet_keys %}<div class="m-block" data-block="learning" data-more>{% include "member/parts/learning_card.html" with learn=home.learning %}</div>{% endif %}
+    <div class="m-block" data-block="meeting" data-more>{% if home.meeting %}{% include "member/parts/meeting.html" with meeting=home.meeting %}
+    {% else %}<section class="m-card m-rsvp"><h2>Coming up</h2>{% include "member/parts/empty.html" with icon_name="calendar-days" text="Waiting for the team to schedule the next meeting. It will appear here." %}</section>{% endif %}</div>
+    <div class="m-block" data-block="people" data-more>{% include "member/parts/collaborators.html" with people=home.people %}</div>
   </div>
 </div>
 {% endblock %}

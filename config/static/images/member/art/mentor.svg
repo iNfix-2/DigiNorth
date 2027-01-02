@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 280" fill="none">
+<defs>
+<linearGradient id="a" x2=".55" y2="1"><stop stop-color="#fef4a3"/><stop offset=".57" stop-color="#ffd35c"/><stop offset="1" stop-color="#fdac29"/></linearGradient>
+<linearGradient id="c" x2=".75" y2="1"><stop stop-color="#9ac8ff"/><stop offset="1" stop-color="#508cf3"/></linearGradient>
+<linearGradient id="b" x2=".8" y2="1"><stop stop-color="#2a83f9"/><stop offset="1" stop-color="#0049c4"/></linearGradient>
+<linearGradient id="w" x2="1" y2=".1"><stop stop-color="#d5e6ff"/><stop offset=".24" stop-color="#f6fbff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="t" x2=".6" y2="1"><stop stop-color="#5bc4a3"/><stop offset="1" stop-color="#168f83"/></linearGradient>
+</defs>
+<path d="M40 178C15 139 69 62 105 56c35-5 64 10 95-3 90-39 148 21 126 104-21 83-99 94-147 89-54-7-105-15-139-68" fill="#d4e6ff"/>
+<path d="M73 147c-15-48 49-85 107-75 64 10 78-50 135-15" stroke="#a5c5fa" stroke-width="1.2" stroke-dasharray="4 5"/>
+<ellipse cx="179" cy="231" rx="144" ry="16" fill="#b2d2ff" opacity=".57"/>
+<g fill="#fff"><path d="M207 64q1-10 10-9 7-18 22-8 7 4 7 10 10-1 11 7Z"/><path d="M19 109q1-8 10-7 9-17 22 0 7 0 9 7Z"/></g>
+<path d="M226 220q48-8 36-48-10-32 14-58" stroke="#4e8dff" stroke-width="2" stroke-dasharray="5 5"/>
+<path d="M276 58v70" stroke="#133661" stroke-width="4" stroke-linecap="round"/><path d="M278 60h36l-10 13 10 13h-36Z" fill="url(#a)"/><g transform="translate(132 228) scale(1.1)"><path d="M-34 0q0-62 34-62t34 62Z" fill="url(#b)"/>
+<circle cy="-82" r="21" fill="#8d5a3b"/><path d="M-21-86q2-20 21-20t21 20q-8-9-21-9t-21 9Z" fill="#133661"/></g><g transform="translate(214 228) scale(0.86)"><path d="M-34 0q0-62 34-62t34 62Z" fill="url(#a)"/>
+<circle cy="-82" r="21" fill="#a8714a"/><path d="M-21-86q2-20 21-20t21 20q-8-9-21-9t-21 9Z" fill="#133661"/></g>
+<path d="M150 184q26-8 42-36" stroke="#2a83f9" stroke-width="12" stroke-linecap="round"/>
+<path d="M72 78h52a12 12 0 0 1 12 12v14a12 12 0 0 1-12 12H96l-14 12 2-12h-12a12 12 0 0 1-12-12V90a12 12 0 0 1 12-12Z" fill="#fff" stroke="#b3cefb" stroke-width="2"/>
+<g fill="#4e8dff"><circle cx="84" cy="97" r="4"/><circle cx="98" cy="97" r="4"/><circle cx="112" cy="97" r="4"/></g><g stroke="#efac2b" stroke-width="4" stroke-linecap="round"><path d="m238 74 9-9m6 56 12-2m-200 54-12 2"/></g>
+<g fill="#4084ff"><circle cx="300" cy="160" r="4"/><circle cx="60" cy="140" r="3"/><circle cx="190" cy="70" r="3.5"/></g>
+</svg>

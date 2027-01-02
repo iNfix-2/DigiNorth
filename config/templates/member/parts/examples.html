@@ -1,0 +1,5 @@
+{% load ui %}{% comment %}Week 1 examples (switch first_pick): once an area is tapped, three example problems. A tap puts the whole sentence in "Who faces the problem?", for the member to keep or change (first-step.js, draft.js). Shown as examples, never as anyone's words.{% endcomment %}
+{% for group in examples %}<div class="m-examples" role="group" aria-label="Examples for {{ group.area }}" data-examples data-area="{{ group.area }}"{% if not group.shown %} hidden{% endif %}>
+  <p class="m-small m-muted">Pick the closest example, or write your own:</p>
+  {% for tap in group.taps %}<button type="button" class="m-example" data-fill="who" data-example data-text="{{ tap.text }}" aria-pressed="false">{% icon "plus" %}<span>{{ tap.text }}</span></button>{% endfor %}
+</div>{% endfor %}

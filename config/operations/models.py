@@ -58,6 +58,9 @@ class Meeting(ScopedRecord):
     minutes = models.TextField(max_length=8000, blank=True)
     cancelled = models.BooleanField(default=False)
     status = models.CharField(max_length=16, choices=Status, default=Status.SCHEDULED, db_index=True)
+    # The flyer is kept as two WebP pictures by operations/flyers.py; this names the large one.
+    flyer = models.FileField(storage=private_storage, upload_to="flyers", blank=True)
+    homepage = models.BooleanField("Show on the DigiNorth homepage", default=False, db_index=True)
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(ends__gt=models.F("starts")), name="operations_meeting_valid_times")]
@@ -65,6 +68,16 @@ class Meeting(ScopedRecord):
     @property
     def reference(self):
         return f"MTG-{self.pk:06d}"
+
+    @property
+    def flyer_url(self):
+        from .flyers import address
+        return address(self.flyer.name, "full")
+
+    @property
+    def flyer_small_url(self):
+        from .flyers import address
+        return address(self.flyer.name, "small")
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -816,3 +829,42 @@ class SavedMailAudience(models.Model):
     source_label = models.CharField(max_length=255)
     contacts = models.ManyToManyField(MailContact)
     created = models.DateTimeField(auto_now_add=True)
+
+
+class EventPage(models.Model):
+    """A public page where anyone can register for one or more meetings at once, like an event page on Luma:
+    diginorth.net/events/<slug>/. Members register with one tap (a Registration for each meeting); people without a
+    DigiNorth account register with a name and an email address (an EventGuest). The joining link is never on the page:
+    people see it once they have registered."""
+    slug = models.SlugField(max_length=60, unique=True)
+    title = models.CharField(max_length=160)
+    meetings = models.ManyToManyField(Meeting, related_name="event_pages")
+    open = models.BooleanField("Taking registrations", default=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.title
+
+
+class EventGuest(models.Model):
+    """Someone without a DigiNorth account who registered on an event page. Their email is used only for this event."""
+    class Joining(models.TextChoices):
+        IN_PERSON = "in_person", "In person"
+        ONLINE = "online", "Online"
+
+    page = models.ForeignKey(EventPage, on_delete=models.PROTECT, related_name="guests")
+    name = models.CharField(max_length=120)
+    email = models.EmailField(max_length=254)   # kept in lower case, one registration per address and page
+    joining = models.CharField(max_length=12, choices=Joining, blank=True)
+    source = models.CharField(max_length=40, blank=True)   # the ?from= word on the link they came from, such as whatsapp
+    key = models.UUIDField(default=uuid4, unique=True, editable=False)   # their own page, calendar file and cancel button
+    created = models.DateTimeField(auto_now_add=True)
+    cancelled = models.DateTimeField(null=True, blank=True)
+    emailed = models.DateTimeField(null=True, blank=True)   # when the mail service accepted the confirmation email
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["page", "email"], name="operations_unique_event_guest")]
+        ordering = ("-created", "-pk")
+
+    def __str__(self):
+        return self.name

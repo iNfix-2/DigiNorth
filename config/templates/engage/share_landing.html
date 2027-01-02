@@ -7,14 +7,14 @@ The meta tags draw the preview card in WhatsApp. Opening this page is counted in
   <meta name="description" content="Northern Nigeria's community for people who build with technology. Learn with a mentor, join a project team and share what you're building.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="DigiNorth">
-  <meta property="og:title" content="Join DigiNorth">
+  <meta property="og:title" content="{% if invite %}Join {{ invite.name }} on DigiNorth{% else %}Join DigiNorth{% endif %}">
   <meta property="og:description" content="Learn with a mentor, join a project team and share what you're building. New here? Apply in a few minutes. Already a member? Sign in and see what's new.">
   <meta property="og:url" content="{{ address }}">
   {% if picture %}<meta property="og:image" content="{{ picture }}">{% endif %}
 {% endblock %}
 {% block content %}
   <header class="auth-heading">
-    <h1 id="auth-title">Welcome to DigiNorth</h1>
+    <h1 id="auth-title">{% if invite %}{{ invite.name }} invited you to work on {{ invite.project }}{% else %}Welcome to DigiNorth{% endif %}</h1>
     <p>Northern Nigeria's community for people who build with technology. Learn with a mentor, join a project team and share what you're building.</p>
   </header>
   <div class="auth-stack">

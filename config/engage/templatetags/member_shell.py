@@ -72,6 +72,17 @@ def member_menu(context):
         bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Learn"], by_label["Community"]]
     else:
         bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Community"], by_label["Projects"]]
+    from config.streaming.views import live_on
+    if live_on() and not workspace.identity.development_only:
+        live = item("Live sessions", "video", reverse("live-watch"))
+        main.append(live)
+        more.insert(0, live)
+    from config.brainbreak.engine import can_play
+    if can_play(workspace):
+        # Brain Break (switch brain_break): after Community in the sidebar, first in More on phones. Nothing else moves.
+        brain = item("Brain Break", "lightbulb", reverse("brainbreak:library"))
+        main.insert(main.index(by_label["Community"]) + 1, brain)
+        more.insert(0, brain)
     in_more = any(row["active"] for row in more)
     return {"main": main, "personal": personal, "more": more, "bottom": bottom, "more_active": in_more}
 
@@ -111,3 +122,88 @@ def since(moment):
     if 1 < days < 7:
         return f"{local:%A}"
     return f"{local.day} {local:%b}" + (f" {local.year}" if local.year != now.year else "")
+
+
+# ---- Pictures, icons and gentle motion (switch illustrations) --------------------------------------------------------
+# Every drawing is decorative (alt=""): the words beside it say the same thing, so nothing is lost when it's off.
+ART = {"hello", "problem", "learn", "mentor", "team", "tasks", "inbox", "saved", "celebrate", "feedback", "calendar"}
+# Home's next step: which drawing goes with which kind of action (dashboard/member_home.pick()).
+ART_FOR_ACTION = {"setup": "team", "revision": "feedback", "notice": "hello", "due": "tasks", "ready": "celebrate",
+                  "draft": "problem", "hello": "hello", "intro": "hello", "first-share": "problem", "problem": "problem",
+                  "portfolio": "celebrate", "help": "mentor", "question": "team", "first-light": "problem", "first-saved": "saved",
+                  "application": "problem"}
+# The icon beside each page title, by the page's place in the menu.
+PAGE_ICONS = {"Work": "clipboard-list", "Learn": "book-open", "Community": "messages-square", "Projects": "folder-kanban",
+              "Meetings": "calendar-days", "Programs": "graduation-cap", "Portfolio": "award", "Saved": "bookmark",
+              "Settings": "settings", "Notifications": "bell", "People": "users-round", "Innovation": "lightbulb"}
+# Week 1 areas (engage.drafts.AREAS) and their icons.
+AREA_ICONS = {"School and learning": "graduation-cap", "Health": "heart-pulse", "Farming and food": "sprout",
+              "Transport": "bus", "Money and jobs": "wallet", "Power and environment": "zap", "Something else": "sparkles"}
+
+
+def pictures_on():
+    from config.behaviour.features import feature
+    return feature("illustrations")
+
+
+@register.simple_tag
+def lively():
+    """' m-lively' on the member page body when the switch is on: the CSS for pictures and motion hangs off it."""
+    return " m-lively" if pictures_on() else ""
+
+
+@register.simple_tag
+def art_for(kind):
+    """The drawing for Home's next-step card, or '' (the card then keeps its original drawing)."""
+    return ART_FOR_ACTION.get(kind, "") if pictures_on() else ""
+
+
+@register.simple_tag
+def spot(name, icon_name):
+    """An empty page's picture: the drawing when the switch is on, otherwise the small icon in a circle, as before."""
+    from django.templatetags.static import static
+    from django.utils.html import format_html
+    from config.operations.templatetags.ui import icon
+    if pictures_on() and name in ART:
+        return format_html('<img class="m-pic" src="{}" alt="" width="170" height="140" loading="lazy">',
+                           static(f"images/member/art/{name}.svg"))
+    return format_html('<span class="m-circle">{}</span>', icon(icon_name))
+
+
+@register.simple_tag
+def page_badge(nav):
+    """The coloured icon tile beside a member page's title, or '' when the switch is off or the page has none."""
+    from django.utils.html import format_html
+    from config.operations.templatetags.ui import icon
+    name = PAGE_ICONS.get(nav or "")
+    if not name or not pictures_on():
+        return ""
+    return format_html('<span class="m-badge" aria-hidden="true">{}</span>', icon(name))
+
+
+@register.simple_tag
+def area_icon(area):
+    """An icon in front of a Week 1 area chip, or '' when the switch is off."""
+    from config.operations.templatetags.ui import icon
+    name = AREA_ICONS.get(area)
+    return icon(name) if name and pictures_on() else ""
+
+
+# Confirmations for something a member actually achieved. Only these get the small celebration; every other
+# confirmation keeps the plain toast. The wording comes from the views (drafts, projects, learning, challenges).
+MILESTONES = ("Submitted.", "You're on the ", "Your project is ready.", "Step finished.", "You're in!",
+              "Thank you. You're listed as a mentor.", "Saved. That's the first part of your Week 1.", "Handed in.")
+
+
+@register.simple_tag
+def toast_kind(message):
+    """'celebrate' for a real milestone's confirmation when the switch is on, otherwise ''."""
+    text = str(message)
+    return "celebrate" if pictures_on() and text.startswith(MILESTONES) else ""
+
+
+@register.simple_tag
+def reply_starters():
+    """Switch reply_starters: the sentence starts under a reply box (an empty list when it's off)."""
+    from config.engage.community import reply_starters as starts
+    return starts()

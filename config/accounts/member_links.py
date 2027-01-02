@@ -11,6 +11,8 @@ PAGES = {
     "community-post", "members", "member-card", "challenges", "challenge", "people:index", "people:action", "work-draft", "question",
     "question-review", "portfolio", "engagement", "participation", "work-draft-preview", "feedback-reply", "question-lead", "notice-open",
     "project-page", "member-welcome",
+    "brainbreak:library", "brainbreak:daily", "brainbreak:play", "brainbreak:game", "brainbreak:week1", "brainbreak:projects",
+    "brainbreak:join", "brainbreak:team-task", "brainbreak:preferences",
 }
 MODULES = {"meetings", "innovation", "community", "work", "programs"}
 RECORDS = {"task", "project", "enrollment", "meeting", "cohort"}
@@ -54,6 +56,8 @@ def destination_label(path):
         return "Sign in to answer a project question. It takes a few minutes."
     if name in ("open-projects", "project-page") or (name == "operations:detail" and kwargs.get("kind") == "project"):
         return "Sign in to see the project. We'll take you straight to it."
+    if name.startswith("brainbreak:"):
+        return "Sign in to play Brain Break. We'll take you straight to the puzzle."
     if name in ("community-feed", "community-post", "challenges", "challenge"):
         return "Sign in to see the conversation and reply."
     if (name == "operations:index" and kwargs.get("module") == "meetings") or (name == "operations:detail" and kwargs.get("kind") == "meeting"):

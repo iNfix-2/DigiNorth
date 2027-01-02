@@ -11,7 +11,9 @@ from django.utils.crypto import salted_hmac
 from django.http import Http404
 from django.utils import timezone
 
-from config.behaviour.features import feature
+from . import feed
+from .safety import apart
+from config.behaviour.features import app_can, feature
 from config.behaviour.record import once
 from config.dashboard.member_home import pick
 from config.engage import community, drafts, first_step, points, questions, models as e
@@ -24,6 +26,40 @@ from .api import check, Problem, schema
 from .portraits import counterpart_photos, thumbnail
 from config.people import actions, forms, models as people
 from config.accounts.models import EmailIdentity
+
+
+def starters(draft):
+    """{box: its rows of starter taps} for a Week 1 draft when the switch is on; {} otherwise."""
+    if not drafts.starters_on(draft):
+        return {}
+    rows = {}
+    for step in drafts.steps_of(draft):
+        for key, *_rest in step["fields"]:
+            groups = drafts.starter_groups(key, draft.data or {})
+            if groups:
+                rows[key] = groups
+    return rows
+
+
+EXAMPLES_LEAD = ("Tap an area, then pick the closest example or write one sentence. That's enough for now: you can add "
+                 "more later.")
+
+
+def examples(draft):
+    """Week 1 examples (switch first_pick) for a build that can show them (X-DN-Supports first_pick): one group of
+    example problems per area, the app shows the tapped area's. [] otherwise, so older builds see what they always did."""
+    if not drafts.examples_on(draft):
+        return []
+    return [{"area": group["area"], "taps": [tap["text"] for tap in group["taps"]]}
+            for group in drafts.example_groups(draft.data or {})]
+
+
+def parts_with_examples(draft, shown):
+    """The parts, with the website's lead on the part that has the area taps when the examples are shown."""
+    parts = drafts.steps_of(draft)
+    if not shown:
+        return parts
+    return [{**part, "lead": EXAMPLES_LEAD} if part.get("chips") and part.get("lead") else part for part in parts]
 
 
 def work(request, ws, pk, op, write):
@@ -44,6 +80,9 @@ def work(request, ws, pk, op, write):
     step = e.FirstStep.objects.filter(workspace=ws, task=task).first()
     if not write:
         feedback = drafts.latest_feedback(task)
+        from config.dashboard.member_pages import WEEK1_LIGHT_SUMMARY, week1_why
+        started = any(str(value).strip() for value in (draft.data or {}).values() if not isinstance(value, bool))
+        shown_examples = examples(draft)
         if op == "feedback":
             return {
                 "recipients": [
@@ -66,9 +105,20 @@ def work(request, ws, pk, op, write):
             "status": task.status,
             "writable": task.status in drafts.WRITABLE,
             "feedback": feedback.feedback if feedback else "",
+            # Who wrote it: an approval can carry a suggestion too, so the app names whose note it is.
+            "feedbackBy": (feedback.reviewer.identity.user.first_name or "") if feedback else "",
             "version": draft.version,
             "data": draft.data,
-            "parts": drafts.steps_of(draft),
+            "parts": parts_with_examples(draft, bool(shown_examples)),
+            # Week 1 help, as on the website: taps that start a sentence in a box, for the member to finish. "who" has a
+            # row per area; the app shows the row for the area tapped. Builds that don't know them ignore them.
+            "starters": starters(draft),
+            # Week 1 examples (switch first_pick), only for builds that can show them: whole example problems for "who",
+            # one group per area. A tap puts the sentence in the box; it counts as written, a starter never does.
+            "examples": shown_examples,
+            # What Week 1 asks and why start it now, as the website's My work card says. Empty for other work.
+            "summary": WEEK1_LIGHT_SUMMARY if draft.form == "week1" and drafts.light_week1() else "",
+            "why": week1_why(task, started),
             "progress": drafts.progress(draft),
             "preview": drafts.as_submission(draft),
             "canShare": bool(step and step.audience == "private" and not step.post_id),
@@ -369,6 +419,11 @@ def feed_thumbnail(raw):
 
 def posts(request, ws, pk, op, write):
     d = request.POST
+    if write and pk and op == "delete":
+        return feed.delete(ws, pk)
+    if not write and not op and app_can("feed_filters"):
+        # The website's Community: filters, pinned posts first, starters and its words (mobile/feed.py).
+        return feed.thread(ws, pk) if pk else feed.feed(request, ws)
     rows = points.posts_for(ws).select_related("author__identity__user").defer("image")
     if not write and not op:
         rows = rows.annotate(has_image=Case(
@@ -405,10 +460,15 @@ def posts(request, ws, pk, op, write):
                     "kind": x.kind,
                     "cheers": x.cheers.count(),
                     "cheered": x.cheers.filter(member=ws).exists(),
-                    "count": x.comments.filter(hidden=None).count(),
+                    "count": apart(x.comments.filter(hidden=None), ws).count(),
                     "comments": [
-                        {"author": points.name_of(c.author), "body": c.body, "id": c.pk}
-                        for c in x.comments.filter(hidden=None).select_related(
+                        {
+                            "author": points.name_of(c.author),
+                            "body": c.body,
+                            "id": c.pk,
+                            "mine": c.author_id == ws.pk,
+                        }
+                        for c in apart(x.comments.filter(hidden=None), ws).select_related(
                             "author__identity__user"
                         )[:100]
                     ]
@@ -422,6 +482,8 @@ def posts(request, ws, pk, op, write):
             ]
         }
     if not pk:
+        if app_can("feed_filters"):
+            return feed.create(request, ws, d)
         check(d.get("kind") in ("question", "update"), "Choose a post type.", 422)
         post = community.create_post(request, ws)
         check(post, "Check your post or wait before posting again.", 422)
@@ -438,13 +500,25 @@ def posts(request, ws, pk, op, write):
             "Please wait before replying again.",
             429,
         )
-        return {"id": community.add_reply(post, ws, body).pk}
+        starts = community.reply_starters()
+        check(
+            not starts or body not in {row["text"].strip() for row in starts},
+            "Finish the sentence in your own words, then post it.",
+            422,
+        )
+        first = bool(starts) and post.author_id != ws.pk and not post.comments.exclude(author_id=post.author_id).exists()
+        comment = community.add_reply(post, ws, body)
+        return {
+            "id": comment.pk,
+            "message": f"Thanks. {points.name_of(post.author)} will get a notice that you replied." if first else "Reply posted.",
+        }
     if op == "cheer":
-        if d.get("on") == "yes":
-            e.Cheer.objects.get_or_create(post=post, member=ws)
-        else:
-            e.Cheer.objects.filter(post=post, member=ws).delete()
+        # As on the website: the author is told once that someone cheered, never about their own cheer.
+        community.cheer(post, ws, d.get("on") == "yes")
         return {}
+    done = feed.act(ws, post, op, d)
+    if done is not None:
+        return done
     raise Http404
 
 
@@ -478,6 +552,72 @@ def submit_answer(request, ws, item):
     questions.answer(request, ws, item, item.answers.filter(member=ws).first())
 
 
+# ---- What a member saves from the website's Home, for app builds that draw it (capability home_blocks) ---------------
+
+def start_about(request, ws, d):
+    """One About you answer, or Skip."""
+    from config.dashboard.member_pages import answer_about
+    check(feature("about_you"), "This question isn't asked any more.", 404)
+    problem = answer_about(ws, d.get("key", ""), d.get("op") == "skip", d.getlist("choice"))
+    check(not problem, problem or "", 422)
+    return {}
+
+
+def start_first(request, ws, d):
+    """The one-sentence first step (switch first_win): saved only for the member, or put aside with Not now, or kept
+    private after the offer to share it. The same rules as the website's card (engage.first_step)."""
+    what = d.get("do", "")
+    check(what == "share" or first_step.first_win(), "This step has changed. Refresh Home.", 404)
+    if what == "skip":
+        number = len(first_step.skips(ws)) + 1
+        if number <= first_step.SKIPS:
+            once("first_skip", ws, key=f"first_skip:{ws.pk}:{number}", detail=str(number))
+        return {}
+    if what == "keep":
+        once("first_keep", ws, key=f"first_keep:{ws.pk}")
+        return {}
+    if what == "share":
+        post, problem = first_step.share_now(ws)
+        check(post, problem or "", 409 if problem and problem.startswith("There's nothing") else 422)
+        return {"id": post.pk}
+    check(not e.FirstStep.objects.filter(workspace=ws).exists(), "Your first step is already saved.", 409)
+    task = first_step.can_offer(ws)
+    check(task, "Part 1 of your Week 1 draft already has your words, so nothing was changed.", 409)
+    who = " ".join(d.get("who", "").split())[:first_step.LONGEST]
+    check(who and who not in first_step.BARE, "Finish the sentence in your own words, then save it.", 422)
+    area = d.get("area", "") if d.get("area", "") in first_step.AREAS else ""
+    first_step.save_first(ws, task, who, "", e.FirstStep.Audience.PRIVATE, area)
+    return {"id": task.pk}
+
+
+def start_hello(request, ws, d):
+    """The member's hello from Home: their words as they left them, posted by them. With first_step, the private first
+    step it was offered with is now shared, as that post."""
+    wish = " ".join(d.get("wish", "").split())[:300].rstrip(" .")
+    body = d.get("body", "").rstrip()
+    check(body.strip(), "Write your hello first.", 422)
+    if wish:
+        body += f" One thing I'd like to learn or build here is {wish}."
+    fields = request.POST.copy()
+    fields.setlist("body", [body])
+    fields.setlist("kind", ["update"])
+    request.POST = fields
+    post = community.create_post(request, ws)
+    check(post, "Check your post or wait before posting again.", 422)
+    once("post_starter", ws, "post", post.pk, key=f"post_starter:{post.pk}", detail="hello")
+    if d.get("first_step") == "1":
+        first_step.link_hello(ws, post)
+    return {"id": post.pk}
+
+
+def start_hello_skip(request, ws, d):
+    once("hello_skipped", ws, key=f"hello_skip:{ws.pk}")
+    return {}
+
+
+START = {"about": start_about, "first": start_first, "hello": start_hello, "hello-skip": start_hello_skip}
+
+
 def dispatch(request, ws, resource, write):
     d = request.POST
     route, _, rest = resource.partition("/")
@@ -503,6 +643,8 @@ def dispatch(request, ws, resource, write):
         return {}
     if route == "learning":
         return learning(ws, d, key, write)
+    if route == "home" and write and key in START:
+        return START[key](request, ws, d)
     pk = int(key or 0)
     if route == "questions":
         rows = e.Question.objects
@@ -543,17 +685,25 @@ def dispatch(request, ws, resource, write):
         member = views.memberships(ws).get(identity=ws.identity)
         info = onboarding.onboarding(member, views.profile_for(ws), ws.scope, actor=ws)
         if not write:
-            next_action = pick(ws, info)
+            made = None
+            if app_can("home_blocks"):
+                from .home import blocks
+                next_action, made = blocks(ws, info)
+            else:
+                next_action = pick(ws, info)
             if next_action and next_action["kind"] == "first-share":
                 first = first_step.can_offer(ws)
                 if first:
                     next_action["destination"] = f"draft:{first.pk}:0"
                     next_action["firstTask"] = first.pk
-            return {
+            reply = {
                 "action": next_action,
                 "steps": info["steps"],
                 "unread": notices.filter(read=None).count(),
             }
+            if made is not None:
+                reply["blocks"] = made
+            return reply
         step = next(
             (x for x in info["steps"] if x["id"] == pk and x["can_complete"]), None
         )
@@ -586,8 +736,9 @@ def dispatch(request, ws, resource, write):
             .filter(assignee=ws)
             .exclude(status="draft")
             .order_by("due", "pk")
-            .select_related(None).only("title", "status", "due", "report")[:50]
+            .select_related("cohort__version__program")[:50]
         )
+        from config.dashboard.member_pages import WEEK1_LIGHT_SUMMARY, week1_why
         # Reading Home must not start a new draft or change the next action.
         saved = {
             row.task_id: row
@@ -599,6 +750,13 @@ def dispatch(request, ws, resource, write):
             item = {"id": task.pk, "title": task.title, "status": task.status, "due": task.due}
             if task.status in drafts.WRITABLE and not task.report:
                 item["progress"] = drafts.progress(row)
+            # As the website's My work card says it: what Week 1 asks, and why start before the programme begins.
+            if drafts.form_for(task) == "week1" and drafts.light_week1():
+                item["summary"] = WEEK1_LIGHT_SUMMARY
+            started = any(str(value).strip() for value in (row.data or {}).values() if not isinstance(value, bool))
+            why = week1_why(task, started)
+            if why:
+                item["why"] = why
             items.append(item)
         return {"items": items}
     if route == "notices":
@@ -621,6 +779,15 @@ def dispatch(request, ws, resource, write):
                     )
             elif "feedback:" in notice.event_key:
                 destination = "feedback"
+            elif notice.event_key.startswith("engage:brainbreak:"):
+                # The daily Brain Break reminder: builds that draw Brain Break open today's puzzle; others open Home.
+                from . import brainbreak
+
+                destination = "brainbreak:today" if brainbreak.available(ws) else "home"
+            elif notice.event_key.startswith("community:challenge:"):
+                # A challenge's number is not a post's. Builds in the stores open a post with that number ("not found"),
+                # so send them to Community, where challenges are, until the app has a challenge screen.
+                destination = "community"
             items.append(
                 {
                     "id": notice.pk,
@@ -665,7 +832,12 @@ def dispatch(request, ws, resource, write):
                         "id": x.pk,
                         "title": x.title,
                         "starts": x.starts,
+                        "ends": x.ends,
                         "location": x.location,
+                        "about": x.description or x.purpose,
+                        "online": x.online_url,
+                        "flyer": x.flyer_url,
+                        "flyer_small": x.flyer_small_url,
                         "registered": x.registrations.filter(
                             participant=ws, confirmed=True
                         ).exists(),

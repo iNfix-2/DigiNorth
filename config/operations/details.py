@@ -134,6 +134,10 @@ def describe(workspace, kind, item):
                  ("Organiser", p.actor_name(item.created_by)), ("Reference", item.reference)]
         texts = [("Purpose", item.purpose), ("Description", item.description), ("Agenda", item.agenda),
                  ("Published summary", item.summary)]
+        if item.homepage:
+            facts.append(("Homepage", "Shown"))
+        if item.flyer:
+            links.append(("Open the flyer", item.flyer_url))
         started, managing = item.starts <= timezone.now(), p.can_manage(workspace, "meetings")
         decisions = item.decisions.all() if managing else item.decisions.filter(published=True)
         history = [("Decision", decision.text, decision.created) for decision in decisions]
@@ -356,6 +360,7 @@ def describe(workspace, kind, item):
                 history.extend(("Referral", f"{referral.member}: {referral.outcome}", referral.created)
                                for referral in item.referrals.select_related("member__identity__user").order_by("-created")[:30])
     return {"project_step": project_step, "status": status, "progress": progress, "facts": [fact for fact in facts if fact[1] not in (None, "")],
+            "flyer": (item.flyer_url, item.flyer_small_url) if kind == "meeting" and item.flyer else None,
             "texts": [text for text in texts if text[1]], "sections": sections, "related": related, "links": links,
             "actions": actions, "next_action": next_action, "history": history,
             "files": [(file.filename, reverse("operations:evidence", args=[file.pk])) for file in files]}

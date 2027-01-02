@@ -72,6 +72,13 @@
     <tbody>{% for k in mail.kinds %}<tr><th scope="row" data-label="Email">{{ k.label }}</th><td data-label="Written">{{ k.written }}</td><td data-label="Sent">{{ k.sent }}</td><td data-label="Delivered">{{ k.delivered }}</td><td data-label="Failed">{{ k.failed }}</td><td data-label="Not sent">{{ k.not_sent }}</td><td data-label="Clicked">{{ k.clicked|ratio }}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<p class="empty">{% icon "mail" %}<span>No emails to members in this period.</span></p>{% endif %}
   <p class="panel-note">{{ mail.members_emailed }} members were sent at least one email; the most any one member was sent is {{ mail.most_emails_one_member }}. {{ mail.sessions }} sessions in the period{% if mail.from_email %}, of which from an email: {% for kind, n in mail.from_email %}{{ kind }} {{ n }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.</p>
+  {% with p=mail.phone %}<h2 class="section-title">Phone alerts</h2>
+  <dl class="reply-figures bh-figures">
+    <div><dt>Members signed in on a phone</dt><dd>{{ p.phones }}</dd><small>{{ p.alerts_on }} with alerts on now.</small></div>
+    <div><dt>Asked about alerts</dt><dd>{{ p.shown }}</dd><small>members, after a post or asking to join a team; {{ p.yes }} said yes, {{ p.later }} said not now.</small></div>
+    <div><dt>Phone allowed alerts</dt><dd>{{ p.allowed }}</dd><small>{{ p.refused }} said no in the phone's own prompt; {{ p.failed }} couldn't be turned on.</small></div>
+    <div><dt>Alerts sent</dt><dd>{{ p.sent }}</dd><small>to phones in this period. Opening an alert is not tracked separately.</small></div>
+  </dl>{% endwith %}
 
 {% elif tab == "friction" %}
   <dl class="reply-figures bh-figures">
@@ -121,6 +128,22 @@
   <p class="panel-note">The background job writes a daily report after 7 am and a weekly one on Mondays. Significant problems also appear under the bell for management; nothing is emailed.</p>
   {% if reports %}<ul class="rows">{% for row in reports %}<li><a href="{% url 'behaviour-report' row.pk %}">{{ row }}</a>{% if row.alerts %}<span class="tag warn">{{ row.alerts|length }} alert{{ row.alerts|length|pluralize }}</span>{% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="empty">{% icon "file-text" %}<span>No reports yet. The first is written the morning after this goes live.</span></p>{% endif %}
+
+{% elif tab == "brainbreak" %}
+  <p class="panel-note">Members only, counted without names. Stars and minutes played are never used to judge anyone. <a href="{% url 'brainbreak:manage' %}">Brain Break settings</a></p>
+  <p class="panel-note">{% for row in bb_switches %}{{ row.label }}: <b>{{ row.on|yesno:"on,off" }}</b>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  <dl class="reply-figures bh-figures">
+    <div><dt>Members who played</dt><dd>{{ bb.players }}</dd><small>{{ bb.players_share }} of {{ bb.members }} members.</small></div>
+    <div><dt>Came back on another day</dt><dd>{{ bb.back }}</dd><small>Solved a stage on 2 or more days.</small></div>
+    <div><dt>Stages solved</dt><dd>{{ bb.solved }}</dd><small>{{ bb.solve_rate }} of {{ bb.started }} started; middle time {{ bb.median_seconds }} s; {{ bb.no_hint }} without a hint.</small></div>
+    <div><dt>Daily reminders</dt><dd>{{ bb.reminders }}</dd><small>{{ bb.by_email }} by email ({{ bb.opened_email }} opened), {{ bb.by_push }} to phones ({{ bb.opened_push }} opened). {{ bb.opted_out }} turned them off.</small></div>
+    <div><dt>Week 1 from a puzzle</dt><dd>{{ bb.week1_opened }}</dd><small>{{ bb.invited }} saw the invitation; {{ bb.week1_sent }} then handed Week 1 in.</small></div>
+    <div><dt>Asked to join a team</dt><dd>{{ bb.asked }}</dd><small>By members who played; {{ bb.with_role }} chose a role, {{ bb.accepted }} accepted.</small></div>
+    <div><dt>First team tasks</dt><dd>{{ bb.first_tasks }}</dd><small>{{ bb.answered }} answered; {{ bb.replied }} got a reply from the team.</small></div>
+  </dl>
+  <h2 class="section-title">Where people stop</h2>
+  {% if bb.stuck %}<ol class="bh-stages">{% for row in bb.stuck %}<li><b>{{ row.n }}</b><span><strong>{{ row.label }}</strong><small>started and not finished</small></span></li>{% endfor %}</ol>
+  {% else %}<p class="empty">{% icon "circle-check" %}<span>No unfinished stages in this period.</span></p>{% endif %}
 
 {% elif tab == "switches" %}
   <p class="panel-note">Each Release 1 change has its own switch, so it can be measured and turned off on its own. Changes take effect on the next page anyone opens and are written to the audit log.</p>

@@ -1,4 +1,5 @@
-{% extends "member/page.html" %}{% load ui engage %}
+{% extends "member/page.html" %}{% load ui engage static member_shell %}
+{% block extra_assets %}{% if start and problem %}<script defer src="{% static 'js/first-step.js' %}"></script>{% endif %}{% endblock %}
 {% block pagetitle %}{% endblock %}
 {% block content %}
 <div class="m-read">
@@ -7,8 +8,18 @@
     <div><span class="m-tag gold">{% icon "trophy" %}Weekly challenge</span></div>
     <h1 id="challenge-title" class="m-qtitle">{{ item.title }}</h1>
     <p class="m-copy">{{ item.brief }}</p>
-    <p class="m-subtle">{{ item.points }} points · {% if upcoming %}Starts {{ item.starts|date:"j M Y" }}{% elif open %}Closes {{ item|closes }}{% else %}Closed {{ item|closes }}{% endif %} · {{ entries|length }} {% if entries|length == 1 %}entry{% else %}entries{% endif %}</p>
+    {% if start %}<p class="m-subtle m-row m-wrap">{% icon "clock-3" %}About 2 minutes · {{ item.points }} points · {% if upcoming %}Starts {{ item.starts|date:"j M Y" }}{% elif open %}Closes {{ item|closes }}{% else %}Closed {{ item|closes }}{% endif %}</p>
+    <p class="m-small">{% if taken == 1 %}1 member has taken part so far.{% elif taken %}{{ taken }} members have taken part so far.{% elif open %}Nobody has taken part yet. Yours can be the first.{% endif %}</p>
+    {% else %}<p class="m-subtle">{{ item.points }} points · {% if upcoming %}Starts {{ item.starts|date:"j M Y" }}{% elif open %}Closes {{ item|closes }}{% else %}Closed {{ item|closes }}{% endif %} · {{ entries|length }} {% if entries|length == 1 %}entry{% else %}entries{% endif %}</p>{% endif %}
     {% if mine %}<p class="m-okay m-row">{% icon "circle-check" %}<span>You've taken part. <a href="#post-{{ mine.pk }}">View my entry</a>.</span></p>
+    {% elif open and start and problem %}{% comment %}Map one problem (switch challenge_start): the same one-sentence box as the first step on Home.{% endcomment %}
+    <form method="post" enctype="multipart/form-data" action="{{ request.path }}" class="m-flow" data-composer data-first-light="challenge-{{ item.pk }}">{% csrf_token %}
+      <fieldset class="m-flow m-chips"><legend class="m-field-legend">Which area is it in?</legend><input type="hidden" name="area" value="">
+        <div class="m-pills">{% for option in areas %}<label class="m-pill"><input type="radio" name="area" value="{{ option }}">{% area_icon option %}{{ option }}</label>{% endfor %}</div></fieldset>
+      <label class="m-field">{% if prefill %}Your first step, ready to share. Change anything you like.{% else %}Finish the sentence{% endif %}<textarea id="post-body" name="body" rows="3" maxlength="3000" required data-starter-box placeholder="Finish the sentence in your own words…">{{ prefill }}</textarea></label>
+      {% if not prefill %}{% for group in starters %}<div class="m-pills m-starters" role="group" aria-label="Start with" data-starters="who"{% if group.area %} data-area="{{ group.area }}"{% endif %}{% if not group.shown %} hidden{% endif %}>{% for tap in group.taps %}<button type="button" class="m-pill" data-fill="who" data-text="{{ tap.text }}">{{ tap.label }}</button>{% endfor %}</div>{% endfor %}{% endif %}
+      <p class="m-small m-muted">An entry is visible to members in Community.{% if can_save_only %} Not ready to share? Save it only for you: it becomes the first part of your Week 1.{% endif %}</p>
+      <div class="m-first-actions"><button type="submit" class="m-btn">{% icon "send" %}Share my entry</button>{% if can_save_only %}<button type="submit" class="m-btn outline" name="do" value="save-only">{% icon "lock" %}Save it only for me</button>{% endif %}</div></form>
     {% elif open %}<form method="post" enctype="multipart/form-data" action="{{ request.path }}" class="m-flow" data-composer>{% csrf_token %}
       <label class="m-field">Your entry<textarea id="post-body" name="body" rows="3" maxlength="3000" required placeholder="I’m interested in…"></textarea></label>
       <p class="m-small m-muted">Visible to members in Community. Your private draft stays separate.</p>

@@ -118,6 +118,8 @@ INSTALLED_APPS = [
     'config.behaviour',
     'config.learning',
     'config.mobile',
+    'config.brainbreak',
+    'config.streaming',
 ]
 
 MIDDLEWARE = [
@@ -294,3 +296,15 @@ STORAGES = {
 
 # Allow a 2 MiB PDF encoded in a native JSON request. The form validates decoded size.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024
+
+# DigiNorth Live is opt-in. Only the public websocket URL goes to clients.
+LIVEKIT_URL = environ.get("LIVEKIT_URL", "")
+LIVEKIT_API_URL = environ.get("LIVEKIT_API_URL", LIVEKIT_URL)
+LIVEKIT_API_KEY = environ.get("LIVEKIT_API_KEY", "")
+LIVEKIT_API_SECRET = environ.get("LIVEKIT_API_SECRET", "")
+LIVE_ENABLED = bool(LIVEKIT_URL and LIVEKIT_API_KEY and LIVEKIT_API_SECRET)
+
+# Opt in only after running the streaming migrations and scheduling the cleanup job.
+LIVE_CLASSROOM = environ.get('DIGINORTH_LIVE_CLASSROOM') == '1'
+LIVE_STUDENT_AUDIO = LIVE_CLASSROOM and environ.get('DIGINORTH_LIVE_STUDENT_AUDIO') == '1'
+LIVE_SLIDES = environ.get('DIGINORTH_LIVE_SLIDES') == '1'

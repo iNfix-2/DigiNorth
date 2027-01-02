@@ -22,9 +22,13 @@ from .models import Finding, Report
 
 TABS = (("overview", "Overview"), ("release1", "Release 1"), ("community", "Community"), ("communication", "Emails"),
         ("friction", "Friction"), ("journeys", "Journeys"), ("register", "Research register"), ("reports", "Reports"),
-        ("switches", "Switches"))
+        ("switches", "Switches"), ("brainbreak", "Brain Break"))
 PERIODS = (7, 14, 30)
 RELEASE = "Release 1"
+
+
+def insights_switches():
+    return ("brain_break", "bb_remind", "bb_suggest", "team_first")
 
 
 def release_finding():
@@ -70,6 +74,9 @@ def index(request):
         data.update(findings=rows, statuses=Finding.Status.choices, status=status)
     elif tab == "reports":
         data.update(reports=Report.objects.all()[:60])
+    elif tab == "brainbreak":
+        from config.brainbreak import insights
+        data.update(bb=insights.summary(start, end), bb_switches=[row for row in states() if row["key"] in insights_switches()])
     elif tab == "switches":
         from config.engage.responders import coverage
         data.update(switches=states(), coverage=coverage())

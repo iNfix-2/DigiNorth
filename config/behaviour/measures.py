@@ -267,8 +267,29 @@ def communication(start, end):
     return {"kinds": kinds, "sessions": len(found), "from_email": Counter(s["source"] for s in found if s["source"]).most_common(),
             "most_emails_one_member": max(per_member.values()) if per_member else 0,
             "members_emailed": len(per_member),
+            "phone": phone_alerts(ids, start, end),
             "note": "Opens are not tracked. Delivered means the receiving server accepted it, not that anyone read it; "
                     "a click is the only sign of reading."}
+
+
+def phone_alerts(ids, start, end):
+    """Phone alerts: phones signed in and with alerts on now; in the period, who was asked after a moment that
+    matters (a post, asking to join a team), what they said, what the phone's own prompt said, and alerts sent."""
+    from config.accounts.models import RoleAssignment
+    from config.behaviour.models import Event
+    from config.mobile.models import DeviceSession, PushReceipt
+    users = set(RoleAssignment.objects.filter(pk__in=ids).values_list("identity__user_id", flat=True))
+    now = timezone.now()
+    phones = DeviceSession.objects.filter(user_id__in=users, expires__gt=now, platform__in=("android", "ios"))
+    asked = Event.objects.filter(kind="alert_ask", workspace_id__in=ids, at__gte=start, at__lt=end)
+
+    def members(answer):
+        return asked.filter(detail__contains=f":{answer}:").values("workspace_id").distinct().count()
+
+    return {"phones": phones.values("user_id").distinct().count(),
+            "alerts_on": phones.filter(push_enabled=True).exclude(push_token="").values("user_id").distinct().count(),
+            **{answer: members(answer) for answer in ("shown", "yes", "later", "allowed", "refused", "failed")},
+            "sent": PushReceipt.objects.filter(session__user_id__in=users, sent__gte=start, sent__lt=end).count()}
 
 
 # ---- Friction and abandonment -------------------------------------------------------------------------------------------

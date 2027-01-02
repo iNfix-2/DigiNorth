@@ -1,0 +1,18 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endblock %}
+{% block crumb %}{% url "brainbreak:library" as library_url %}{% include "member/crumb.html" with url=library_url label="Brain Break" %}{% endblock %}
+{% block content %}
+<div class="bb m-flow">
+  <div class="bb-hero"><img src="{% static 'brainbreak/art/'|add:game.id|add:'.svg' %}" alt="" width="320" height="200">
+    <div class="m-flow"><p class="bb-kicker">{{ game.skill }}</p><p class="m-copy">{{ game.blurb }}</p>
+      <p class="m-small">{{ map.game.solved }} of {{ map.game.stages }} stages · {{ map.game.stars }} of {{ map.game.maxStars }} stars{% if map.game.mastered %} · Mastered{% endif %}</p>
+      <p class="m-small m-muted">{{ map.unlockRule }}</p></div></div>
+  {% for level in map.levels %}<section class="bb-level" aria-labelledby="level-{{ level.level }}">
+    <h2 id="level-{{ level.level }}">Level {{ level.level }} · {{ level.name }}</h2><p class="m-small m-muted">{{ level.goal }}</p>
+    <ol class="bb-stages" role="list">{% for row in level.stages %}<li>
+      {% if row.state == "locked" or row.state == "retired" %}<span class="bb-stage {{ row.state }}" aria-label="Stage {{ row.stage }}, {{ row.title }}: {% if row.state == 'locked' %}locked. Solve the stage before it to open it{% else %}not available{% endif %}">{% icon "lock" %}<b>{{ row.stage }}</b><span>{{ row.title }}</span></span>
+      {% else %}<a class="bb-stage {{ row.state }}" href="{% url 'brainbreak:play' game.id row.level row.stage %}?from=map" aria-label="Stage {{ row.stage }}, {{ row.title }}: {% if row.state == 'done' %}solved, {{ row.stars }} of 3 stars{% elif row.state == 'current' %}next to play{% else %}open{% endif %}">
+        {% if row.state == "done" %}{% icon "check" %}{% elif row.state == "current" %}{% icon "flag" %}{% else %}{% icon "circle-help" %}{% endif %}<b>{{ row.stage }}</b><span>{{ row.title }}</span>{% if row.stars %}<span aria-hidden="true">{% for n in "123" %}{% if forloop.counter <= row.stars %}★{% else %}☆{% endif %}{% endfor %}</span>{% endif %}</a>{% endif %}
+    </li>{% endfor %}</ol></section>{% endfor %}
+</div>
+{% endblock %}

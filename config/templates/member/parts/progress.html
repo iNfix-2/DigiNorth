@@ -1,9 +1,11 @@
 {% load ui %}<section class="m-card m-progress" aria-labelledby="m-progress-title">
   <div class="m-pair m-progress-head"><h2 id="m-progress-title">My progress</h2>{% if work.week %}<span class="m-tag">{{ work.week }}</span>{% endif %}</div>
-  <div class="m-row m-gap">
+  {% if work.one_count %}{% comment %}Switch week1_names: one count (parts written) and the parts by their tab names; no percentage ring.{% endcomment %}
+  <div><h3><a href="{{ work.url }}">{{ work.title }}</a></h3><p class="m-track">{{ work.status }}</p></div>
+  {% else %}<div class="m-row m-gap">
     <div class="m-ring{% if work.finished %} finished{% endif %}" style="--p:{{ work.percent }}" role="img" aria-label="{{ work.percent }}% drafted"><span>{{ work.percent }}%</span></div>
     <div><h3><a href="{{ work.url }}">{{ work.title }}</a></h3><p class="m-track">{{ work.status }}</p></div>
-  </div>
+  </div>{% endif %}
   <div class="m-sep"></div>
   <ol class="m-steps">{% for part in work.sections %}<li><a class="m-step{% if part.current %} current{% endif %}" href="{{ part.url }}"{% if part.current %} aria-current="step"{% endif %}>
     {% if part.complete %}<span class="complete">{% icon "check" %}<span class="visually-hidden">Complete:</span></span>{% elif part.current %}<span class="this"><i></i><span class="visually-hidden">Next:</span></span>{% else %}<span></span>{% endif %}{{ part.title }}</a></li>{% endfor %}</ol>

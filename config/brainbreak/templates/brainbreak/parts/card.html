@@ -1,0 +1,7 @@
+{% load static %}<article class="bb-card"><img src="{% static 'brainbreak/art/'|add:row.id|add:'.svg' %}" alt="" width="320" height="200" loading="lazy">
+  <h3>{{ row.title }}</h3>
+  <div class="bb-meta"><span>{{ row.skill }}</span><span>{{ row.minutes }}</span><span>{% if row.mastered %}Mastered{% else %}Level {{ row.level }} · {{ row.levelName }}{% endif %}</span></div>
+  <div class="bb-bar" role="img" aria-label="{{ row.solved }} of {{ row.stages }} stages solved"><span style="width:{% widthratio row.solved row.stages 100 %}%"></span></div>
+  <p class="m-small">{{ row.solved }} of {{ row.stages }} stages · {{ row.stars }} of {{ row.maxStars }} stars</p>
+  <a class="m-btn{% if row.started %} outline{% endif %}" href="{% url 'brainbreak:game' row.id %}">{% if row.mastered %}Replay{% elif row.started %}Resume{% else %}Play{% endif %}<span class="visually-hidden"> {{ row.title }}</span></a>
+</article>

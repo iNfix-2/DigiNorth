@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 280" fill="none">
+<defs>
+<linearGradient id="a" x2=".55" y2="1"><stop stop-color="#fef4a3"/><stop offset=".57" stop-color="#ffd35c"/><stop offset="1" stop-color="#fdac29"/></linearGradient>
+<linearGradient id="c" x2=".75" y2="1"><stop stop-color="#9ac8ff"/><stop offset="1" stop-color="#508cf3"/></linearGradient>
+<linearGradient id="b" x2=".8" y2="1"><stop stop-color="#2a83f9"/><stop offset="1" stop-color="#0049c4"/></linearGradient>
+<linearGradient id="w" x2="1" y2=".1"><stop stop-color="#d5e6ff"/><stop offset=".24" stop-color="#f6fbff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<linearGradient id="t" x2=".6" y2="1"><stop stop-color="#5bc4a3"/><stop offset="1" stop-color="#168f83"/></linearGradient>
+</defs>
+<path d="M40 178C15 139 69 62 105 56c35-5 64 10 95-3 90-39 148 21 126 104-21 83-99 94-147 89-54-7-105-15-139-68" fill="#d4e6ff"/>
+<path d="M73 147c-15-48 49-85 107-75 64 10 78-50 135-15" stroke="#a5c5fa" stroke-width="1.2" stroke-dasharray="4 5"/>
+<ellipse cx="179" cy="231" rx="144" ry="16" fill="#b2d2ff" opacity=".57"/>
+<g fill="#fff"><path d="M207 64q1-10 10-9 7-18 22-8 7 4 7 10 10-1 11 7Z"/><path d="M19 109q1-8 10-7 9-17 22 0 7 0 9 7Z"/></g>
+<g transform="rotate(-6 158 142)"><path d="M100 66h96l22 22v128a10 10 0 0 1-10 10H100a10 10 0 0 1-10-10V76a10 10 0 0 1 10-10Z" fill="#fff" stroke="#b3cefb" stroke-width="2"/>
+<path d="M196 66v22h22" fill="#d5e6ff" stroke="#b3cefb" stroke-width="2" stroke-linejoin="round"/>
+<rect x="106" y="150" width="76" height="16" rx="8" fill="#ffd35c" opacity=".75"/><g stroke="#b1c8f2" stroke-width="5" stroke-linecap="round"><path d="M110 100h62m-62 20h80m-62 38h46m-64 30h70m-70 20h44"/></g></g>
+<circle cx="220" cy="148" r="42" fill="#e3efff" fill-opacity=".75" stroke="url(#b)" stroke-width="12"/><path d="M196 128q8-12 22-13" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<path d="M249 180l34 34" stroke="#133661" stroke-width="17" stroke-linecap="round"/>
+<path d="M209 139q0-13 12-13t12 11q0 8-11 12v7" stroke="#fdac29" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="222" cy="168" r="4" fill="#fdac29"/><g stroke="#efac2b" stroke-width="4" stroke-linecap="round"><path d="m74 82-12-3m22-30-7-10m190 26 9-10m12 38 13-3"/></g>
+<g fill="#4084ff"><circle cx="60" cy="150" r="4"/><circle cx="300" cy="160" r="3"/><circle cx="278" cy="82" r="3.5"/></g>
+</svg>

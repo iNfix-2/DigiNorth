@@ -63,7 +63,7 @@
       <a class="button quiet small" href="{% url 'community-feed' %}?project={{ item.project.pk }}#post-body">{% icon "message-square" %}Post this week's update</a>
       <button type="submit" class="button quiet small">Close to new requests</button></form>{% endif %}
     {% if item.waiting %}<div id="requests"><h4>Waiting for your answer</h4><ul class="lines">{% for row in item.waiting %}<li>
-      <span><strong>{{ row.member.identity.user.get_full_name|default:row.member.identity.email }}</strong>{% if row.message %}<br><small>{{ row.message }}</small>{% endif %}<br><small>Asked {{ row.created|when }}</small></span>
+      <span><strong>{{ row.member.identity.user.get_full_name|default:row.member.identity.email }}</strong>{% if row.role %}<br><small>Role: {{ row.role }}</small>{% endif %}{% if row.message %}<br><small>{{ row.message }}</small>{% endif %}<br><small>Asked {{ row.created|when }}</small></span>
       <form method="post" class="engage-inline">{% csrf_token %}<input type="hidden" name="request" value="{{ row.pk }}">
         <button type="submit" name="op" value="accept" class="button">Say yes</button>
         <button type="submit" name="op" value="decline" class="button quiet" data-confirm="Decline this request?">Decline</button></form></li>{% endfor %}</ul></div>{% endif %}

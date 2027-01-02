@@ -1,6 +1,6 @@
 {% load ui %}<section class="m-card m-rsvp" aria-labelledby="m-meeting-title">
   <h2>Coming up</h2>
-  <a class="m-flyer" href="{{ meeting.url }}" tabindex="-1" aria-hidden="true"><span class="m-daybox">{{ meeting.month }}<b>{{ meeting.day }}</b></span></a>
+  <a class="m-flyer{% if meeting.meeting.flyer %} has-flyer{% endif %}" href="{{ meeting.url }}" tabindex="-1" aria-hidden="true">{% if meeting.meeting.flyer %}<img src="{{ meeting.meeting.flyer_small_url }}" alt="">{% endif %}<span class="m-daybox">{{ meeting.month }}<b>{{ meeting.day }}</b></span></a>
   <div class="m-eventbody">
     <h3 id="m-meeting-title"><a href="{{ meeting.url }}">{{ meeting.name }}</a></h3>
     <p class="m-row">{% icon "clock-3" %}{{ meeting.time }}</p>

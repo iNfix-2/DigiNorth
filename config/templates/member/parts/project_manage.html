@@ -1,6 +1,7 @@
 {% load ui %}<section class="m-card m-pad m-flow" id="manage" aria-labelledby="manage-title"><h2 id="manage-title">Run this project</h2>
   {% if manage.waiting %}<div class="m-stacks" id="requests"><h3>Waiting for your answer</h3>
     {% for row in manage.waiting %}<div class="m-stacks m-line" style="padding-top:12px">{% include "member/parts/person.html" with person=row.member role="Asked to join" at=row.created %}
+      {% if row.role %}<p class="m-small">Role: <b>{{ row.role }}</b></p>{% endif %}
       {% if row.message %}<p class="m-fact">{{ row.message }}</p>{% endif %}
       <form method="post" action="{% url 'open-projects' %}" class="m-actions">{% csrf_token %}<input type="hidden" name="request" value="{{ row.pk }}"><input type="hidden" name="next" value="{{ here }}">
         <button type="submit" name="op" value="accept" class="m-btn sm">Say yes</button>

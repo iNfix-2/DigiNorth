@@ -39,6 +39,12 @@
             <button type="submit" class="button quiet">Preview</button></form>{% endif %}
         </div></li>{% endfor %}</ul>
     </section>
+    <section class="panel" id="app" aria-labelledby="app-title">
+      <header class="panel-head"><h2 id="app-title">Phone app problems</h2><span class="panel-note">{{ app.count }}</span></header>
+      {% if app.problems %}<ul class="records">{% for row in app.problems %}<li><div><span class="record-main"><strong>{{ row.detail }}</strong>
+        <span class="record-facts"><span>{{ row.at|when }}</span></span></span></div></li>{% endfor %}</ul>
+      {% else %}<p class="empty">{% icon "circle-check" %}<span>No crashes or failed screens reported in this period.</span></p>{% endif %}
+    </section>
     <section class="panel" id="setup" aria-labelledby="setup-title">
       <header class="panel-head"><h2 id="setup-title">Approved but not set up</h2><span class="panel-note">{{ setup_rows|length }}</span></header>
       {% if setup_rows %}<div class="panel-body"><p>These people were approved but never chose a password, so they have never seen their dashboard. A reminder gives each one a new link that works for seven days.</p></div>

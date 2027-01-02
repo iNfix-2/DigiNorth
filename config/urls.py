@@ -7,12 +7,13 @@ from django.views.generic import RedirectView
 from config.accounts import recovery, views as accounts
 from config.dashboard.views import dashboard
 from config.operations import mail_api as mail
-from config.operations import campaigns, audience_crm
+from config.operations import campaigns, audience_crm, flyers
 from config.operations.shared_mail import mailbox
-from config.people import intake, portal, approvals, followup_queue
+from config.people import intake, portal, approvals, followup_queue, event_pages
 from django.views.generic import TemplateView
 
 urlpatterns = [
+    path("dashboard/live/", include("config.streaming.urls")),
     path(".well-known/assetlinks.json", mobile_links.android),
     path(".well-known/apple-app-site-association", mobile_links.apple),
     path('api/mobile/v1/<path:resource>', endpoint, name='mobile-v1'),
@@ -34,11 +35,21 @@ urlpatterns = [
     path("dashboard/application/", intake.checklist, name="intake-checklist"),
     path("join/apply/<slug:step>/", portal.apply, name="portal-step"),
     path("join/received/", portal.receipt, name="portal-received"),
+    path("privacy/", TemplateView.as_view(template_name="portal/privacy.html"), name="privacy"),
+    path("delete-account/", TemplateView.as_view(template_name="portal/delete_account.html"), name="delete-account"),
     path("join/participation/", TemplateView.as_view(template_name="portal/policies.html"), name="portal-policies"),
     path("people/community-applications/", portal.queue, name="portal-queue"),
     path("people/community-applications/activity/<uuid:reference>/", portal.activity_history, name="registration-activity"),
     path("people/community-applications/<int:pk>/", portal.detail, name="portal-detail"),
     path("people/community-applications/<int:pk>/proposal/", portal.attachment, name="portal-attachment"),
+    path("events/flyer/<uuid:key>/<slug:size>.webp", flyers.picture, name="meeting-flyer"),
+    path("events/flyer/<uuid:key>/share.jpg", flyers.share_picture, name="meeting-flyer-share"),
+    path("homebrew/", event_pages.page, {"slug": "homebrew"}, name="homebrew"),
+    path("events/<slug:slug>/", event_pages.page, name="event-page"),
+    path("events/<slug:slug>/calendar.ics", event_pages.calendar, name="event-calendar"),
+    path("events/<slug:slug>/you/<uuid:key>/", event_pages.guest, name="event-guest"),
+    path("events/<slug:slug>/you/<uuid:key>/calendar.ics", event_pages.guest_calendar, name="event-guest-calendar"),
+    path("dashboard/events/<slug:slug>/", event_pages.registrations, name="event-registrations"),
     path("", portal.landing, name="index"),
     path("login/", accounts.sign_in, name="login"),
     path("login/reset/", recovery.reset_request, name="password-reset"),
@@ -90,5 +101,6 @@ urlpatterns = [
     path("", include("config.learning.urls")),
     path("", include("config.behaviour.urls")),
     path("", include("config.guide.urls")),
+    path("", include("config.brainbreak.urls")),
     path("", include("config.operations.urls")),
 ]

@@ -31,6 +31,9 @@ class Release1Tests(TestCase):
         from config.behaviour.features import set_feature
         # Home before Easy start's hello (its switch-off path); test_easystart covers the hello.
         set_feature("say_hello", False)
+        # The plan's first win and Week 1 next step (switches first_win, week1_next) are tested in test_plan; these cover the paths before them.
+        set_feature("first_win", False)
+        set_feature("week1_next", False)
         cls.member = workspace("r1member", Role.MEMBER, Scope.ECOSYSTEM)
         cls.peer = workspace("r1peer", Role.MEMBER, Scope.ECOSYSTEM)
         cls.manager = workspace("r1manager", Role.MANAGEMENT, Scope.ECOSYSTEM)

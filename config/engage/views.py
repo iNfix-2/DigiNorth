@@ -124,6 +124,8 @@ def stop(request, token):
         workspace_id, kind = found
     except (ValueError, TypeError):
         raise Http404
+    if kind == "pause":
+        return pause(request, token, workspace_id)
     if kind not in Email.Kind.values:
         raise Http404
     noun = dict(Email.Kind.choices)[kind].lower()
@@ -139,6 +141,29 @@ def stop(request, token):
     else:
         state, message = f"Stop the “{noun}” email?", "You can turn it back on from this page at any time."
     return render(request, "engage/stop.html", {"state": state, "message": message, "done": done, "token": token})
+
+
+# "Pause my emails" (the plan's fix 6b): everything but the weekly summary stops, until they turn it back on here. Reminders
+# about their own tasks and meetings are separate and still arrive. The same opt-out rows as "Stop", one per kind.
+PAUSED = (Email.Kind.QUIET, Email.Kind.REPLIES, Email.Kind.NEWS, Email.Kind.ALERT, Email.Kind.PERSONAL)
+
+
+def pause(request, token, workspace_id):
+    if request.method == "POST" and request.POST.get("again"):
+        Unsubscribe.objects.filter(workspace_id=workspace_id, kind__in=PAUSED).delete()
+    elif request.method == "POST":
+        for kind in PAUSED:
+            Unsubscribe.objects.get_or_create(workspace_id=workspace_id, kind=kind)
+    done = Unsubscribe.objects.filter(workspace_id=workspace_id, kind__in=PAUSED).count() == len(PAUSED)
+    if done:
+        state, message = "Paused", "You’ll only get the weekly summary, and reminders about your own tasks and meetings. Come back whenever suits you."
+    elif request.method == "POST":
+        state, message = "Your emails are back on", "We’ll send you DigiNorth emails again."
+    else:
+        state, message = "Pause your DigiNorth emails?", ("You’ll still get the weekly summary, and reminders about your own tasks and meetings. "
+                                                          "You can turn the rest back on from this page at any time.")
+    return render(request, "engage/stop.html", {"state": state, "message": message, "done": done, "token": token,
+                                                "go": "Pause my emails", "back": "Turn my emails back on"})
 
 
 def stop_intake(request, token, intake_id):
@@ -326,13 +351,16 @@ def engagement(request):
              ("Active minutes per visitor", total_minutes // len(visitors) if visitors else 0, "timer", ""),
              ("Visits from these emails", from_email, "mail", ""),
              ("Away for 7 days or more", len(away), "circle-alert", "?show=away&period=" + period)]
+    from config.mobile.activity import summary
+    app = summary(since, list(by_id))
+    stats.append(("Members who used the phone app", app["members"], "users", ""))
     first_visit = Visit.objects.order_by("started").values_list("started", flat=True).first()
     return render(request, "engage/engagement.html", {
         **context, "heading": "Engagement", "active_nav": "Insights", "operations_page": True,
         "intro": "Who comes to DigiNorth, how long they stay and what brings them back.",
         "period": period, "metrics": stats, "chart": chart, "top_pages": top_pages, "rows": rows, "show": show,
         "kinds": kinds, "setup_rows": setup_rows, "can_remind": can_remind, "first_visit": first_visit,
-        "preview_people": people,
+        "preview_people": people, "app": app,
     })
 
 
@@ -422,5 +450,29 @@ def open_notice(request, pk):
     if item.kind in p.KINDS and p.records(workspace, item.kind).filter(pk=item.target).exists():
         if item.kind == "member" and local:
             return redirect(item.link)
+        if item.kind == "task":
+            # A member's own task opens their writing page (switch work_links); everyone else gets the record page.
+            from .drafts import member_task_link
+            url = member_task_link(workspace, p.records(workspace, "task").get(pk=item.target))
+            if url:
+                return redirect(url)
         return redirect("operations:detail", kind=item.kind, pk=item.target)
     return redirect("operations:inbox")
+
+
+@login_required
+@require_POST
+def home_tap(request):
+    """Switch for_you_today: which Home block someone tapped. Only the block's name is kept, never what is in it."""
+    from config.behaviour.features import for_web
+    from config.behaviour.models import Event
+    from config.behaviour.record import once
+    from config.dashboard.member_home import HOME_BLOCKS
+    context = workspace_context(request)
+    block = request.POST.get("block", "")
+    if context is None or not for_web("for_you_today") or block not in HOME_BLOCKS:
+        return JsonResponse({"error": "Not recorded"}, status=400)
+    workspace = context["workspace"]
+    if Event.objects.filter(kind="home_tap", workspace=workspace, at__gte=timezone.now() - timedelta(hours=1)).count() < 60:
+        once("home_tap", workspace, "home", None, detail=block)
+    return JsonResponse({"ok": True})

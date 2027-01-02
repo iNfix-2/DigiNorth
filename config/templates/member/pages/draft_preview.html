@@ -28,6 +28,8 @@
       {% for item in section.items %}{% if item.value %}<div><b class="m-small">{{ item.label }}</b>{% include "member/parts/reply_note.html" %}<p class="m-copy">{{ item.value }}</p></div>{% endif %}{% endfor %}</div>{% endfor %}
     {% if link %}<div><b class="m-small">Link</b><p><a href="{{ link }}" target="_blank" rel="noopener">{{ link }}</a></p></div>{% endif %}
     {% if state == "approved" %}<p class="m-okay">{% if review %}{{ review.reviewer.identity.user.first_name }} verified this work.{% else %}This work is approved.{% endif %} You can now add a summary to your portfolio.</p>
+      {% comment %}An approval can come with a suggestion, so the reviewer's words show here too, not only when work comes back.{% endcomment %}
+      {% if review and review.feedback.strip %}<div class="m-note" id="feedback"><b class="m-small">{{ review.reviewer.identity.user.first_name|default:"Your reviewer" }}’s note</b><p class="m-copy">{{ review.feedback|linebreaksbr }}</p></div>{% endif %}
       {% if in_portfolio %}<a class="m-link" href="{% url 'portfolio' %}">{% icon "briefcase-business" %}In your portfolio</a>{% else %}<a class="m-btn soft wide" href="{% url 'portfolio' %}?add=work&amp;id={{ task.pk }}">{% icon "plus" %}Add to portfolio</a>{% endif %}
     {% elif state == "waiting" %}<p class="m-note">{% if reviewer %}{{ reviewer }} is reviewing it.{% else %}The team will review it.{% endif %} You'll get a notice when they reply. You don't need to submit again.</p>
       <a class="m-link" href="{% url 'community-feed' %}?show=answer">{% icon "messages-square" %}Help another member while you wait</a>{% endif %}

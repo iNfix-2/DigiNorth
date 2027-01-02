@@ -86,6 +86,21 @@ def my_projects(workspace):
                          Q(roster__participant=workspace, roster__ended=None)).distinct().order_by("title")
 
 
+# Switch reply_starters: taps under the reply box that start a sentence for the member to finish. Never a whole reply.
+REPLY_STARTERS = (("Welcome! I’m also…", "Welcome! I’m also "), ("I’ve seen this at…", "I’ve seen this at "),
+                  ("Have you tried…", "Have you tried "), ("One question:…", "One question: "))
+
+
+def duty_list(workspace):
+    from .responders import duty_list as rows
+    return rows(workspace)
+
+
+def reply_starters():
+    from config.behaviour.features import for_web
+    return [{"label": label, "text": text} for label, text in REPLY_STARTERS] if for_web("reply_starters") else []
+
+
 def tell(workspace, key, title, body, link, target=0):
     """A notice in DigiNorth (the bell and Notifications). Community notices never send an email on their own."""
     if not workspace.active:
@@ -174,7 +189,8 @@ def feed_rows(workspace, rows):
     ids = list(rows.values_list("pk", flat=True))
     visible_comments = Comment.objects.select_related("author__identity__user")
     if not can_moderate(workspace):
-        visible_comments = visible_comments.filter(hidden=None)
+        from config.mobile.safety import apart
+        visible_comments = apart(visible_comments.filter(hidden=None), workspace)
     found = (Post.objects.filter(pk__in=ids).select_related("author__identity__user", "project", "challenge")
              .annotate(cheer_count=Count("cheers", distinct=True))
              .prefetch_related(Prefetch("comments", queryset=visible_comments, to_attr="shown_comments")).defer("image"))
@@ -263,6 +279,30 @@ def starter(workspace):
     return {"kind": "meeting", "item": meeting} if meeting else None
 
 
+def pick_filter(asked):
+    """The filter a link or the app asked for, or None if it isn't one."""
+    show = ALIASES.get(asked, asked)
+    return show if show in dict(FILTERS) else None
+
+
+def feed_query(workspace, show):
+    """One filter of the feed in the website's order, for the website and the phone app alike.
+
+    Returns (rows, thin, quiet): thin means For you had too little and shows everything; quiet means nobody else has
+    posted for a week, when the feed offers a real question or the next meeting instead of inventing posts."""
+    everything = P.posts_for(workspace)
+    rows = {"foryou": lambda: for_you(workspace, everything), "answer": lambda: needs_answer(workspace, everything),
+            "projects": lambda: everything.filter(kind=Post.Kind.PROJECT), "challenges": lambda: everything.filter(challenge__isnull=False),
+            "mine": lambda: everything.filter(author=workspace)}.get(show, lambda: everything)()
+    thin = show == "foryou" and rows.count() < 3
+    if thin:
+        rows = everything
+    ordered = (rows.order_by("-pinned", "-created", "-pk") if show in ("all", "foryou") else
+               rows.order_by(models_kind_first(), "-created", "-pk") if show == "answer" else rows.order_by("-created", "-pk"))
+    quiet = not everything.filter(created__gte=timezone.now() - timedelta(days=7)).exclude(author=workspace).exists()
+    return ordered, thin, quiet
+
+
 # Easy start (switch post_starters): taps above the post box that fill in a sentence to finish. The words are the
 # member's to change; the starter name is only recorded to see which ones help people post.
 STARTERS = {
@@ -308,25 +348,19 @@ def feed(request):
             if used in STARTERS:
                 from config.behaviour.record import once
                 once("post_starter", workspace, "post", post.pk, key=f"post_starter:{post.pk}", detail=used)
+            if used == "hello" and request.POST.get("first_step") == "1":
+                # First win: the hello was offered with their private first step in it, so that step is now shared.
+                from .first_step import link_hello
+                link_hello(workspace, post)
             messages.success(request, "Posted. People will see it on the feed, and you'll get a notice when someone replies.")
             return redirect(reverse("community-feed") + f"#post-{post.pk}")
         return redirect(request.POST.get("back") if request.POST.get("back") == reverse("dashboard") else "community-feed")
-    asked = request.GET.get("show", "")
-    show = ALIASES.get(asked, asked)
-    if show not in dict(FILTERS):
+    show = pick_filter(request.GET.get("show", ""))
+    if show is None:
         show = request.session.get("feed_show") if request.session.get("feed_show") in dict(FILTERS) else "foryou"
     else:
         request.session["feed_show"] = show   # the feed opens on the member's last choice next time
-    everything = P.posts_for(workspace)
-    rows = {"foryou": lambda: for_you(workspace, everything), "answer": lambda: needs_answer(workspace, everything),
-            "projects": lambda: everything.filter(kind=Post.Kind.PROJECT), "challenges": lambda: everything.filter(challenge__isnull=False),
-            "mine": lambda: everything.filter(author=workspace)}.get(show, lambda: everything)()
-    thin = show == "foryou" and rows.count() < 3
-    if thin:
-        rows = everything
-    ordered = (rows.order_by("-pinned", "-created", "-pk") if show in ("all", "foryou") else
-               rows.order_by(models_kind_first(), "-created", "-pk") if show == "answer" else rows.order_by("-created", "-pk"))
-    quiet = not everything.filter(created__gte=timezone.now() - timedelta(days=7)).exclude(author=workspace).exists()
+    ordered, thin, quiet = feed_query(workspace, show)
     page = Paginator(ordered, PAGE_SIZE).get_page(request.GET.get("page"))
     projects = list(my_projects(workspace))
     chosen = request.GET.get("project", "")
@@ -340,6 +374,7 @@ def feed(request):
         "intro": "Share what you're working on, ask for help and cheer each other on.",
         "posts": feed_rows(workspace, page.object_list), "page": page, "show": show, "filters": FILTERS, "thin": thin,
         "starter": starter(workspace) if quiet or not page.object_list else None,
+        "duty": duty_list(workspace),
         "projects": projects, "chosen_project": int(chosen) if chosen.isdecimal() else None,
         "my_initials": initials(P.name_of(workspace)), "my_photo": workspace.identity_id in photo_owners([workspace.identity_id]),
     })
@@ -385,14 +420,46 @@ def add_reply(post, workspace, body):
     for earlier in post.comments.exclude(author=workspace).filter(hidden=None).select_related("author"):
         others.setdefault(earlier.author_id, earlier.author)
     from .models import Dismissal
+    from config.mobile.safety import blocked_pair
     muted = set(Dismissal.objects.filter(kind="mute", target=post.pk).values_list("member_id", flat=True))
     for person in others.values():
-        if person.pk in muted:
+        if person.pk in muted or blocked_pair(person, workspace):
             continue
         mine = person.pk == post.author_id
         tell(person, f"community:comment:{comment.pk}:{person.pk}", f"{who} replied to {'your post' if mine else 'a post you replied to'}",
              snippet, here, target=post.pk)
     return comment
+
+
+def mark_useful(post, workspace, comment, on):
+    """The person who asked says a reply helped (or takes it back). That confirmation is what counts as a useful answer.
+    Returns True when the reply is now marked. Used by the website and the phone app."""
+    if post.author_id != workspace.pk or comment.author_id == workspace.pk:
+        raise PermissionDenied
+    if bool(comment.useful) != bool(on):
+        comment.useful = timezone.now() if on else None
+        comment.save(update_fields=["useful"])
+        if comment.useful:
+            from . import participation
+            participation.record(comment.author, "useful", "comment", comment.pk, at=comment.created, key=f"useful:{comment.pk}")
+            tell(comment.author, f"engage:useful:{comment.pk}", f"{P.name_of(workspace)} found your reply useful",
+                 " ".join(comment.body.split())[:140], reverse("community-post", args=[post.pk]) + f"#comment-{comment.pk}",
+                 target=post.pk)
+    return bool(comment.useful)
+
+
+def cheer(post, workspace, on):
+    """Cheer a post or take the cheer back. The author is told once, as on the website, and never about their own."""
+    if not on:
+        Cheer.objects.filter(post=post, member=workspace).delete()
+        return
+    try:
+        Cheer.objects.get_or_create(post=post, member=workspace)
+    except IntegrityError:
+        pass
+    if post.author_id != workspace.pk:
+        tell(post.author, f"community:cheer:{post.pk}:{workspace.pk}", f"{P.name_of(workspace)} cheered your post",
+             " ".join(post.body.split())[:140], reverse("community-post", args=[post.pk]), target=post.pk)
 
 
 @login_required
@@ -421,21 +488,16 @@ def act(request):
         if Comment.objects.filter(author=workspace, created__gte=timezone.now() - timedelta(hours=1)).count() >= COMMENTS_PER_HOUR:
             messages.error(request, "That's a lot of replies in one hour. Please wait a little before replying again.")
             return back_to(request, here)
+        starts = {text.strip() for _, text in REPLY_STARTERS}
+        if reply_starters() and body in starts:
+            messages.error(request, "Finish the sentence in your own words, then post it.")
+            return back_to(request, here)
+        first = reply_starters() and post.author_id != workspace.pk and not post.comments.exclude(author_id=post.author_id).exists()
         comment = add_reply(post, workspace, body)
-        messages.success(request, "Reply posted.")
+        messages.success(request, f"Thanks. {P.name_of(post.author)} will get a notice that you replied." if first else "Reply posted.")
         return back_to(request, here + f"#comment-{comment.pk}")
     if op == "cheer":
-        row = Cheer.objects.filter(post=post, member=workspace).first()
-        if row:
-            row.delete()
-        else:
-            try:
-                Cheer.objects.create(post=post, member=workspace)
-            except IntegrityError:
-                pass
-            if post.author_id != workspace.pk:
-                tell(post.author, f"community:cheer:{post.pk}:{workspace.pk}", f"{P.name_of(workspace)} cheered your post",
-                     " ".join(post.body.split())[:140], here, target=post.pk)
+        cheer(post, workspace, not Cheer.objects.filter(post=post, member=workspace).exists())
         return back_to(request, here)
     if op in ("mute", "unmute"):
         from .models import Dismissal
@@ -449,15 +511,7 @@ def act(request):
     if op == "useful":
         # The person who asked says a reply helped. That confirmation is what counts as a useful answer.
         comment = get_object_or_404(post.comments.filter(hidden=None), pk=comment_pk)
-        if post.author_id != workspace.pk or comment.author_id == workspace.pk:
-            raise PermissionDenied
-        comment.useful = None if comment.useful else timezone.now()
-        comment.save(update_fields=["useful"])
-        if comment.useful:
-            from . import participation
-            participation.record(comment.author, "useful", "comment", comment.pk, at=comment.created, key=f"useful:{comment.pk}")
-            tell(comment.author, f"engage:useful:{comment.pk}", f"{P.name_of(workspace)} found your reply useful",
-                 " ".join(comment.body.split())[:140], here + f"#comment-{comment.pk}", target=post.pk)
+        if mark_useful(post, workspace, comment, not comment.useful):
             messages.success(request, "Marked as useful. They'll be told.")
         return back_to(request, here + f"#comment-{comment.pk}")
     if op == "delete":
@@ -678,8 +732,18 @@ def challenge(request, pk):
         if not item.is_open(now):
             messages.error(request, "This challenge is closed, so it can't take new entries.")
             return redirect("challenge", pk=item.pk)
+        if request.POST.get("do") == "save-only" and problem_challenge(item):
+            # Map one problem, "Save it only for me": the first step, private, with no entry yet.
+            from .first_step import first_step as save_step
+            request.POST = request.POST.copy()
+            for name, value in (("who", request.POST.get("body", "")), ("light", "1"), ("audience", "private")):
+                request.POST[name] = value
+            return save_step(request)
         post = create_post(request, workspace, challenge=item)
         if post:
+            if problem_challenge(item):
+                from .first_step import adopt_entry
+                adopt_entry(workspace, post, request.POST.get("area", ""))
             messages.success(request, f"You're in! +{item.points} points. Your entry is on the feed for everyone to see.")
             return redirect(reverse("challenge", args=[item.pk]) + f"#post-{post.pk}")
         return redirect("challenge", pk=item.pk)
@@ -691,9 +755,33 @@ def challenge(request, pk):
                    .exclude(comments__author=workspace).select_related("author__identity__user").order_by("created").first())
     return render(request, page_for(context, "challenge"), {
         **context, **sidebar(workspace), "heading": item.title, "tabs": tabs("challenges", workspace), "intro": "",
+        **challenge_start(workspace, item),
         "item": item, "entries": entries, "mine": mine, "open": item.is_open(now), "upcoming": item.starts > now, "waiting": waiting,
         "my_initials": initials(P.name_of(workspace)), "my_photo": workspace.identity_id in photo_owners([workspace.identity_id]),
     })
+
+
+def problem_challenge(item):
+    """'Map one problem' uses the same one-sentence box as the first step on Home."""
+    return item.title.strip().lower().startswith("map one problem")
+
+
+def challenge_start(workspace, item):
+    """Switch challenge_start (website): the true number of members who took part, and for 'Map one problem' the
+    first step's area chips and starters, with their saved first step ready to share."""
+    from config.behaviour.features import for_web
+    if not for_web("challenge_start"):
+        return {"start": False}
+    taken = (Post.objects.filter(challenge=item, hidden=None).exclude(author__identity__development_only=True)
+             .values("author").distinct().count())
+    found = {"start": True, "taken": taken, "problem": False}
+    if problem_challenge(item):
+        from . import first_step as fs
+        from .models import FirstStep
+        step = FirstStep.objects.filter(workspace=workspace).first()
+        found.update({"problem": True, **fs.light_form(workspace), "can_save_only": bool(fs.can_offer(workspace)),
+                      "prefill": fs.first_words(workspace, step) if step else ""})
+    return found
 
 
 class ChallengeForm(forms.ModelForm):
@@ -766,6 +854,11 @@ def announce(item, now=None):
             return 0
         people = P.people(row.created_by).values_list("pk", flat=True)
         link = reverse("challenge", args=[row.pk])
+        from config.behaviour.features import feature
+        if feature("challenge_start"):
+            # The plan's fix 6a: 77 challenge notices were sent and 9 opened. The weekly email's "This week's challenge"
+            # and the activity list on Home already show it, so no notice for everyone.
+            people = []
         m.Notice.objects.bulk_create([
             m.Notice(workspace_id=pk, module="community", kind="community", target=row.pk, event_key=f"community:challenge:{row.pk}",
                      title=f"New challenge: {row.title}"[:160], body=f"Take part by {last_day(row)} for {row.points} points.",

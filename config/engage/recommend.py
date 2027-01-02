@@ -81,6 +81,24 @@ def recommend(workspace, limit=3, now=None):
     return found[:limit]
 
 
+def choose_for(workspace, project, op):
+    """Save a project for later (save, unsave), or say a suggestion is not for me (dismiss). Returns what to tell them.
+    Used by the website and the phone app."""
+    if op == "save":
+        Dismissal.objects.get_or_create(member=workspace, kind="saved", target=project.pk)
+        return f"Saved {project.title}. It stays on Projects to join for when you're ready."
+    if op == "unsave":
+        Dismissal.objects.filter(member=workspace, kind="saved", target=project.pk).delete()
+        return ""
+    if op == "dismiss":
+        row, created = Dismissal.objects.get_or_create(member=workspace, kind="project", target=project.pk)
+        if not created:
+            row.created = timezone.now()
+            row.save(update_fields=["created"])
+        return f"We won't suggest {project.title} again unless you change your interests."
+    return ""
+
+
 @login_required
 @require_POST
 def choose(request):
@@ -91,17 +109,8 @@ def choose(request):
     workspace = context["workspace"]
     from .projects import scoped_projects
     project = get_object_or_404(scoped_projects(workspace), pk=request.POST.get("project"))
-    op = request.POST.get("op")
-    if op == "save":
-        Dismissal.objects.get_or_create(member=workspace, kind="saved", target=project.pk)
-        messages.success(request, f"Saved {project.title}. It stays on Projects to join for when you're ready.")
-    elif op == "unsave":
-        Dismissal.objects.filter(member=workspace, kind="saved", target=project.pk).delete()
-    elif op == "dismiss":
-        row, created = Dismissal.objects.get_or_create(member=workspace, kind="project", target=project.pk)
-        if not created:
-            row.created = timezone.now()
-            row.save(update_fields=["created"])
-        messages.success(request, f"We won't suggest {project.title} again unless you change your interests.")
+    said = choose_for(workspace, project, request.POST.get("op"))
+    if said:
+        messages.success(request, said)
     target = request.POST.get("next", "")
     return redirect(target if target.startswith("/") and not target.startswith("//") else reverse("dashboard"))

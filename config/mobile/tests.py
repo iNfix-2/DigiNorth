@@ -1,3 +1,4 @@
+import time
 from datetime import timedelta
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -130,6 +131,30 @@ class Mobile(TestCase):
         self.assertEqual(ApplicantIntake.objects.count(), 1)
         self.assertEqual(c.get("/dashboard/application/").status_code, 200)
 
+    def test_phone_stays_signed_in_while_it_is_used(self):
+        row = DeviceSession.objects.get(user=self.member.identity.user)
+        days = lambda: (DeviceSession.objects.get(pk=row.pk).expires - timezone.now()) / timedelta(days=1)
+        self.assertAlmostEqual(days(), 30, delta=0.01)
+        # Used near the end: 30 days again. A session from before this change is renewed the same way.
+        DeviceSession.objects.filter(pk=row.pk).update(expires=timezone.now() + timedelta(hours=2))
+        self.api(self.a, "me")
+        self.assertAlmostEqual(days(), 30, delta=0.01)
+        # Not used for 30 days: signed out, and using it then does not bring it back.
+        DeviceSession.objects.filter(pk=row.pk).update(expires=timezone.now() - timedelta(seconds=1))
+        self.api(self.a, "me", status=401)
+        self.assertLess(days(), 0)
+        # Browsers keep the short, fixed limit.
+        self.api(Client(), "login", {"email": self.mentor.identity.email, "password": "unused-test-password", "platform": "web"})
+        web = DeviceSession.objects.get(platform="web")
+        self.assertLess(web.expires, timezone.now() + timedelta(hours=12, seconds=1))
+        web.renew(timezone.now() + timedelta(hours=6))
+        self.assertLess(web.expires, timezone.now() + timedelta(hours=12, seconds=1))
+        # A new password still signs every phone out.
+        user = self.lead.identity.user
+        user.set_password("another-test-password")
+        user.save()
+        self.api(self.c, "me", status=401)
+
     def test_auth_and_revocation(self):
         c = Client()
         c.force_login(self.member.identity.user)
@@ -144,6 +169,8 @@ class Mobile(TestCase):
         self.api(self.b, "work", status=403)
 
     def test_home_first_step_private_and_web_resume(self):
+        from config.behaviour.features import set_feature
+        set_feature("first_win", False)   # the web resume before the plan's first win; test_plan covers the offer to share
         self.task.due = timezone.now() + timedelta(days=8)
         self.task.save()
         action = self.api(self.a, "home")["action"]
@@ -487,6 +514,223 @@ class Mobile(TestCase):
             self.api(self.a, f"notices/{notice.pk}", {})
             self.assertTrue(m.Notice.objects.get(pk=notice.pk).read)
 
+    def test_report_block_and_unblock(self):
+        from config.engage import community, points
+
+        ours = e.Post.objects.create(author=self.member, body="My own post")
+        theirs = e.Post.objects.create(author=self.mentor, body="Something unkind")
+        reply = e.Comment.objects.create(post=ours, author=self.mentor, body="An unkind reply")
+        shown = lambda c: [x["id"] for x in self.api(c, "posts")["items"]]
+        self.assertIn(theirs.pk, shown(self.a))
+
+        self.api(self.a, "report", {"kind": "post", "id": theirs.pk, "reason": "nonsense"}, 422)
+        self.api(self.a, "report", {"kind": "post", "id": ours.pk, "reason": "scam"}, 422)
+        self.api(self.a, "report", {"kind": "post", "id": theirs.pk, "reason": "child", "details": "Please look"})
+        mail = m.SharedMail.objects.get()
+        self.assertEqual((mail.folder, mail.address, mail.unread), ("inbox", self.member.identity.email, True))
+        self.assertTrue(mail.subject.startswith("URGENT"))
+        for part in ("Something unkind", "Please look", self.mentor.identity.email):
+            self.assertIn(part, mail.body)
+
+        self.api(self.a, "block", {"kind": "comment", "id": reply.pk})
+        self.assertNotIn(theirs.pk, shown(self.a))
+        self.assertNotIn(ours.pk, shown(self.b))
+        self.assertIn(ours.pk, shown(self.c))
+        thread = self.api(self.a, f"posts/{ours.pk}")["items"][0]
+        self.assertEqual((thread["count"], thread["comments"]), (0, []))
+        self.api(self.b, f"posts/{ours.pk}/reply", {"body": "Still here"}, 404)
+        # The website's feed follows the same choice, and the team still sees everything.
+        self.assertFalse(points.posts_for(self.member).filter(pk=theirs.pk).exists())
+        self.assertEqual(community.feed_rows(self.member, points.posts_for(self.member).filter(pk=ours.pk))[0].shown_comments, [])
+        self.assertTrue(points.posts_for(self.staff).filter(pk=theirs.pk).exists())
+        # Two people in someone else's conversation aren't told about each other's replies.
+        open_post = e.Post.objects.create(author=self.lead, body="Open question")
+        community.add_reply(open_post, self.member, "First reply")
+        later = community.add_reply(open_post, self.mentor, "Second reply")
+        self.assertFalse(m.Notice.objects.filter(workspace=self.member, event_key__startswith=f"community:comment:{later.pk}:").exists())
+        self.assertTrue(m.Notice.objects.filter(workspace=self.lead, event_key__startswith=f"community:comment:{later.pk}:").exists())
+
+        rows = self.api(self.a, "blocks")["items"]
+        self.assertEqual(len(rows), 1)
+        self.api(self.b, "unblock", {"id": rows[0]["id"]})
+        self.assertNotIn(theirs.pk, shown(self.a))
+        self.api(self.a, "unblock", {"id": rows[0]["id"]})
+        self.assertIn(theirs.pk, shown(self.a))
+
+    def test_blocking_ends_a_mentorship_without_saying_why(self):
+        program = ProgramReference.objects.create(scope=self.scope, name="Safety")
+        version = m.ProgramVersion.objects.create(program=program, number=1, active=True, objectives="Build.")
+        track = m.Track.objects.create(version=version, name="Safety")
+        asked = l.MentorshipRequest.objects.create(learner=self.member, track=track, goal="Build")
+        match = l.Mentorship.objects.create(request=asked, mentor=self.mentor, learner=self.member,
+                                            proposed_by=self.staff, status="active", started=timezone.now())
+        self.api(self.c, "block", {"kind": "mentorship", "id": match.pk}, 404)
+        self.api(self.a, "block", {"kind": "mentorship", "id": match.pk})
+        match.refresh_from_db()
+        self.assertEqual((match.status, match.end_reason), ("ended", ""))
+        self.assertFalse(m.Notice.objects.filter(workspace=self.mentor, body__icontains="block").exists())
+        asked.status = "waiting"
+        asked.save()
+        with self.assertRaisesMessage(s.Refused, "can't be matched"):
+            s.propose(self.staff, asked, self.mentor)
+
+    def test_account_deletion_request(self):
+        self.api(self.a, "account/delete", {"confirm": "no"}, 422)
+        self.api(self.a, "me")
+        self.api(self.a, "account/delete", {"confirm": "yes", "reason": "Moving on"})
+        self.assertFalse(DeviceSession.objects.filter(user=self.member.identity.user).exists())
+        self.api(self.a, "me", status=401)
+        self.api(self.b, "me")
+        mail = m.SharedMail.objects.get()
+        self.assertIn("delete my account", mail.subject)
+        self.assertIn("Moving on", mail.body)
+        again = self.login(self.member.identity.email)
+        self.api(again, "account/delete", {"confirm": "yes"})
+        self.assertEqual(m.SharedMail.objects.count(), 1)
+
+    def test_public_privacy_and_deletion_pages(self):
+        for path, words in (("/privacy/", "Privacy policy"), ("/delete-account/", "Delete your DigiNorth account")):
+            page = Client().get(path)
+            self.assertContains(page, words)
+            self.assertContains(page, "admin@diginorth.net")
+
+    def test_push_check_delivers_nothing_and_hides_key_details(self):
+        import os
+        import sys
+        from io import StringIO
+        from unittest.mock import MagicMock
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        firebase = MagicMock()
+        firebase.get_app.return_value.project_id = "test-project"
+        send = firebase.messaging.send
+        self.api(self.a, "device", {"token": "fictional-test-token"})
+        modules = {"firebase_admin": firebase, "firebase_admin.messaging": firebase.messaging}
+        with patch.dict(sys.modules, modules), patch.dict(os.environ, {"GOOGLE_APPLICATION_CREDENTIALS": __file__}):
+            out = StringIO()
+            call_command("mobile_push", check=True, stdout=out)
+            self.assertIn("test-project. Nothing was delivered. Android phones with notifications on: 1.", out.getvalue())
+            self.assertEqual(send.call_count, 1)
+            self.assertIs(send.call_args.kwargs["dry_run"], True)
+            send.side_effect = RuntimeError("private detail")
+            with self.assertRaises(CommandError) as failed:
+                call_command("mobile_push", check=True, stdout=out)
+            self.assertNotIn("private", str(failed.exception))
+            os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = __file__ + ".missing"
+            with self.assertRaisesMessage(CommandError, "cannot be read"):
+                call_command("mobile_push", check=True, stdout=out)
+
+    def test_apple_key_is_checked_and_its_token_reused(self):
+        import os
+        import sys
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        from django.core.management.base import CommandError
+        from config.mobile.management.commands import mobile_push as push
+
+        def answer(status, reason=""):
+            return SimpleNamespace(status_code=status, json=lambda: {"reason": reason}, raise_for_status=lambda: None)
+
+        with patch.dict(os.environ, {name: "" for name in push.APPLE}):
+            self.assertIn("iPhone is not set up", push.apple_check())
+        with tempfile.TemporaryDirectory() as folder:
+            key = Path(folder) / "key.p8"
+            key.write_text("fictional")
+            signer, web = MagicMock(), MagicMock()
+            signer.encode.side_effect = ["first", "second"]
+            post = web.Client.return_value.__enter__.return_value.post
+            settings = {"APNS_TEAM_ID": "TEAM", "APNS_KEY_ID": "KEY", "APNS_KEY_FILE": str(key),
+                        "APNS_TOPIC": "net.example", "APNS_SANDBOX": "0"}
+            with patch.dict(sys.modules, {"jwt": signer, "httpx": web}), patch.dict(os.environ, settings):
+                post.return_value = answer(400, "BadDeviceToken")
+                self.assertIn("Apple accepted the key (live service)", push.apple_check())
+                self.assertTrue(post.call_args.args[0].startswith("https://api.push.apple.com/"))
+                post.return_value = answer(403, "InvalidProviderToken")
+                with self.assertRaisesMessage(CommandError, "403 InvalidProviderToken"):
+                    push.apple_check()
+                post.return_value = answer(410, "Unregistered")
+                with self.assertRaises(push.Gone):
+                    push.send(SimpleNamespace(platform="ios", push_token="x"), SimpleNamespace(pk=1))
+                self.assertEqual(signer.encode.call_count, 1)
+                with patch.object(push.time, "time", return_value=time.time() + push.APPLE_TOKEN_AGE + 5):
+                    self.assertEqual(push.apple_token(), "second")
+
+    def test_one_failing_phone_does_not_stop_the_others(self):
+        from django.core.management.base import CommandError
+        from config.mobile.management.commands import mobile_push
+        from config.mobile.models import PushReceipt
+
+        for n, c in enumerate((self.a, self.b, self.c)):
+            self.api(c, "device", {"token": f"fictional-{n}"})
+        for w in (self.member, self.mentor, self.lead):
+            m.Notice.objects.create(workspace=w, event_key="engage:test", kind="community", target=1,
+                                    module="community", title="New reply")
+
+        def send(session, notice):
+            if session.push_token == "fictional-0":
+                raise mobile_push.Gone
+            if session.push_token == "fictional-1":
+                raise TimeoutError
+
+        with (patch.object(mobile_push, "quiet", return_value=False), patch.object(mobile_push, "send", side_effect=send) as sent):
+            with self.assertRaisesMessage(CommandError, "TimeoutError"):
+                mobile_push.deliver(timezone.now())
+            self.assertEqual(sent.call_count, 3)
+            self.assertEqual(mobile_push.deliver(timezone.now()), 0)
+        self.assertEqual(PushReceipt.objects.exclude(sent=None).count(), 1)
+        # The removed app is forgotten. The one that timed out is kept.
+        self.assertFalse(DeviceSession.objects.filter(push_token="fictional-0").exists())
+        self.assertTrue(DeviceSession.objects.filter(push_token="fictional-1", push_enabled=True).exists())
+
+    def test_app_activity_reaches_the_website_reports(self):
+        from config.engage import jobs, questions
+        from config.engage.models import Visit
+
+        user = self.member.identity.user
+        user.refresh_from_db()
+        self.assertTrue(user.last_login)
+        type(user).objects.filter(pk=user.pk).update(last_login=None)
+        self.member = type(self.member).objects.get(pk=self.member.pk)
+        self.assertFalse(questions.active_recently(self.member))
+        m.Notice.objects.create(workspace=self.member, event_key="engage:test", kind="community", target=1,
+                                module="community", title="New reply")
+        first = self.api(self.a, "activity", {"page": "community", "device": "phone"})
+        self.assertEqual(first["unread"], 1)
+        row = Visit.objects.get(pk=first["id"])
+        self.assertEqual((row.workspace, row.page, row.path, row.device), (self.member, "community-feed", "/app/community", "phone"))
+        self.assertTrue(questions.active_recently(self.member))
+        self.assertEqual(jobs.last_seen(self.member), row.started)
+
+        # Time is capped by the clock, never shrinks, and belongs to the person who opened the screen.
+        Visit.objects.filter(pk=row.pk).update(started=timezone.now() - timedelta(seconds=60))
+        self.api(self.b, f"activity/{row.pk}", {"seconds": 50})
+        self.assertEqual(Visit.objects.get(pk=row.pk).seconds, 0)
+        self.api(self.a, f"activity/{row.pk}", {"seconds": 9999})
+        kept = Visit.objects.get(pk=row.pk).seconds
+        self.assertTrue(60 <= kept <= 67)
+        self.api(self.a, f"activity/{row.pk}", {"seconds": 5})
+        self.assertEqual(Visit.objects.get(pk=row.pk).seconds, kept)
+        self.assertIsNone(self.api(self.a, "activity", {"page": "../admin"})["id"])
+        self.api(Client(), "activity", {"page": "home"}, 401)
+
+    def test_app_problems_are_counted_without_private_text(self):
+        from config.behaviour.models import Event
+        from config.mobile import activity
+
+        with self.assertLogs("config.mobile.activity", "ERROR"):
+            for _ in range(activity.PROBLEMS_PER_HOUR + 3):
+                self.api(self.a, "problem", {"page": "thread", "version": "0.4.0",
+                         "message": 'Cannot read "my secret" for lee@example.org at 08012345678'})
+        rows = Event.objects.filter(kind=activity.PROBLEM)
+        self.assertEqual(rows.count(), activity.PROBLEMS_PER_HOUR)
+        self.assertEqual(rows[0].detail, "thread · android 0.4.0 · Cannot read [text] for [removed] at [number]")
+        self.api(self.a, "activity", {"page": "home"})
+        found = activity.summary(timezone.now() - timedelta(days=1), [self.member.pk, self.mentor.pk])
+        self.assertEqual((found["members"], found["count"], len(found["problems"])), (1, activity.PROBLEMS_PER_HOUR, 8))
+
     def test_profile_rsvp_ideas_and_preferences(self):
         data = self.api(self.a, "profile")
         self.assertTrue(data["fields"])
@@ -511,6 +755,10 @@ class Mobile(TestCase):
             starts=timezone.now() + timedelta(days=2),
             ends=timezone.now() + timedelta(days=2, hours=1),
         )
+        m.Meeting.objects.filter(pk=event.pk).update(flyer=f"flyers/{'a' * 32}.webp", online_url="https://meet.example.test/a")
+        row = self.api(self.a, "events")["items"][0]
+        self.assertEqual((row["about"], row["online"]), ("Practice", "https://meet.example.test/a"))
+        self.assertEqual([row[key].rsplit("/", 1)[1] for key in ("flyer", "flyer_small")], ["full.webp", "small.webp"])
         for answer in ("yes", "yes", "no"):
             self.api(self.a, f"events/{event.pk}", {"attend": answer})
         self.assertFalse(event.registrations.get().confirmed)

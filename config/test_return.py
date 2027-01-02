@@ -225,7 +225,7 @@ class ReturnTests(TestCase):
         m.WorkReview.objects.create(submission=sub, reviewer=self.manager, status=m.Task.Status.REVISION, feedback="Say who faces it.")
         m.Task.objects.filter(pk=self.task.pk).update(status=m.Task.Status.REVISION)
         top = self.home_action()
-        self.assertEqual((top["kind"], top["title"], top["label"]), ("revision", "Add what’s missing", "View feedback"))
+        self.assertEqual((top["kind"], top["title"], top["label"]), ("revision", "One change to make", "Make the change"))
         self.assertIn("Say who faces it.", top["detail"])
         self.assertTrue(item.pk)
 
@@ -317,7 +317,11 @@ class ReturnTests(TestCase):
         page = self.client.get(reverse("work-draft", args=[self.task.pk]) + "?step=0")
         self.assertContains(page, "Add who is affected most.")
         self.assertContains(page, "Students and buses")
-        detail = self.client.get(reverse("operations:detail", args=["task", self.task.pk]))
+        # The record page's own link (the welcome email, My work) opens the writing page at the feedback (switch
+        # work_links); the record page itself, with ?view=record, still offers the way back to the draft.
+        self.assertRedirects(self.client.get(reverse("operations:detail", args=["task", self.task.pk])),
+                             reverse("work-draft", args=[self.task.pk]) + "#feedback", fetch_redirect_response=False)
+        detail = self.client.get(reverse("operations:detail", args=["task", self.task.pk]) + "?view=record")
         self.assertContains(detail, "Add what")
         self.assertNotContains(detail, ">Reference<")
 

@@ -248,6 +248,10 @@ def tick(write=print, now=None):
     if is_on("alerts"):
         from .alerts import alerts
         write(f"Personal alerts written: {alerts(now)}")
+    from config.brainbreak.reminders import send_daily
+    reminded = send_daily(now, write)  # switches brain_break and bb_remind; 0 when off
+    if reminded:
+        write(f"Brain Break reminders written: {reminded}")
     from .community import announce_due
     announced = announce_due(now)
     if announced:

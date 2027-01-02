@@ -1,0 +1,21 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endblock %}
+{% block content %}
+<div class="bb m-flow">
+  <p class="m-copy">{% if game %}Teams whose work fits {{ game.title }} and what you wrote in Week 1.{% else %}Teams whose work fits what you wrote in Week 1.{% endif %} Joining is always your choice, and a lead says yes or no.</p>
+  {% for row in rows %}<article class="m-card m-pad m-flow">
+    <h2>{{ row.project.title }}</h2>
+    <p class="m-small">{% icon "sparkles" %}{{ row.why }}</p>
+    <p class="m-copy">{{ row.project.objectives|truncatechars:220 }}</p>
+    {% if row.opening.first_task %}<p class="m-small"><b>First task:</b> {{ row.opening.first_task }}</p>{% endif %}
+    {% if row.roles %}<p class="m-small"><b>Roles:</b> {{ row.roles|join:", " }}</p>{% endif %}
+    <div class="bb-actions">{% if row.requested %}<span class="m-small">{% if row.requested.decided %}{% if row.requested.accepted %}You're on this team{% else %}Not this time{% endif %}{% else %}Request waiting for the lead{% endif %}</span>{% else %}<a class="m-btn" href="{% url 'brainbreak:join' row.project.pk %}">Choose a role and ask to join</a>{% endif %}
+      <a class="m-link" href="{% url 'project-page' row.project.pk %}">See the project</a></div>
+  </article>{% empty %}
+  <section class="m-card m-pad m-flow"><h2>No team fits just yet</h2>
+    {% if question %}<p class="m-copy">Try this question from a real project instead: {{ question.prompt }}</p><a class="m-btn" href="{% url 'question' question.pk %}">Answer it</a>
+    {% else %}<p class="m-copy">See every project looking for people, or keep a private record of what you've done so far.</p>{% endif %}
+    <div class="bb-actions"><a class="m-btn outline" href="{% url 'open-projects' %}">All projects</a><a class="m-link" href="{% url 'portfolio' %}">My portfolio</a></div></section>{% endfor %}
+  <p class="m-small"><a class="m-link" href="{% url 'open-projects' %}">Browse all projects</a></p>
+</div>
+{% endblock %}

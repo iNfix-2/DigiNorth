@@ -1,0 +1,12 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endblock %}
+{% block content %}
+<form method="post" class="bb m-read m-card m-pad m-flow">{% csrf_token %}
+  <p class="m-copy">At most one Brain Break reminder a day, by email or on your phone, and none on a day you've already played.</p>
+  <label class="m-choice"><input type="checkbox" name="email" value="1"{% if pref.email %} checked{% endif %}><span>Daily Brain Break email</span></label>
+  <label class="m-choice"><input type="checkbox" name="push" value="1"{% if pref.push %} checked{% endif %}><span>Daily phone notification</span></label>
+  <label class="m-choice"><input type="checkbox" name="sound" value="1"{% if pref.sound %} checked{% endif %}><span>Sound effects while playing</span></label>
+  <button class="m-btn" type="submit">Save</button>
+  <p class="m-small m-muted">Other emails are in <a href="{% url 'operations:notification-preferences' %}">notification settings</a>.</p>
+</form>
+{% endblock %}

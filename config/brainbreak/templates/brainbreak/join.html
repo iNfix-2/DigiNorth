@@ -1,0 +1,34 @@
+{% extends "member/page.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'brainbreak/brainbreak.css' %}">{% endblock %}
+{% block crumb %}{% url "project-page" project.pk as project_url %}{% include "member/crumb.html" with url=project_url label=project.title %}{% endblock %}
+{% block content %}
+<div class="bb m-read m-flow">
+  <section class="m-card m-pad m-flow"><h2>{{ project.title }}</h2>
+    <p class="m-copy">{{ project.objectives|truncatechars:400 }}</p>
+    <p class="m-small"><b>Team lead:</b> {{ lead_name }}</p>
+    {% if opening.looking_for %}<p class="m-small"><b>Who can join:</b> {{ opening.looking_for }}</p>{% endif %}
+    <p class="m-small"><b>Roles:</b> {{ roles|join:", " }}</p>
+    <p class="m-small"><b>First task:</b> {{ opening.first_task|default:"The lead will tell you when you join." }}</p>
+  </section>
+  {% if state == "member" %}<p class="m-copy">{% icon "check" %}You're already on this team. <a href="{% url 'project-page' project.pk %}#team">Open the team space</a>.</p>
+  {% elif state == "pending" %}<section class="m-card m-pad m-flow"><p class="m-copy">{% icon "clock" %}Your request is waiting for {{ lead_name }}{% if existing.role %} (role: {{ existing.role }}){% endif %}. You'll get a notice when they answer.</p>
+    <form method="post" action="{% url 'open-projects' %}">{% csrf_token %}<input type="hidden" name="op" value="withdraw"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="next" value="{{ back }}"><button class="m-link" type="submit">Withdraw my request</button></form></section>
+  {% elif state == "accepted" %}<p class="m-copy">{% icon "check" %}{{ lead_name }} said yes. <a href="{% url 'project-page' project.pk %}#team">Open the team space</a>.</p>
+  {% elif state == "declined" %}<p class="m-copy">The team can't take you on right now. You can still answer a project question or ask another team. <a href="{% url 'brainbreak:projects' %}">Other teams</a></p>
+  {% elif state == "closed" %}<p class="m-copy">This team isn't taking requests right now. <a href="{% url 'brainbreak:projects' %}">See other teams</a></p>
+  {% elif state == "full" %}<p class="m-copy">This team is full for now. You can follow its updates or <a href="{% url 'brainbreak:projects' %}">ask another team</a>.</p>
+  {% elif preview %}<section class="m-card m-pad m-flow"><h2>Check your request</h2>
+    <p class="m-small">This is what {{ lead_name }} will see:</p>
+    <div class="bb-preview"><p class="m-copy"><b>{{ me }} asked to join {{ project.title }}</b></p><p class="m-copy">Role: {{ role }}</p>{% if note %}<p class="m-copy">{{ note }}</p>{% endif %}</div>
+    <p class="m-small m-muted">Your Week 1 answers stay private. Only this request is sent.</p>
+    <form method="post" action="{% url 'open-projects' %}" class="bb-actions">{% csrf_token %}
+      <input type="hidden" name="op" value="ask"><input type="hidden" name="project" value="{{ project.pk }}"><input type="hidden" name="role" value="{{ role }}"><input type="hidden" name="message" value="{{ note }}"><input type="hidden" name="next" value="{{ back }}">
+      <button class="m-btn" type="submit">Send my request</button></form>
+    <form method="get"><button class="m-link" type="submit">Change it</button></form></section>
+  {% else %}<form method="post" class="m-card m-pad m-flow">{% csrf_token %}
+    <fieldset class="m-flow"><legend class="m-field-legend">Which role would you like?</legend>
+      <div class="m-pills">{% for option in roles %}<label class="m-pill"><input type="radio" name="role" value="{{ option }}"{% if option == role %} checked{% endif %} required>{{ option }}</label>{% endfor %}</div></fieldset>
+    <label class="m-field">A note to {{ lead_name }} <span class="m-optional">(optional)</span><textarea name="message" rows="3" maxlength="600" placeholder="For example: I'd like to help with the charging point survey.">{{ note }}</textarea></label>
+    <button class="m-btn" type="submit">Preview my request</button></form>{% endif %}
+</div>
+{% endblock %}

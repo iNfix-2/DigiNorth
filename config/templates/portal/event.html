@@ -1,0 +1,91 @@
+{% extends "portal/base.html" %}{% load ui static %}
+{% block title %}{{ event.title }} | DigiNorth{% endblock %}
+{% block description %}{{ facts.days }}{% if facts.dates %}: {{ facts.dates }}{% endif %}{% if facts.time %}, {{ facts.time }}{% endif %}{% if facts.place %}, {{ facts.place }}{% endif %}{% if facts.online %}{% if facts.place %} or online{% else %}, online{% endif %}{% endif %}. Register on DigiNorth.{% endblock %}
+{% block share_title %}{{ event.title }}{% endblock %}
+{% block share_description %}{{ facts.days }}{% if facts.dates %}: {{ facts.dates }}{% endif %}{% if facts.time %}, {{ facts.time }}{% endif %}{% if facts.place %} · {{ facts.place }}{% endif %}{% if facts.online %}{% if facts.place %} or online{% else %} · online{% endif %}{% endif %}. Register on DigiNorth.{% endblock %}
+{% block share_image %}{% if share_image %}<meta property="og:image" content="{{ share_image }}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="{{ event.title }} flyer">{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block head_extra %}{% if guest %}<meta name="robots" content="noindex">{% endif %}<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ page_address }}">{% endblock %}
+{% block body_class %}event-page{% endblock %}
+{% block content %}<div class="ev-layout">
+  <figure class="ev-flyer">{% if flyer %}<a href="{{ flyer }}" target="_blank" rel="noopener" aria-label="Open the full {{ event.title }} flyer"><img src="{{ flyer }}" width="1080" height="1440" alt="{{ event.title }} flyer: {{ facts.days }}{% if facts.dates %}, {{ facts.dates }}{% endif %}{% if facts.place %}, {{ facts.place }}{% endif %}" fetchpriority="high"></a>
+    {% else %}<div class="ev-flyer-empty" aria-hidden="true">{% icon "calendar-days" %}</div>{% endif %}</figure>
+
+  <div class="ev-main">
+    <header class="ev-head">
+      <p class="ev-eyebrow">{% icon "sparkles" %}DigiNorth event</p>
+      <h1>{{ event.title }}</h1>
+      <ul class="ev-facts">
+        <li><span class="ev-fact-icon">{% icon "calendar-days" %}</span><span><strong>{{ facts.days }}</strong>{% if facts.dates %}<small>{{ facts.dates }}</small>{% endif %}</span></li>
+        {% if facts.time %}<li><span class="ev-fact-icon">{% icon "clock" %}</span><span><strong>{{ facts.time }}</strong><small>West Africa Time</small></span></li>{% endif %}
+        {% if facts.place %}<li><span class="ev-fact-icon">{% icon "map-pin" %}</span><span><strong>{{ facts.place }}</strong>{% if facts.online %}<small>or online with Google Meet</small>{% endif %}</span></li>
+        {% elif facts.online %}<li><span class="ev-fact-icon">{% icon "video" %}</span><span><strong>Online</strong><small>Google Meet</small></span></li>{% endif %}
+      </ul>
+    </header>
+
+    <section class="ev-card{% if registered %} is-in{% endif %}" id="register" aria-labelledby="register-title">
+      {% for message in messages %}<div class="message{% if message.level_tag == 'warning' or message.level_tag == 'error' %} problem{% elif message.level_tag == 'info' %} note{% endif %}" role="status">{% if message.level_tag == 'warning' or message.level_tag == 'error' %}{% icon "circle-alert" %}{% elif message.level_tag == 'info' %}{% icon "info" %}{% else %}{% icon "circle-check" %}{% endif %}<span>{{ message }}</span></div>{% endfor %}
+      {% if ended %}
+        <h2 id="register-title">This event has ended</h2>
+        <p class="ev-lead">Thank you to everyone who came. See what's next on the <a href="{% url 'index' %}#community-activities">DigiNorth homepage</a>.</p>
+      {% elif registered %}
+        <p class="ev-status">{% icon "circle-check" %}You're registered</p>
+        <h2 id="register-title">{% if coming|length > 1 %}See you on all {{ coming|length }} sessions{% else %}See you there{% endif %}{% if guest %}, {{ guest.name.split.0 }}{% endif %}</h2>
+        {% if facts.online %}{% if next_link %}
+          <a class="button wide ev-join" href="{{ next_link.link }}" target="_blank" rel="noopener">{% icon "video" %}Join online</a>
+          <p class="ev-small ev-link">{% icon "link" %}<span><a href="{{ next_link.link }}" target="_blank" rel="noopener">{{ next_link.link }}</a></span></p>
+        {% else %}<p class="message note">{% icon "video" %}<span>The joining link appears here before the session{% if guest %}, and in your email{% endif %}.</span></p>{% endif %}{% endif %}
+        <div class="ev-actions">
+          {% if google %}<a class="button next" href="{{ google }}" target="_blank" rel="noopener">{% icon "calendar-plus" %}Add to Google Calendar</a>{% endif %}
+          <a class="button quiet" href="{{ calendar }}">{% icon "download" %}Apple or Outlook calendar</a>
+        </div>
+        {% if session_links %}<p class="ev-small"><span>Google Calendar adds one session at a time:{% for short, link in session_links %} <a href="{{ link }}" target="_blank" rel="noopener">{{ short }}</a>{% if not forloop.last %} ·{% endif %}{% endfor %}</span></p>{% endif %}
+        {% if guest %}
+          <p class="ev-small">{% icon "mail" %}<span>{% if guest.emailed %}We've emailed this to {{ guest.email }}. {% endif %}Keep this page: it always has the latest joining link.</span></p>
+          <aside class="ev-join-dn"><span class="ev-join-dn-icon">{% icon "users-round" %}</span><div><h3>Keep building after the event</h3><p>Join DigiNorth to find people to learn with, bring an idea to the workbench or work on a shared project.</p><a class="text-link" href="{{ join_url }}">Join DigiNorth{% icon "arrow-right" %}</a></div></aside>
+          <form method="post" class="ev-cancel">{% csrf_token %}<input type="hidden" name="op" value="cancel"><button type="submit" class="ev-plain">Can't come? Cancel my registration</button></form>
+        {% else %}
+          <p class="ev-small">{% icon "calendar-check" %}<span>It's on your <a href="{% url 'operations:detail' 'meeting' coming.0.id %}">Meetings page</a>, where you can change your answer.</span></p>
+        {% endif %}
+      {% elif guest %}
+        <h2 id="register-title">Your registration is cancelled</h2>
+        <p class="ev-lead">Changed your mind? You're welcome back.</p>
+        {% if taking %}<form method="post">{% csrf_token %}<input type="hidden" name="op" value="restore"><button type="submit" class="button next wide">Register again</button></form>{% endif %}
+      {% elif not taking %}
+        <h2 id="register-title">Registration is closed</h2>
+        <p class="ev-lead">Ask us at <a href="mailto:hello@diginorth.net">hello@diginorth.net</a> if you'd still like to come.</p>
+      {% elif workspace %}
+        <h2 id="register-title">Register with one tap</h2>
+        <p class="ev-lead">{% if coming|length > 1 %}One registration covers all {{ coming|length }} sessions. {% endif %}{% if facts.online %}The joining link shows here once you're registered.{% endif %}</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="op" value="member"><button type="submit" class="button next wide">{% icon "calendar-check" %}Register{% if coming|length > 1 %} for all {{ coming|length }} sessions{% endif %}</button></form>
+      {% elif staff %}
+        <h2 id="register-title">You're signed in as staff</h2>
+        <p class="ev-lead">Members register here with one tap, and everyone else with a name and an email address.</p>
+        {% if manage %}<a class="button wide" href="{% url 'event-registrations' event.slug %}">{% icon "users" %}See who's registered</a>{% endif %}
+      {% else %}
+        <h2 id="register-title">Register</h2>
+        <p class="ev-lead">{% if coming|length > 1 %}One registration covers all {{ coming|length }} sessions. {% endif %}You'll get {% if facts.online %}the joining link and {% endif %}a calendar invite by email.</p>
+        {% if form.non_field_errors %}<div class="message problem" role="alert">{% icon "circle-alert" %}<div>{{ form.non_field_errors }}</div></div>{% endif %}
+        <form method="post" class="ev-form" novalidate>{% csrf_token %}<input type="hidden" name="op" value="guest">
+          <div class="field">{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</div>
+          <div class="field">{{ form.email.label_tag }}{{ form.email }}{{ form.email.errors }}</div>
+          {% if form.joining %}<fieldset class="field ev-choice"><legend>{{ form.joining.label }}</legend>
+            <div>{% for option in form.joining %}<label class="ev-option">{{ option.tag }}<span>{{ option.choice_label }}</span>{% if option.data.value == "online" %}{% icon "video" %}{% else %}{% icon "map-pin" %}{% endif %}</label>{% endfor %}</div>
+            {{ form.joining.errors }}</fieldset>{% endif %}
+          <div class="ev-trap" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+          <button type="submit" class="button next wide">Register</button>
+        </form>
+        <p class="ev-small"><span>Have a DigiNorth account? <a href="{{ sign_in }}">Sign in</a> to register with one tap.</span></p>
+        <p class="ev-small">{% icon "lock" %}<span>We use your email only for this event: the joining link, the calendar invite and any changes.</span></p>
+      {% endif %}
+    </section>
+
+    {% if facts.about %}<section class="ev-section" aria-labelledby="about-title"><h2 id="about-title">About</h2><p>{{ facts.about|linebreaksbr }}</p></section>{% endif %}
+
+    {% if rows|length > 1 %}<section class="ev-section" aria-labelledby="sessions-title"><h2 id="sessions-title">The sessions</h2>
+      <ol class="ev-sessions">{% for row in rows %}<li class="{% if row.over %}is-over{% endif %}{% if row.cancelled %} is-cancelled{% endif %}">
+        <span class="ev-date" aria-hidden="true"><b>{{ row.number }}</b>{{ row.month }}</span>
+        <div><h3>{{ row.title }}</h3><p>{{ row.day }}, {{ row.time }}{% if row.cancelled %} · Cancelled{% elif row.over %} · Done{% endif %}</p>
+          {% if show_links and row.link and not row.over and not row.cancelled %}<a class="text-link" href="{{ row.link }}" target="_blank" rel="noopener">{% icon "video" %}Join online</a>{% endif %}</div></li>{% endfor %}</ol>
+    </section>{% endif %}
+  </div>
+</div>{% endblock %}

@@ -1,0 +1,11 @@
+name: diginorth-live
+services:
+  media:
+    image: livekit/livekit-server:v1.14.1
+    network_mode: host
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?Set API key}: ${LIVEKIT_API_SECRET:?Set secret}"

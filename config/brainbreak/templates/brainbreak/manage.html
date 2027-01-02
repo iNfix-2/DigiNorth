@@ -1,0 +1,79 @@
+{% extends "layouts/base_dashboard.html" %}{% load ui static %}
+{% block extra_assets %}<link rel="stylesheet" href="{% static 'css/engage.css' %}"><link rel="stylesheet" href="{% static 'css/behaviour.css' %}">{% endblock %}
+{% block back %}<a class="back-link" href="{% url 'behaviour' %}?tab=brainbreak">{% icon "arrow-left" %}Brain Break figures</a>{% endblock %}
+{% block content %}
+<section class="panel" aria-labelledby="bb-switches">
+  <header class="panel-head"><h2 id="bb-switches">Switches</h2></header>
+  <div class="panel-body"><ul class="bh-switch-list">{% for row in switches %}<li><b>{{ row.label }}</b>: {{ row.on|yesno:"on,off" }}</li>{% endfor %}</ul>
+    <p class="panel-note">Turn these on or off on the <a href="{% url 'behaviour' %}?tab=switches">Switches page</a>, where every change is recorded. Turning off the daily reminder pauses all Brain Break emails and phone notices at once.</p></div>
+</section>
+
+<section class="panel" id="pilot-add" aria-labelledby="bb-pilots">
+  <header class="panel-head"><h2 id="bb-pilots">Who sees Brain Break</h2></header>
+  <div class="panel-body">
+    {% if pilots %}<p class="panel-note">Only members in these cohorts see it:</p>
+      <ul class="bh-switch-list">{% for row in pilots %}<li>{{ row.cohort.title }}<form method="post" class="inline">{% csrf_token %}<input type="hidden" name="op" value="pilot-remove"><input type="hidden" name="pilot" value="{{ row.pk }}"><button class="button quiet small">Remove</button></form></li>{% endfor %}</ul>
+    {% else %}<p class="panel-note">No cohorts listed, so every member sees it when the switch is on.</p>{% endif %}
+    {% if cohorts %}<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="op" value="pilot-add">
+      <label for="bb-cohort">Pilot with a cohort</label><select id="bb-cohort" name="cohort">{% for c in cohorts %}<option value="{{ c.pk }}">{{ c.title }}</option>{% endfor %}</select>
+      <button class="button small">Add</button></form>{% endif %}
+  </div>
+</section>
+
+<section class="panel" id="featured" aria-labelledby="bb-days">
+  <header class="panel-head"><h2 id="bb-days">Today's game, the next 14 days</h2></header>
+  <div class="panel-body">
+    <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Day</th><th scope="col">Game</th><th scope="col">How it was chosen</th></tr></thead>
+      <tbody>{% for row in days %}<tr><th scope="row">{{ row.day|date:"D j M" }}</th><td>{{ row.game.title|default:"No game is in play" }}</td><td>{{ row.chosen|yesno:"Chosen by management,Usual turn" }}</td></tr>{% endfor %}</tbody></table></div>
+    <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="op" value="featured">
+      <label for="bb-day">Day</label><input id="bb-day" type="date" name="day" min="{{ days.0.day|date:'Y-m-d' }}" required>
+      <label for="bb-game">Game</label><select id="bb-game" name="game"><option value="">Usual turn</option>{% for row in games %}<option value="{{ row.game.id }}">{{ row.game.title }}</option>{% endfor %}</select>
+      <button class="button small">Save</button></form>
+  </div>
+</section>
+
+<section class="panel" id="retire" aria-labelledby="bb-games">
+  <header class="panel-head"><h2 id="bb-games">Games and stages</h2></header>
+  <div class="panel-body">
+    <p class="panel-note">Retiring hides a game or stage from members. Their stars and progress are kept, and bringing it back restores them. The next stage opens as if a retired stage were solved.</p>
+    {% for row in games %}<details class="plain-details"><summary><b>{{ row.game.title }}</b> · {{ row.game.skill }} · {{ row.retired|yesno:"retired,in play" }}</summary>
+      <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="op" value="{{ row.retired|yesno:'restore,retire' }}"><input type="hidden" name="game" value="{{ row.game.id }}"><input type="hidden" name="level" value="0"><input type="hidden" name="stage" value="0">
+        {% if not row.retired %}<label for="note-{{ row.game.id }}">Why</label><input id="note-{{ row.game.id }}" name="note" maxlength="200">{% endif %}
+        <button class="button quiet small">{{ row.retired|yesno:"Bring the game back,Retire the whole game" }}</button></form>
+      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Stage</th><th scope="col">Title</th><th scope="col">State</th><th scope="col"><span class="visually-hidden">Change</span></th></tr></thead><tbody>
+      {% for st in row.stages %}<tr><th scope="row">{{ st.level }}-{{ st.stage }}</th><td>{{ st.title }}</td><td>{{ st.retired|yesno:"retired,in play" }}</td>
+        <td><form method="post">{% csrf_token %}<input type="hidden" name="op" value="{{ st.retired|yesno:'restore,retire' }}"><input type="hidden" name="game" value="{{ row.game.id }}"><input type="hidden" name="level" value="{{ st.level }}"><input type="hidden" name="stage" value="{{ st.stage }}"><button class="button quiet small">{{ st.retired|yesno:"Bring back,Retire" }}<span class="visually-hidden"> stage {{ st.level }}-{{ st.stage }}</span></button></form></td></tr>{% endfor %}
+      </tbody></table></div></details>{% endfor %}
+  </div>
+</section>
+
+<section class="panel" id="match-add" aria-labelledby="bb-matches">
+  <header class="panel-head"><h2 id="bb-matches">Teams a game points to</h2></header>
+  <div class="panel-body">
+    <p class="panel-note">After a puzzle, members see up to three open teams. Teams listed here come first; the rest are matched by what the team is about and what the member wrote.</p>
+    {% if matches %}<ul class="bh-switch-list">{% for row in matches %}<li>{{ row.game }} → {{ row.project.title }}<form method="post" class="inline">{% csrf_token %}<input type="hidden" name="op" value="match-remove"><input type="hidden" name="match" value="{{ row.pk }}"><button class="button quiet small">Remove</button></form></li>{% endfor %}</ul>{% endif %}
+    {% if projects %}<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="op" value="match-add">
+      <label for="bb-mgame">Game</label><select id="bb-mgame" name="game">{% for row in games %}<option value="{{ row.game.id }}">{{ row.game.title }}</option>{% endfor %}</select>
+      <label for="bb-project">Team</label><select id="bb-project" name="project">{% for p in projects %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}</select>
+      <button class="button small">Add</button></form>{% else %}<p class="panel-note">No team is open to new members right now.</p>{% endif %}
+  </div>
+</section>
+
+{% if staging %}<section class="panel" id="outbox-run" aria-labelledby="bb-outbox">
+  <header class="panel-head"><h2 id="bb-outbox">Staging outbox</h2></header>
+  <div class="panel-body">
+    <p class="panel-note"><b>Staging only.</b> Email has no key here, so nothing below is delivered. This section doesn't exist on the live site.</p>
+    <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="op" value="outbox-run"><button class="button small">Write today's reminders now</button></form>
+    <h3>Emails</h3>
+    {% if outbox %}<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Written</th><th scope="col">To</th><th scope="col">Subject</th><th scope="col">State</th></tr></thead>
+      <tbody>{% for row in outbox %}<tr><th scope="row">{{ row.created|date:"j M H:i" }}</th><td>{{ row.address }}</td><td><a href="?email={{ row.pk }}#outbox-run">{{ row.subject }}</a></td><td>{{ row.get_status_display }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="panel-note">No Brain Break emails yet.</p>{% endif %}
+    {% if shown %}<p class="panel-note">Subject: <b>{{ shown.subject }}</b></p>
+      <iframe class="engage-email" title="The email" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="{{ shown.html }}"></iframe>
+      <details class="plain-details"><summary>Plain text version</summary><pre class="engage-text">{{ shown.text }}</pre></details>{% endif %}
+    <h3>Phone notices</h3>
+    {% if pushes %}<ul class="bh-switch-list">{% for row in pushes %}<li>{{ row.created|date:"j M H:i" }} · {{ row.workspace.identity.user.get_full_name }}: <b>{{ row.title }}</b> {{ row.body }}</li>{% endfor %}</ul>
+    {% else %}<p class="panel-note">No phone notices yet. Members with the app signed in get a notice instead of an email.</p>{% endif %}
+  </div>
+</section>{% endif %}
+{% endblock %}
