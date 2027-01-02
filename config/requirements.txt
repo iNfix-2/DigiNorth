@@ -8,3 +8,4 @@ openpyxl==3.1.5
 defusedxml==0.7.1
 requests>=2.32,<3
 joserfc>=1.6,<2
+livekit-api==2.1.0

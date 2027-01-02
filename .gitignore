@@ -66,3 +66,6 @@ node_modules/
 *.pfx
 /staticfiles/
 /private_media/
+
+# Pinned LiveKit client installed by streaming-engine/install-client.sh
+/config/static/live/vendor/

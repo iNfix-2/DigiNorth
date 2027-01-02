@@ -110,6 +110,26 @@ def offers_on():
     from config.behaviour.features import for_web
     return for_web("bb_suggest")
 
+
+# One name for each part (switch week1_names, website): the writing page's tabs already say Problem, What I bring and
+# Next step, so its heading, Home and My work use those names too, with one count: parts written.
+def one_name():
+    from config.behaviour.features import for_web
+    return for_web("week1_names")
+
+
+def pinned():
+    """Switch week1_pin (website, phone-size screens): the Week 1 page's main button stays in view, in place of the bottom bar."""
+    from config.behaviour.features import for_web
+    return for_web("week1_pin")
+
+
+def part_title(step, form):
+    """What a Week 1 part is called on a page: its short name with week1_names on, else its longer heading."""
+    if form == "week1" and one_name():
+        return step["name"]
+    return step.get("title", step["name"])
+
 # Week 1 examples (switch first_pick, website): members leave the first step when they have to think of a problem from
 # nothing, and answer questions they can tap. So, once an area is tapped, three example problems appear. One tap puts a
 # whole sentence in "Who faces the problem?" for the member to keep or change. Picking the problem they recognise is their
@@ -546,8 +566,9 @@ def member_extras(task, draft, workspace, page):
     """The member design's feedback step: one row for a peer and one for a facilitator, each with its latest request."""
     data = draft.data or {}
     found = {"peers": [], "facilitators": [], "extract": "", "peer_ask": None, "facilitator_ask": None,
-             "instructions": (task.instructions or task.description or "").strip(), "step_title": page["step"].get("title", page["step"]["name"]),
-             "work_url": reverse("operations:index", args=["work"]), "due_long": due_long(task.due)}
+             "instructions": (task.instructions or task.description or "").strip(), "step_title": part_title(page["step"], draft.form),
+             "work_url": reverse("operations:index", args=["work"]), "due_long": due_long(task.due),
+             "one_name": draft.form == "week1" and one_name(), "pin": draft.form == "week1" and pinned()}
     if page["step"]["key"] in ("feedback", "work"):
         found["peers"], found["facilitators"] = peers(task, workspace), facilitators(task, workspace)
         found["ask_choices"] = [("peer", found["peers"]), ("facilitator", found["facilitators"])]

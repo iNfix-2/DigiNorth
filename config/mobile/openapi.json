@@ -68,6 +68,36 @@
     }
   },
   "paths": {
+    "/live": {
+      "get": {
+        "parameters": [
+          {
+            "name": "X-Workspace",
+            "in": "header",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "X-DN-Supports",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "What this app build can draw, comma separated, e.g. home_blocks,first_win,say_hello. Older builds send none and keep the earlier screens."
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Active lessons for this member workspace. Optional room query returns a short-lived viewer token."
+      }
+    },
     "/registration": {
       "get": {
         "parameters": [],

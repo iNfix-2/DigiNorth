@@ -1,0 +1,9 @@
+{% load ui %}{% comment %}Switch home_one_step: Brain Break, About you and Learn as one-line rows under Home's one step, from
+dashboard/member_home.quiet_rows(). About you opens in place; the others are links.{% endcomment %}
+<section class="m-card m-quiet" aria-labelledby="m-quiet-title">
+  <h2 id="m-quiet-title" class="m-quiet-title">Also here for you</h2>
+  <ul class="m-list">{% for row in rows %}<li>{% if row.about %}
+    <details class="m-quiet-open"><summary class="m-rowlink"><span class="m-circle">{% icon row.icon %}</span><span><b>{{ row.title }}</b><small>{{ row.note }}</small></span>{% icon "chevron-down" %}</summary>
+      {% include "member/parts/about_you.html" with about=row.about %}</details>
+    {% else %}<a class="m-rowlink" href="{{ row.url }}"><span class="m-circle">{% icon row.icon %}</span><span><b>{{ row.title }}</b><small>{{ row.note }}</small></span>{% icon "chevron-right" %}</a>{% endif %}</li>{% endfor %}</ul>
+</section>

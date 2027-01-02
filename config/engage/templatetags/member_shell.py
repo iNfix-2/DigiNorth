@@ -72,6 +72,11 @@ def member_menu(context):
         bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Learn"], by_label["Community"]]
     else:
         bottom = [dict(by_label["Home"]), dict(by_label["My work"], label="Work"), by_label["Community"], by_label["Projects"]]
+    from config.streaming.views import live_on
+    if live_on() and not workspace.identity.development_only:
+        live = item("Live sessions", "video", reverse("live-watch"))
+        main.append(live)
+        more.insert(0, live)
     from config.brainbreak.engine import can_play
     if can_play(workspace):
         # Brain Break (switch brain_break): after Community in the sidebar, first in More on phones. Nothing else moves.

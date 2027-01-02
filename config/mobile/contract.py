@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 READ = {
+    "live": "Active lessons for this member workspace. Optional room query returns a short-lived viewer token.",
     "registration": "Current start form schema, choices and consent",
     "me": "Identity, active member spaces, intake and mentoring capabilities, the capabilities this server accepted, the switches the app uses, and which phones (android, ios) this server can send alerts to",
     "sessions": "Own signed-in devices and expiry dates",

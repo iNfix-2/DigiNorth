@@ -194,7 +194,12 @@ def handle(request, resource):
             "Too many attempts. Try again later.",
             429,
         )
-    return process(request, resource, write, body)
+    result = process(request, resource, write, body)
+    if resource == "live":
+        # Release the device row lock before contacting the media service.
+        from config.streaming.views import viewer_access
+        return viewer_access(*result, request.GET.get("room", ""))
+    return result
 
 
 @transaction.atomic
@@ -309,6 +314,10 @@ def process(request, resource, write, body):
         ws = spaces.filter(pk=int(space_id)).first()
         if not ws:
             raise PermissionDenied
+    if resource == "live" and not write:
+        if not ws or ws.identity.development_only:
+            raise PermissionDenied
+        return ws, request.user.get_full_name() or "Member"
     if resource == "me" and not write:
         program = ""
         photo = None

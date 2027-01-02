@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
-from config.engage.drafts import WRITABLE, first_unfinished, form_for, light_week1, progress
+from config.engage.drafts import WRITABLE, first_unfinished, form_for, light_week1, one_name, progress, steps_of
 from config.engage.models import Answer, Draft
 from config.operations import models as m
 
@@ -71,8 +71,14 @@ def work_card(task, workspace):
     light = form_for(task) == "week1" and light_week1()
     summary = WEEK1_LIGHT_SUMMARY if light else first_text(task.description, task.instructions) or (
         WEEK1_SUMMARY if form_for(task) == "week1" else "")
+    # Switch week1_names: the card counts parts written and names the next one, as the writing page's tabs do (no bar).
+    parts = ""
+    if form_for(task) == "week1" and one_name():
+        parts = f"{done} of {total} part{'s' if total != 1 else ''} written"
+        if draft and task.status in WRITABLE and done < total:
+            parts += f" · Next: {steps_of(draft)[first_unfinished(draft)]['name']}"
     return {"task": task, "name": work_name(task), "week": week_label(task), "tag": tag, "tone": tone, "action": action, "url": url,
-            "summary": summary, "why": week1_why(task, started),
+            "summary": summary, "why": week1_why(task, started), "parts": parts,
             "percent": 100 * done // total if total else 0, "due": due_label(task.due) if task.due else "",
             "instructions": bool((task.instructions or task.description).strip())}
 

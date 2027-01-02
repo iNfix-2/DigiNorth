@@ -137,6 +137,19 @@ FEATURES = {
     "team_first": (False, "A first team task on joining",
                    "When a lead accepts a request, the new member gets the team's first task as a to-do with the lead as "
                    "their reviewer, and a place to answer it that only the team sees. Off: the notice only, as before."),
+    # The 1 January audit's three quick fixes (P0). Website only: the phone app keeps its own screens until it's updated.
+    "week1_names": (False, "One name for each Week 1 part",
+                    "Website. Home, My work and the writing page call the three parts of Week 1 by the same names "
+                    "(Problem, What I bring, Next step) and show one progress line: parts written and which part is next. "
+                    "“Your first steps” shows only once Week 1 is handed in. Off: the older headings and counters, as before."),
+    "week1_pin": (False, "Keep the Week 1 button in view on phones",
+                  "Website, phone-size screens. On the Week 1 writing page the main button (Continue, Preview or Hand in) "
+                  "stays at the bottom of the screen in place of the bottom bar, so nobody has to scroll past the form to "
+                  "find it. Every other page keeps the bottom bar. Off: the buttons sit under the form, as before."),
+    "home_one_step": (False, "Home leads with one step",
+                      "Website. Until part 1 of Week 1 is saved, Home shows the next step on its own at the top, and "
+                      "Brain Break, About you and Learn become short rows below it. A mentor request or a question waiting "
+                      "for the member still shows in full. Off: Home shows every card, as before."),
 }
 
 

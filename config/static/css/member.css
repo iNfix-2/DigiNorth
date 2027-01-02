@@ -770,3 +770,32 @@ button.m-pill:focus-visible {outline:2px solid var(--m-blue);outline-offset:2px}
 .m-example:hover {border-color:#9fc2f5}
 .m-example[aria-pressed="true"] {border-color:#7eaff3;background:#e0edff;color:#0855bf;box-shadow:inset 0 0 0 1px #7eaff3}
 .m-first-out {margin:6px 0 0}
+
+/* Switch week1_pin (quick fix 2 of the 1 January audit): on a phone-size screen, the Week 1 page's main button stays at the
+   bottom of the screen while the form is in view, in place of the bottom bar. It stays inside the form, so it never covers
+   what comes after it, and it goes back into place while a box is being typed in (the keyboard is up). */
+@media (max-width:960px) {
+  .m-pin .m-bottom {display:none}
+  .m-ui.m-pin .page {padding-bottom:28px}
+  .m-pin [data-draft].m-card {min-width:0;overflow:visible}
+  .m-pin .m-dock {position:sticky;bottom:0;z-index:11;flex-direction:column-reverse;align-items:stretch;gap:2px;margin:0 -17px -17px;
+    padding:10px 17px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--m-border);border-radius:0 0 14px 14px;
+    background:#fff;box-shadow:0 -6px 14px #1427490d}
+  .m-pin .m-dock>.m-row {justify-content:center}
+  .m-pin .m-dock>.m-row:last-child {flex-wrap:nowrap}
+  .m-pin .m-dock>.m-row:last-child>.m-btn:last-child {flex:1;min-height:48px}
+  .m-pin .m-dock>.m-row:first-child .m-link {min-height:40px;font-size:.88rem}
+  .m-pin [data-draft]:has(textarea:focus,input[type="text"]:focus,input[type="url"]:focus) .m-dock {position:static;box-shadow:none}
+  .m-ui.m-pin .m-toasts {bottom:calc(124px + env(safe-area-inset-bottom))}
+}
+
+/* Switch home_one_step (quick fix 3): Brain Break, About you and Learn as quiet one-line rows under Home's one step. */
+.m-quiet {padding:6px 10px}
+.m-quiet-title {margin:10px 12px 2px;color:var(--m-muted);font-size:.8rem;font-weight:650;letter-spacing:.5px;text-transform:uppercase}
+.m-ui .m-quiet .m-quiet-title {font-size:.8rem}
+.m-quiet-open>summary {cursor:pointer;list-style:none}
+.m-quiet-open>summary::-webkit-details-marker {display:none}
+.m-quiet-open>summary>.icon:last-child {margin-left:auto;color:var(--m-muted)}
+.m-quiet-open>.m-card {border:0;border-radius:0;box-shadow:none;padding:4px 12px 14px}
+.m-quiet-open>.m-card>.m-pair:first-child {display:none}
+@media (max-width:960px) {.m-homegrid .m-quiet {order:1}}

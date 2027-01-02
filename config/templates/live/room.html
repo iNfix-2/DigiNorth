@@ -1,0 +1,117 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DigiNorth Live</title><link rel="stylesheet" href="{% static 'live/room.css' %}">
+<script defer src="{% static 'live/vendor/livekit-client.umd.js' %}"></script>
+<script defer src="{% static 'live/room.js' %}"></script></head>
+<body data-runner-nonce="{{ runner_nonce }}" data-mode="{{ studio|yesno:'host,member' }}" data-api="{% url 'live-access' %}">
+{% csrf_token %}
+<header><div class="wrap row"><img alt="" width="33" src="{% static 'images/diginorth-logo.png' %}"><strong>DigiNorth</strong><b class="brand">LIVE</b>
+<div class="grow"></div>
+<div id="switch" hidden><button id="teacher">Studio</button><button id="student">Member</button></div>
+<a id="back" href="{% url 'dashboard' %}"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" />
+</svg> Dashboard</a>
+</div></header>
+<main class="wrap">
+<div class="row heading"><div class="grow"><small id="scope">{{ scope }}</small><h1 id="heading">Live studio</h1></div>
+<span id="state" role="status">Preview</span><button class="primary" id="go"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
+  <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
+  <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
+  <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
+  <circle cx="12" cy="12" r="2" />
+</svg> Go live</button></div>
+<div id="alert" role="alert" hidden></div>
+<section id="lobby" hidden><div class="row"><h2 class="grow">Happening now</h2><button id="refresh"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg> Refresh</button></div><div id="sessions"></div></section>
+<div class="grid" id="workspace">
+<section class="stage">
+<div class="row tools host">
+<button data-source="code" class="selected"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="m18 16 4-4-4-4" />
+  <path d="m6 8-4 4 4 4" />
+  <path d="m14.5 4-5 16" />
+</svg> Code</button><button data-source="board"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M13 21h8" />
+  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+</svg> Board</button><button data-source="screen"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="m9 10 3-3 3 3" />
+  <path d="M12 13V7" />
+  <rect width="20" height="14" x="2" y="3" rx="2" />
+  <path d="M12 17v4" />
+  <path d="M8 21h8" />
+</svg> Screen</button><button data-source="camera"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+  <rect x="2" y="6" width="14" height="12" rx="2" />
+</svg> Camera</button>
+<div class="grow"></div><button id="expand" aria-label="Fullscreen"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+</svg></button>
+</div>
+<div id="picture"><canvas width="1280" height="720" id="feed" aria-label="Lesson preview"></canvas><video id="remote" playsinline autoplay hidden></video></div>
+<div class="row controls host" id="codeTools"><button id="edit"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+  <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+</svg> Edit code</button><button class="soft" id="run"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg> Run</button><span class="grow"></span><button class="plain" id="snap"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg> PNG</button></div>
+<div class="row controls host" id="boardTools" hidden><input id="ink" type="color" value="#175eea" aria-label="Pen colour"><input type="range" min="2" max="24" value="5" id="size" aria-label="Pen size"><button id="undo"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M9 14 4 9l5-5" />
+  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+</svg> Undo</button><button id="clear">Clear</button><button id="save"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg> PNG</button></div>
+<div class="row controls host" id="mediaTools" hidden><button id="stopSource">Return to code</button></div>
+<div class="row controls member"><button id="sound"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+  <path d="M16 9a5 5 0 0 1 0 6" />
+  <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+</svg> Audio</button><button id="full"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+  <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+  <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+  <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+</svg> Fullscreen</button><span class="grow"></span><button id="leave">Leave</button></div>
+</section>
+<aside>
+<section class="host">
+<h2>Session setup</h2>
+<label for="title">Session title</label><input id="title" type="text" maxlength="100" value="JavaScript fundamentals">
+<div class="row person"><div class="avatar" id="initials"></div><div><b id="name">{{ name }}</b><div class="muted">Instructor</div></div></div>
+<div class="line"></div>
+<button class="setting" id="mic"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 19v3" />
+  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+  <rect x="9" y="2" width="6" height="13" rx="3" />
+</svg> Microphone <b>Off</b></button>
+<button class="setting" id="record"><svg aria-hidden="true" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="1" />
+  <circle cx="12" cy="12" r="10" />
+</svg> Record locally <b>Off</b></button>
+<p id="hint">Check your microphone before going live. Only the lesson and enabled audio are shared.</p>
+<a id="download" download hidden>Save recording</a>
+</section>
+<section class="host row stats"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M14 22v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3v1" />
+  <path d="M22 16v-1a3 3 0 0 0-3-3h-4" />
+  <circle cx="16" cy="5" r="3" />
+  <circle cx="8" cy="11" r="3" />
+</svg> <b id="count">0 viewers</b><span class="grow"></span><svg aria-hidden="true" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
+  <path d="M12 6v6h4" />
+</svg> <b id="time">00:00</b></section>
+<section class="member"><h2>My notes</h2><p>Private to this tab. Download before closing.</p><textarea id="notes" placeholder="Write something to remember…"></textarea><button id="saveNotes"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg> Save notes</button></section>
+</aside>
+</div>
+<footer id="demo" hidden>Interactive preview · Sample session · No broadcast</footer>
+</main>
+<dialog id="editor"><h2>JavaScript · lesson.js</h2><p>Edit privately. Show up to 11 lines of 54 characters. Run trusted snippets only.</p>
+<textarea id="source" spellcheck="false" aria-label="Lesson code">const scores = [82, 95, 71, 88, 94];
+
+function average(values) {
+  const sum = values.reduce((a, b) => a + b, 0);
+  return sum / values.length;
+}
+
+console.log("Class average", average(scores));</textarea>
+<div class="row"><button id="cancel">Cancel</button><span class="grow"></span><button class="primary" id="apply">Show code</button></div></dialog>
+<dialog id="confirmEnd"><h2>End this session?</h2><p>Members will be disconnected. A local recording will stop.</p><div class="row"><button id="stay">Keep teaching</button><button id="end" class="danger">End session</button></div></dialog>
+</body></html>

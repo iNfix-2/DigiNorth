@@ -13,6 +13,7 @@ from config.people import intake, portal, approvals, followup_queue, event_pages
 from django.views.generic import TemplateView
 
 urlpatterns = [
+    path("dashboard/live/", include("config.streaming.urls")),
     path(".well-known/assetlinks.json", mobile_links.android),
     path(".well-known/apple-app-site-association", mobile_links.apple),
     path('api/mobile/v1/<path:resource>', endpoint, name='mobile-v1'),
