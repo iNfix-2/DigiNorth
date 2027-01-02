@@ -4,18 +4,13 @@ const demo = document.body.dataset.api === "";
 const host = () => document.body.dataset.mode === "host";
 const feed = $("feed"),
   ctx = feed.getContext("2d");
-const board = document.createElement("canvas");
-board.width = feed.width;
-board.height = feed.height;
-const pen = board.getContext("2d"),
-  player = document.createElement("video");
+let studio, sourceRequest = 0;
+const player = document.createElement("video");
 player.muted = true;
 player.playsInline = true;
-let mode = "code",
+let mode = host() ? "board" : "code",
   code = $("source").value,
-  output = "Class average 86",
-  historyStack = [],
-  drawing = false;
+  output = "Class average 86";
 let room,
   roomID,
   started,
@@ -29,6 +24,7 @@ let room,
 const tell = (message) => {
   $("alert").textContent = message;
   $("alert").hidden = !message;
+  if (host()) $("alert").onclick = () => tell("");
 };
 function state(label, active = false) {
   $("state").textContent = label;
@@ -41,15 +37,90 @@ function download(blob, filename) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+let codeStart = 0, logStart = 0;
+function syncPages() {
+  if (!host()) return;
+  const n = code.split("\n").length, m = output.split("\n").length;
+  $("codePages").hidden = mode !== "code" || (n <= 11 && m <= 3);
+  $("codePager").hidden = n <= 11;
+  $("logPager").hidden = m <= 3;
+  $("codeRange").textContent = `Lines ${codeStart+1}–${Math.min(n,codeStart+11)} / ${n}`;
+  $("logRange").textContent = `Results ${logStart+1}–${Math.min(m,logStart+3)} / ${m}`;
+  $("prevCode").disabled = !codeStart;
+  $("nextCode").disabled = codeStart+11 >= n;
+  $("prevLog").disabled = !logStart;
+  $("nextLog").disabled = logStart+3 >= m;
+}
+if (host()) {
+  $("prevCode").onclick = () => { codeStart=Math.max(0,codeStart-11); syncPages(); paint(); };
+  $("nextCode").onclick = () => { codeStart+=11; syncPages(); paint(); };
+  $("prevLog").onclick = () => { logStart=Math.max(0,logStart-3); syncPages(); paint(); };
+  $("nextLog").onclick = () => { logStart+=3; syncPages(); paint(); };
+}
+// The instructor camera and invited ink are composited into the one published track.
+const faceVideo = document.createElement("video");
+faceVideo.muted = true;
+faceVideo.playsInline = true;
+let faceRequest = 0;
+function hideFace() {
+  faceRequest++;
+  stopTracks(faceVideo.srcObject);
+  faceVideo.srcObject = null;
+  if ($("face")) {
+    $("face").setAttribute("aria-pressed","false");
+    $("faceOptions").hidden = true;
+  }
+}
+if ($("face")) $("face").onclick = async () => {
+  if (faceVideo.srcObject) { hideFace(); paint(); return; }
+  if (mode === "camera") return studio.tip("Switch to Board, Code or Screen first.");
+  const serial = ++faceRequest;
+  $("face").disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    if (serial !== faceRequest || mode === "camera") return stopTracks(stream);
+    faceVideo.srcObject = stream;
+    stream.getVideoTracks()[0].onended = () => {
+      if (faceVideo.srcObject === stream) {hideFace(); paint();}
+    };
+    await faceVideo.play();
+    if (serial !== faceRequest) return;
+    $("face").setAttribute("aria-pressed","true");
+    $("faceOptions").hidden = false;
+  } catch {
+    if (serial === faceRequest) { hideFace(); tell("Camera overlay unavailable. Check camera permission."); }
+  } finally { $("face").disabled = false; }
+};
+function composite() {
+  window.DNClass?.draw(ctx);
+  if (mode === "camera" || !faceVideo.srcObject || faceVideo.readyState < 2) return;
+  const side = $("corner").value, d = +$("faceSize").value;
+  const x = side[1] === "l" ? 24 : 1280-d-24, y = side[0] === "t" ? 24 : 720-d-24;
+  const w = faceVideo.videoWidth, h = faceVideo.videoHeight, size = Math.min(w,h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x+d/2,y+d/2,d/2,0,2*Math.PI);
+  ctx.strokeStyle = "white"; ctx.lineWidth = 9; ctx.stroke(); ctx.clip();
+  ctx.drawImage(faceVideo,(w-size)/2,(h-size)/2,size,size,x,y,d,d);
+  ctx.restore();
+}
 function paint() {
+  paintSource();
+  if (mode !== "board") composite();
+}
+function paintSource() {
   if (mode === "board") {
-    ctx.drawImage(board, 0, 0);
+    studio?.paint();
     return;
   }
   if (mode !== "code") {
     const w = player.videoWidth,
       h = player.videoHeight;
-    if (!w || !h) return;
+    if (!w || !h) {
+      ctx.fillStyle = "#111a2b";
+      ctx.fillRect(0, 0, 1280, 720);
+      return;
+    }
     const scale = Math.min(1280 / w, 720 / h);
     ctx.fillStyle = "#090e18";
     ctx.fillRect(0, 0, 1280, 720);
@@ -76,10 +147,10 @@ function paint() {
   text("JavaScript", 1050, 56, "#97accd", "24px monospace");
   ctx.fillStyle = "#2b364c";
   ctx.fillRect(0, 88, 1280, 2);
-  code.split("\n").forEach((line, i) => {
+  code.split("\n").slice(codeStart,codeStart+11).forEach((line, i) => {
     let x = 108,
       y = 140 + i * 37;
-    text(String(i + 1).padStart(2), 30, y, "#7486a2", "26px monospace");
+    text(String(codeStart + i + 1).padStart(2), 30, y, "#7486a2", "26px monospace");
     for (const word of line.split(
       /(\/\/.*|"[^"]*"|'[^']*'|\b(?:const|let|var|function|return|if|else|for|while|true|false)\b|\b\d+\b|\b\w+(?=\())/g,
     )) {
@@ -105,63 +176,12 @@ function paint() {
   text("›_   OUTPUT", 42, 592, "#80e3bb", "bold 23px monospace");
   output
     .split("\n")
-    .slice(-3)
+    .slice(logStart,logStart+3)
     .forEach((line, i) =>
       text(line.slice(0, 62), 45, 631 + i * 34, "#f1f4ff", "28px monospace"),
     );
 }
-function resetBoard() {
-  pen.fillStyle = "white";
-  pen.fillRect(0, 0, 1280, 720);
-  pen.fillStyle = "#dbe4f0";
-  for (let x = 20; x < 1280; x += 32)
-    for (let y = 20; y < 720; y += 32) pen.fillRect(x, y, 3, 3);
-}
-function remember() {
-  if (historyStack.length >= 10) historyStack.shift();
-  historyStack.push(pen.getImageData(0, 0, 1280, 720));
-}
-function stroke(e) {
-  const r = feed.getBoundingClientRect();
-  return [
-    ((e.clientX - r.left) * 1280) / r.width,
-    ((e.clientY - r.top) * 720) / r.height,
-  ];
-}
-feed.onpointerdown = (e) => {
-  if (mode !== "board" || !host() || drawing) return;
-  remember();
-  drawing = true;
-  feed.setPointerCapture(e.pointerId);
-  pen.lineWidth = +$("size").value;
-  pen.strokeStyle = $("ink").value;
-  pen.lineCap = pen.lineJoin = "round";
-  pen.beginPath();
-  pen.moveTo(...stroke(e));
-  pen.lineTo(...stroke(e));
-  pen.stroke();
-  paint();
-};
-feed.onpointermove = (e) => {
-  if (drawing && feed.hasPointerCapture(e.pointerId)) {
-    pen.lineTo(...stroke(e));
-    pen.stroke();
-    paint();
-  }
-};
-feed.onlostpointercapture = () => (drawing = false);
-$("undo").onclick = () => {
-  if (historyStack.length) {
-    pen.putImageData(historyStack.pop(), 0, 0);
-    paint();
-  }
-};
-$("clear").onclick = () => {
-  remember();
-  resetBoard();
-  paint();
-};
-$("save").onclick = $("snap").onclick = () =>
+$("snap").onclick = () =>
   feed.toBlob((blob) => download(blob, "DigiNorth-" + mode + ".png"));
 $("edit").onclick = () => {
   $("source").value = code;
@@ -172,13 +192,15 @@ $("source").oninput = () => $("source").setCustomValidity("");
 $("apply").onclick = () => {
   const field = $("source"),
     lines = field.value.split("\n");
-  if (lines.length > 11 || lines.some((l) => l.length > 54)) {
-    field.setCustomValidity("Use at most 11 lines and 54 characters per line.");
+  if (lines.length > 220 || lines.some((l) => l.length > 60)) {
+    field.setCustomValidity("Use at most 220 lines and 60 characters per line.");
     field.reportValidity();
     return;
   }
   code = field.value;
   output = "Press Run to see the result.";
+  codeStart = logStart = 0;
+  syncPages();
   paint();
   $("editor").close();
 };
@@ -203,6 +225,8 @@ $("run").onclick = () => {
     $("run").disabled = false;
     if (code === original) {
       output = msg;
+      logStart = 0;
+      syncPages();
       paint();
     }
   }
@@ -220,11 +244,13 @@ function stopTracks(stream) {
   stream?.getTracks().forEach((t) => t.stop());
 }
 async function source(next) {
+  const request = ++sourceRequest;
   tell("");
   let stream;
   try {
     if (next === "screen")
       stream = await navigator.mediaDevices.getDisplayMedia({
+        selfBrowserSurface: "exclude",
         video: true,
         audio: false,
       });
@@ -234,16 +260,21 @@ async function source(next) {
         audio: false,
       });
   } catch {
+    if (request !== sourceRequest) return;
     tell(
       "Sharing cancelled or unavailable. Check browser permissions and HTTPS.",
     );
     return;
   }
+  if (request !== sourceRequest) return stopTracks(stream);
+  if (next === "camera") hideFace();
   stopTracks(player.srcObject);
   player.srcObject = stream || null;
   mode = next;
+  syncPages();
+  studio?.modeChanged(mode);
   if (stream) {
-    stream.getVideoTracks()[0].onended = () => source("code");
+    stream.getVideoTracks()[0].onended = () => { if (player.srcObject === stream) source("board"); };
     player
       .play()
       .catch(() => tell("Could not start video. Try sharing again."));
@@ -260,15 +291,15 @@ async function source(next) {
 document
   .querySelectorAll("[data-source]")
   .forEach((b) => (b.onclick = () => source(b.dataset.source)));
-$("stopSource").onclick = () => source("code");
+$("stopSource").onclick = () => source("board");
 // Keep a static slide available to late joiners without rendering it 24 times a second.
 setInterval(() => {
-  if (player.srcObject) paint();
+  if (player.srcObject || faceVideo.srcObject) paint();
 }, 1000 / 24);
 setInterval(() => {
-  if (!player.srcObject && (started || recording)) paint();
+  if (!player.srcObject && !faceVideo.srcObject && (started || recording)) paint();
 }, 1000);
-$("expand").onclick = $("full").onclick = async () => {
+if (!host()) $("full").onclick = async () => {
   try {
     if ($("picture").requestFullscreen) await $("picture").requestFullscreen();
     else $("remote").webkitEnterFullscreen();
@@ -278,6 +309,7 @@ $("expand").onclick = $("full").onclick = async () => {
 };
 function toggle(id, on) {
   $(id).classList.toggle("on", on);
+  studio?.toggle(id, on);
   $(id).querySelector("b").textContent = on ? "On" : "Off";
 }
 async function media() {
@@ -341,6 +373,7 @@ $("record").onclick = async () => {
         Date.now() +
         (rec.mimeType.includes("mp4") ? ".mp4" : ".webm");
       a.hidden = false;
+      studio?.recorded();
       $("hint").textContent =
         "Save this file before recording again or leaving.";
     };
@@ -402,51 +435,68 @@ setInterval(async () => {
   }
 }, CHECK_EVERY);
 function views() {
-  const n = demo ? (started ? 18 : 0) : room?.remoteParticipants.size || 0;
+  const n = room?.remoteParticipants.size || 0;
   $("count").textContent = n + (n === 1 ? " viewer" : " viewers");
+}
+if (host() && demo) {
+  $("go").lastChild.textContent = "Rehearse";
+  $("demo").hidden = false;
+  $("confirmEnd").querySelector("p").textContent = "This will stop your local preview and recording.";
+  $("confirmEnd").querySelector("h2").textContent = "End this rehearsal?";
+  $("end").textContent = "End rehearsal";
 }
 const goLabel = $("go").innerHTML;
 function layout() {
   const teacher = host(),
     watching = teacher ? !!started : !!room;
-  $("heading").textContent = teacher
-    ? "Live studio"
-    : watching
-      ? $("title").value
-      : "Live sessions";
-  $("workspace").hidden = !teacher && !watching;
-  $("lobby").hidden = teacher || watching;
-  $("go").hidden = !teacher;
-  $("title").disabled = !!started;
-  $("go").className = started ? "danger" : "primary";
-  $("go").innerHTML = started ? "End session" : goLabel;
-  $("teacher").classList.toggle("selected", teacher);
-  $("student").classList.toggle("selected", !teacher);
-  $("remote").hidden = teacher || demo;
-  feed.hidden = !$("remote").hidden;
-  $("sound").hidden = demo;
-  state(watching ? "Live" : teacher ? "Preview" : "Member", watching);
+  if (teacher) {
+    $("title").disabled = $("rename").disabled = !!started;
+    $("go").className = started ? "danger" : "primary";
+    $("go").innerHTML = started ? (demo ? "End rehearsal" : "End session") : goLabel;
+    state(started ? (demo ? "Rehearsing" : "Live") : "Preview", !!started);
+    views();
+    elapsed();
+    return;
+  }
+  $("heading").textContent = watching ? $("title").value : "Live sessions";
+  $("workspace").hidden = !watching;
+  $("lobby").hidden = watching;
+  $("go").hidden = true;
+  $("remote").hidden = false;
+  feed.hidden = true;
+  state(watching ? "Live" : "Member", watching);
   views();
   elapsed();
 }
-let audio;
+const remotes = new Map();
+let audioMuted = false;
+function detachRemote(track) {
+  remotes.get(track)?.pause();
+  remotes.delete(track);
+  track.detach();
+}
 async function playSound() {
-  if (!audio) return;
+  if (!remotes.size || !room) return;
   try {
     await room.startAudio();
-    await audio.play();
+    await Promise.all([...remotes.values()].map(a => a.play()));
     soundOn = true;
   } catch {
     soundOn = false;
   }
+  if(host()){
+    if(!soundOn) tell("Use Enable guest audio in Class to hear the speaker.");
+    return;
+  }
   $("sound").textContent = soundOn ? "Mute audio" : "Enable audio";
 }
-$("sound").onclick = () => {
+if (!host()) $("sound").onclick = () => {
   if (soundOn) {
-    audio.pause();
+    audioMuted = true;
+    remotes.forEach(a => a.pause());
     soundOn = false;
     $("sound").textContent = "Enable audio";
-  } else playSound();
+  } else {audioMuted = false; playSound();}
 };
 async function connect(ticket, teacher) {
   if (!window.LivekitClient)
@@ -462,7 +512,10 @@ async function connect(ticket, teacher) {
   roomID = ticket.room;
   current
     .on(E.ParticipantConnected, views)
-    .on(E.ParticipantDisconnected, views)
+    .on(E.ParticipantDisconnected, (participant) => {
+      views();
+      if (teacher) window.DNClass?.departed(participant.identity);
+    })
     .on(E.Reconnecting, () => state("Reconnecting…"))
     .on(E.Reconnected, () => state("Live", true))
     .on(E.Disconnected, () => {
@@ -474,7 +527,11 @@ async function connect(ticket, teacher) {
       }
     })
     .on(E.TrackSubscribed, (track, publication, p) => {
-      if (teacher || !p.identity.startsWith("teacher-")) return;
+      if (room !== current) return;
+      const instructor = p.identity.startsWith("teacher-");
+      const guest = !!ticket.seat && p.identity.startsWith("viewer-") &&
+          track.kind === "audio" && publication.source === LivekitClient.Track.Source.Microphone;
+      if (!guest && (teacher || !instructor)) return;
       if (track.kind === "video") {
         track.attach($("remote"));
         $("remote")
@@ -482,11 +539,13 @@ async function connect(ticket, teacher) {
           .catch(() => tell("Tap the video to start playback."));
       }
       if (track.kind === "audio") {
-        audio = track.attach();
-        playSound();
+        const element = track.attach();
+        remotes.set(track,element);
+        if (!audioMuted) playSound();
+        else element.pause();
       }
     })
-    .on(E.TrackUnsubscribed, (track) => track.detach())
+    .on(E.TrackUnsubscribed, detachRemote)
     .on(E.ParticipantDisconnected, (p) => {
       if (!teacher && p.identity.startsWith("teacher-")) {
         leave();
@@ -509,16 +568,20 @@ async function connect(ticket, teacher) {
       ),
     );
   }
+  if (room === current && ticket.seat) window.DNClass?.join(ticket);
 }
-$("remote").onclick = () => $("remote").play();
+if (!host()) $("remote").onclick = () => $("remote").play();
 function reset() {
+  window.DNClass?.reset();
+  hideFace();
   room = null;
   roomID = null;
   if (host()) {
     started = null;
     stopRecord();
     mute();
-    source("code");
+    sourceRequest++;
+    if (player.srcObject) source("board");
     stopTracks(capture);
     capture = null;
     mixer?.close();
@@ -526,10 +589,10 @@ function reset() {
     if ($("download").hidden)
       $("hint").textContent = "Preview only. Turn on your mic to share audio.";
   }
-  if (audio) audio.pause();
-  audio = null;
+  for (const track of remotes.keys()) detachRemote(track);
+  audioMuted = false;
   soundOn = false;
-  $("remote").srcObject = null;
+  if (!host()) $("remote").srcObject = null;
   layout();
 }
 function leave() {
@@ -565,6 +628,7 @@ $("go").onclick = () => {
     }
     started = Date.now();
     layout();
+    if (demo) return studio.tip("Local rehearsal started. No broadcast.");
     $("hint").textContent = mic
       ? "Your microphone is on."
       : "You are live with the microphone off.";
@@ -586,9 +650,10 @@ $("end").onclick = () => {
     }
     leave();
     tell("");
+    if (!demo) window.DNClass?.review(id);
   });
 };
-$("leave").onclick = leave;
+if (!host()) $("leave").onclick = leave;
 async function list() {
   $("refresh").disabled = true;
   $("sessions").textContent = "Looking for sessions…";
@@ -625,39 +690,24 @@ async function list() {
     $("refresh").disabled = false;
   }
 }
-$("refresh").onclick = () => {
+if (!host()) $("refresh").onclick = () => {
   tell("");
   list();
 };
-$("saveNotes").onclick = () =>
+if (!host()) $("saveNotes").onclick = () =>
   download(
     new Blob([$("notes").value], { type: "text/plain" }),
     "DigiNorth-notes.txt",
   );
-if (demo) {
-  $("switch").hidden = $("demo").hidden = false;
-  $("back").hidden = true;
-  $("teacher").onclick = () => {
-    room = null;
-    document.body.dataset.mode = "host";
-    layout();
-    tell("");
-  };
-  $("student").onclick = () => {
-    document.body.dataset.mode = "member";
-    room = null;
-    layout();
-    list();
-    tell("");
-  };
-}
 window.addEventListener("beforeunload", (e) => {
-  if (started || recording) {
+  if (started || recording || studio?.unsaved()) {
     e.preventDefault();
     e.returnValue = "";
   }
 });
 window.addEventListener("pagehide", () => {
+  hideFace();
+  window.DNClass?.reset();
   stopTracks(mic);
   stopTracks(player.srcObject);
   stopTracks(capture);
@@ -667,7 +717,10 @@ $("initials").textContent = $("name")
   .slice(0, 2)
   .map((w) => w[0])
   .join("");
-resetBoard();
+if (host()) {
+  studio = window.createStudio({ feed, ctx, download, demo, source, composite });
+  source("board");
+}
 paint();
 layout();
 if (!host()) list();

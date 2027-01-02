@@ -1,0 +1,165 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DigiNorth Live Studio</title>
+  <link rel="stylesheet" href="{% static 'live/studio.css' %}">
+  <script defer src="{% static 'live/vendor/livekit-client.umd.js' %}"></script>
+  <script defer src="{% static 'live/board.js' %}"></script>
+  <script defer src="{% static 'live/studio.js' %}"></script>
+  <script defer src="{% static 'live/room.js' %}"></script>
+<link rel="stylesheet" href="{% static 'live/classroom.css' %}">
+{% if classroom %}<script defer src="{% static 'live/classroom.js' %}"></script>{% endif %}
+{% if slides %}<script defer src="{% static 'live/slides.js' %}"></script>{% endif %}</head>
+<body data-runner-nonce="{{ runner_nonce }}" {% if classroom %}data-classroom="{% url 'live-classroom' %}"{% endif %} data-mode="host" data-api="{% url 'live-access' %}" data-owner="{{ request.user.pk }}-{{ scope }}">
+{% csrf_token %}
+<header>
+  <a id="back" class="logo" href="{% url 'dashboard' %}" aria-label="DigiNorth dashboard"><img alt="" width="34" src="{% static 'images/diginorth-logo.png' %}"><strong>DigiNorth</strong><b>LIVE</b></a>
+  <i class="bar"></i>
+  <div class="session">
+    <input id="title" aria-label="Session title" maxlength="100" value="JavaScript fundamentals">
+    <button data-i="edit" id="rename" aria-label="Edit session title"></button>
+  </div>
+  <span class="grow"></span>
+  <span id="state" role="status">Preview</span>
+  <i class="bar"></i>
+  <button id="mic" data-i="muted" aria-label="Microphone" aria-pressed="false"><b>Off</b></button>
+  <button id="record" data-i="record" aria-label="Record locally" aria-pressed="false"><span>Record</span><b>Off</b></button>
+  <button class="primary" id="go" data-i="live">Go live</button>
+  <button id="profile" aria-label="Instructor details"><span id="initials"></span></button>
+</header>
+<div id="alert" role="alert" hidden></div>
+<div id="toast" role="status" hidden></div>
+<main id="workspace">
+  <section class="studio">
+    <nav>
+      <div class="modes">
+        <button data-source="board" data-i="board" class="selected">Board</button>
+        <button data-source="code" data-i="code">Code</button>
+        <button data-source="screen" data-i="screen">Screen</button>
+        <button data-source="camera" data-i="camera">Camera</button>
+      </div>
+      <div class="grow"></div>
+      <button id="templates" data-i="templates" aria-label="Templates"><span>Templates</span></button>
+      <button id="export" data-i="download" aria-label="Export lesson"><span>Export</span><i data-i="down"></i></button>
+      <i class="bar"></i>
+      <button id="studentView" data-i="eye" aria-label="Student view"></button>
+      <button id="expand" data-i="expand" aria-label="Focus mode"></button>
+      <button id="panelBtn" data-i="panel" aria-label="Toggle lesson panel"></button>
+    </nav>
+    <div id="desk" class="board">
+      <div id="surface">
+        <div id="picture">
+          <canvas width="1280" height="720" id="feed" tabindex="0" aria-label="Lesson canvas"></canvas>
+          <canvas width="1280" height="720" id="handles" aria-hidden="true"></canvas>
+        </div>
+      </div>
+      <div id="boardTools">
+        <div id="rail" class="float" role="toolbar" aria-label="Board tools"></div>
+        <div id="undoBox" class="float">
+          <button data-i="undo" id="undo" aria-label="Undo (Ctrl Z)"></button>
+          <button data-i="redo" id="redo" aria-label="Redo (Ctrl Shift Z)"></button>
+          <i class="bar"></i>
+          <button id="more" data-i="more" aria-label="Board options"></button>
+        </div>
+        <div id="styles" class="float" hidden></div>
+        <div id="zoomBox" class="float">
+          <button data-i="minus" id="minus" aria-label="Zoom out"></button>
+          <button id="zoom" aria-label="Reset view">100%</button>
+          <button data-i="plus" id="plus" aria-label="Zoom in"></button>
+          <i class="bar"></i>
+          <button data-i="fit" id="fit" aria-label="Fit all objects"></button>
+        </div>
+      </div>
+      <div class="controls float" id="codePages" hidden>
+        <span id="codePager" hidden>
+          <button id="prevCode" aria-label="Previous lines" data-i="up"></button>
+          <span id="codeRange"></span>
+          <button id="nextCode" aria-label="Next lines" data-i="down"></button>
+        </span>
+        <span id="logPager" hidden>
+          <button id="prevLog" aria-label="Previous results" data-i="up"></button>
+          <span id="logRange"></span>
+          <button id="nextLog" aria-label="Next results" data-i="down"></button>
+        </span>
+      </div>
+      <div class="controls float" id="codeTools" hidden>
+        <button id="edit" data-i="edit">Edit code</button>
+        <button id="run" data-i="play" class="primary">Run</button>
+        <button id="examples" data-i="library">Examples</button>
+        <button data-i="board" data-capture>To board</button>
+        <button id="snap" data-i="download" aria-label="Save code image"></button>
+      </div>
+      <div class="controls float" id="mediaTools" hidden>
+        <button data-i="board" data-capture>Capture to board</button>
+        <button id="stopSource" data-i="stop">Stop sharing</button>
+      </div>
+      <div id="peek" hidden><span data-i="eye">Student view</span><button id="leaveView">Back to studio</button></div>
+    </div>
+  </section>
+  <aside id="side">
+    {% include 'live/tools.html' %}
+    <div class="sideTitle">
+      <h2>Lesson pages</h2><span id="total"></span><div class="grow"></div>
+      <button data-i="plus" class="soft" id="addPage" aria-label="Add a blank page"></button>
+      <button id="closeSide" data-i="close" aria-label="Close lesson panel"></button>
+    </div>
+    <div id="pages"></div>
+    <div class="notes">
+      <div class="row"><h2>Presenter notes</h2><span class="grow"></span><span class="private" data-i="lock">Private</span></div>
+      <textarea id="speaker" maxlength="4000" aria-label="Private presenter notes for this page" placeholder="Add a reminder for this page…"></textarea>
+    </div>
+    <div class="timer">
+      <div class="row"><h2 data-i="timer">Class timer</h2><span class="grow"></span><button id="timerOptions" data-i="more" aria-label="Timer settings"></button></div>
+      <div class="counter row">
+        <button id="duration" aria-label="Set duration">05:00</button><div class="grow"></div>
+        <button id="resetTimer" data-i="reset" aria-label="Reset timer"></button>
+        <button id="clock" class="soft" data-i="play" aria-label="Start countdown"></button>
+      </div>
+    </div>
+    <div class="status row"><span data-i="people" id="viewIcon"></span><span id="count">0 viewers</span><div class="grow"></div><span data-i="clock"></span><span id="time">00:00</span></div>
+  </aside>
+</main>
+<div id="recordingInfo" hidden><a id="download" download hidden>Save recording</a><button id="hideRecord" data-i="close" aria-label="Hide recording notification"></button></div>
+<div id="toolTip" hidden></div>
+<div id="pop" hidden></div>
+<input id="upload" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<input id="restore" type="file" accept=".json,application/json" hidden>
+<dialog id="account">
+  <div class="row"><h2 id="name">{{ name }}</h2><span class="grow"></span><button data-dismiss data-i="close" aria-label="Close"></button></div>
+  <p id="scope">{{ scope }}</p><p id="hint">Only the lesson and enabled audio are shared.</p>
+  <p id="demo" hidden>Private rehearsal. No viewers will be connected.</p>
+  <button id="shortcuts" data-i="keyboard">Keyboard shortcuts</button>
+  <button id="getRecording" data-i="download" hidden>Save last recording</button>
+</dialog>
+<dialog id="editBox">
+  <form method="dialog">
+    <div class="row"><h2 id="editLabel">Edit text</h2><span class="grow"></span><button type="button" data-i="close" data-dismiss aria-label="Cancel"></button></div>
+    <textarea id="words" aria-labelledby="editLabel" maxlength="500"></textarea>
+    <div class="row"><p class="grow">Ctrl + Enter to save</p><button class="primary" value="ok">Done</button></div>
+  </form>
+</dialog>
+<dialog id="library">
+  <div class="row"><h2>Board templates</h2><span class="grow"></span><button data-i="close" data-dismiss aria-label="Close"></button></div>
+  <p>Choose a template to add it as an editable page.</p>
+  <div id="gallery"></div>
+</dialog>
+<dialog id="help">
+  <div class="row"><h2>Studio shortcuts</h2><span class="grow"></span><button data-dismiss data-i="close" aria-label="Close"></button></div>
+  <div id="keys"></div>
+  <p>Double-click a shape to label it. Drag an arrow from one shape to another to link them. Hold Shift to select several objects. Drop or paste a screenshot anywhere on the board.</p>
+</dialog>
+<dialog id="editor"><h2>JavaScript · lesson.js</h2><p>Edit privately. Use up to 220 lines. Long examples are shown one section at a time. Run trusted snippets only.</p>
+<textarea id="source" spellcheck="false" aria-label="Lesson code">const scores = [82, 95, 71, 88, 94];
+
+function average(values) {
+  const sum = values.reduce((a, b) => a + b, 0);
+  return sum / values.length;
+}
+
+console.log("Class average", average(scores));</textarea>
+<div class="row"><button id="cancel">Cancel</button><span class="grow"></span><button class="primary" id="apply">Show code</button></div></dialog>
+<dialog id="confirmEnd"><h2>End this session?</h2><p>Members will be disconnected. A local recording will stop.</p><div class="row"><button id="stay">Keep teaching</button><button id="end" class="danger">End session</button></div></dialog>
+<dialog id="confirmAction"><h2 id="question"></h2><p>You can restore this with Undo.</p><div class="row"><button data-dismiss>Cancel</button><div class="grow"></div><button id="yes" class="danger">Continue</button></div></dialog>
+{% if classroom %}{% include 'live/activities.html' %}{% endif %}</body></html>

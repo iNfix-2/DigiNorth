@@ -1,9 +1,11 @@
-{% load static %}<!doctype html>
+{% load static %}{% if studio %}{% include 'live/studio.html' %}{% else %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DigiNorth Live</title><link rel="stylesheet" href="{% static 'live/room.css' %}">
 <script defer src="{% static 'live/vendor/livekit-client.umd.js' %}"></script>
-<script defer src="{% static 'live/room.js' %}"></script></head>
-<body data-runner-nonce="{{ runner_nonce }}" data-mode="{{ studio|yesno:'host,member' }}" data-api="{% url 'live-access' %}">
+<script defer src="{% static 'live/room.js' %}"></script><link rel="stylesheet" href="{% static 'live/classroom.css' %}">
+{% if classroom %}<script defer src="{% static 'live/classroom.js' %}"></script>{% endif %}
+</head>
+<body data-runner-nonce="{{ runner_nonce }}" {% if classroom %}data-classroom="{% url 'live-classroom' %}"{% endif %} data-mode="{{ studio|yesno:'host,member' }}" data-api="{% url 'live-access' %}">
 {% csrf_token %}
 <header><div class="wrap row"><img alt="" width="33" src="{% static 'images/diginorth-logo.png' %}"><strong>DigiNorth</strong><b class="brand">LIVE</b>
 <div class="grow"></div>
@@ -48,7 +50,8 @@
   <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
 </svg></button>
 </div>
-<div id="picture"><canvas width="1280" height="720" id="feed" aria-label="Lesson preview"></canvas><video id="remote" playsinline autoplay hidden></video></div>
+<div id="picture"><canvas width="1280" height="720" id="feed" aria-label="Lesson preview"></canvas><video id="remote" playsinline autoplay hidden></video>
+{% if classroom %}<canvas id="guestPad" width="1280" height="720" aria-label="Draw on this lesson" hidden></canvas>{% endif %}</div>
 <div class="row controls host" id="codeTools"><button id="edit"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
   <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
 </svg> Edit code</button><button class="soft" id="run"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
@@ -95,6 +98,15 @@
 </svg> <b id="count">0 viewers</b><span class="grow"></span><svg aria-hidden="true" viewBox="0 0 24 24">  <circle cx="12" cy="12" r="10" />
   <path d="M12 6v6h4" />
 </svg> <b id="time">00:00</b></section>
+{% if classroom %}
+<section class="member classBox" id="memberClass" hidden>
+<h2>Take part</h2>
+<div id="classStatus" role="status"></div>
+<div class="classRow"><button id="handUp">Raise hand</button><button id="undoGuest" hidden>Undo stroke</button></div>
+<div id="permission"></div>
+<div id="activityNow"></div>
+</section>
+{% endif %}
 <section class="member"><h2>My notes</h2><p>Private to this tab. Download before closing.</p><textarea id="notes" placeholder="Write something to remember…"></textarea><button id="saveNotes"><svg aria-hidden="true" viewBox="0 0 24 24">  <path d="M12 15V3" />
   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
   <path d="m7 10 5 5 5-5" />
@@ -115,3 +127,4 @@ console.log("Class average", average(scores));</textarea>
 <div class="row"><button id="cancel">Cancel</button><span class="grow"></span><button class="primary" id="apply">Show code</button></div></dialog>
 <dialog id="confirmEnd"><h2>End this session?</h2><p>Members will be disconnected. A local recording will stop.</p><div class="row"><button id="stay">Keep teaching</button><button id="end" class="danger">End session</button></div></dialog>
 </body></html>
+{% endif %}

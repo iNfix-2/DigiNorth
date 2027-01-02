@@ -4,7 +4,7 @@ from uuid import uuid4
 from urllib.parse import urlsplit
 from secrets import token_urlsafe
 
-from asgiref.sync import async_to_sync
+from asgiref.sync import async_to_sync, sync_to_async
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -52,6 +52,7 @@ def page(request, studio=False):
     nonce = token_urlsafe(24)
     response = render(request, "live/room.html", {
         "studio": studio, "name": name, "scope": ws.get_scope_display(), "runner_nonce": nonce,
+        "classroom": settings.LIVE_CLASSROOM, "slides": settings.LIVE_SLIDES,
     })
     endpoint = urlsplit(settings.LIVEKIT_URL)
     tls = endpoint.scheme == "wss"
@@ -63,7 +64,8 @@ def page(request, studio=False):
         "object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
     )
     devices = "(self)" if studio else "()"
-    response["Permissions-Policy"] = f"camera={devices}, microphone={devices}, display-capture={devices}"
+    voice = "(self)" if studio or settings.LIVE_STUDENT_AUDIO else "()"
+    response["Permissions-Policy"] = f"camera={devices}, microphone={voice}, display-capture={devices}"
     return response
 
 
@@ -79,14 +81,18 @@ def within_limit(ws, action):
 def ticket(ws, name, room, host):
     identity = f"teacher-{ws.pk}" if host else f"viewer-{ws.pk}-{uuid4().hex[:10]}"
     grants = api.VideoGrants(room_join=True, room=room, can_publish=host,
-                             can_publish_data=False, can_subscribe=not host)
+                             can_publish_data=False, can_subscribe=not host or settings.LIVE_STUDENT_AUDIO)
     token = (api.AccessToken(settings.LIVEKIT_API_KEY, settings.LIVEKIT_API_SECRET)
              .with_identity(identity).with_name(name).with_ttl(timedelta(minutes=2))
              .with_grants(grants).to_jwt())
-    return {"url": settings.LIVEKIT_URL, "token": token, "room": room}
+    result = {"url": settings.LIVEKIT_URL, "token": token, "room": room}
+    if settings.LIVE_CLASSROOM:
+        result["seat"] = identity
+    return result
 
 
 async def control(ws, name, action, room, title):
+    from . import classroom
     prefix = f"dn-{ws.scope}-"
     owner = f"{prefix}{ws.pk}-"
     async with api.LiveKitAPI(settings.LIVEKIT_API_URL, settings.LIVEKIT_API_KEY,
@@ -95,22 +101,41 @@ async def control(ws, name, action, room, title):
             room = owner + uuid4().hex
             await client.room.create_room(api.CreateRoomRequest(
                 name=room, metadata=title, empty_timeout=90, departure_timeout=15))
+            if settings.LIVE_CLASSROOM:
+                await sync_to_async(classroom.start)(ws, room, title)
             return ticket(ws, name, room, True)
         if action == "end":
             if not room.startswith(owner):
                 raise PermissionDenied
             await client.room.delete_room(api.DeleteRoomRequest(room=room))
+            if settings.LIVE_CLASSROOM:
+                await sync_to_async(classroom.finish)(ws, room)
             return {"ended": True}
         response = await client.room.list_rooms(api.ListRoomsRequest(names=[room] if room else []))
         visible = [{"id": r.name, "title": r.metadata} for r in response.rooms
                    if r.name.startswith(prefix) and r.num_publishers > 0]
+        if settings.LIVE_CLASSROOM:
+            # An invited microphone alone cannot keep a class discoverable.
+            owners = await sync_to_async(classroom.active_rooms)(ws.scope, [s["id"] for s in visible])
+            active = []
+            for session in visible:
+                expected = owners.get(session["id"])
+                if not expected:
+                    continue
+                participants = await client.room.list_participants(api.ListParticipantsRequest(room=session["id"]))
+                if any(p.identity == expected and p.is_publisher for p in participants.participants):
+                    active.append(session)
+            visible = active
         if action == "list":
             return {"sessions": visible}
         if action == "check":
             return {"active": any(item["id"] == room for item in visible)}
         if not any(r["id"] == room for r in visible):
             raise Http404
-        return ticket(ws, name, room, False)
+        result = ticket(ws, name, room, False)
+        if settings.LIVE_CLASSROOM:
+            await sync_to_async(classroom.admit)(ws, room, result["seat"], name)
+        return result
 
 
 @login_required
